@@ -4463,6 +4463,31 @@ applyChar(active()); setupEntities();
 // 部屋の対戦はClaudeの中でだけ使える
 if (window.TFGP_ONLINE) document.querySelectorAll('#home-sub > button').forEach(b => { if (b.textContent.includes('友達対戦')) b.style.display = 'none'; });
 
+// ===== 初回プロフィール入力 =====
+const welcome = panel();
+welcome.id = 'welcome'; welcome.style.zIndex = 120;
+function showWelcome() {
+  if (PF.name) return;
+  welcome.style.display = 'block';
+  welcome.innerHTML = `<div style="font-size:19px;margin-top:6px">プロフィール登録</div>
+<div style="margin-top:10px"><input ${FIELD} data-w="name" maxlength="10" placeholder="名前（必須）" autocomplete="off"><input ${FIELD} data-w="club" maxlength="12" placeholder="所属（任意）" value="${esc(PF.club)}" autocomplete="off"><select ${FIELD} data-w="pref">${PREFS.map(p => `<option${p === myPref ? ' selected' : ''}>${p}</option>`).join('')}</select></div>
+<div style="color:#94a3b8;margin:8px 0">入力した内容と記録は、ランキングで全員に公開されます。本名でなくてもOKです。</div>
+<button data-a="start" disabled style="background:#fbbf24;border:0;border-radius:12px;padding:10px 40px;color:#111827;font-size:17px;font-weight:900;opacity:.4">はじめる</button>`;
+}
+const wf = k => welcome.querySelector(`[data-w="${k}"]`);
+welcome.addEventListener('input', () => { const b = welcome.querySelector('[data-a="start"]'), ok = !!wf('name').value.trim(); b.disabled = !ok; b.style.opacity = ok ? 1 : 0.4; });
+welcome.addEventListener('click', e => {
+  e.stopPropagation();
+  const b = e.target.closest('button'); if (!b || !wf('name').value.trim()) return;
+  PF.name = wf('name').value.trim(); PF.club = wf('club').value.trim();
+  if (wf('pref').value !== myPref) { picker.value = wf('pref').value; picker.onchange(); }
+  try { localStorage.setItem('tfgp_profile', JSON.stringify(PF)); } catch (err) {}
+  welcome.style.display = 'none';
+  checkAch(); refreshChip(); pushRanking();
+});
+['pointerdown', 'touchstart', 'keydown'].forEach(t => welcome.addEventListener(t, e => e.stopPropagation()));
+window.addEventListener('load', () => setTimeout(showWelcome, 0));
+
     window.onload = function() {
       loadBlockConfig();
       refreshMenuPB();
