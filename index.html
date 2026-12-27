@@ -2753,9 +2753,11 @@ stride = function (m, phase, amt, st) {
     leg.hipJoint.rotation.z = (hip > 0 ? hip * f.lift : hip) * amt - 0.3 * Math.max(0, lean - 0.3);
     leg.knee.rotation.z = -0.1 + (knee * f.heel + 0.1) * amt;
     // 腕は反対の脚と連動する
-    const swing = Math.max(-1.6, Math.min(0.85, (legs[1 - i][0] - 0.36) * 1.45 * f.arm - 0.3)) * amt;
+    const raw = (legs[1 - i][0] - 0.36) * 1.45 * f.arm - 0.3 + 0.375;
+    // 可動域の端はやわらかく折り返す
+    const swing = (-0.375 + 1.225 * Math.tanh(raw / 1.225)) * amt;
     arm.shoulder.rotation.z = lean + swing;
-    arm.elbow.rotation.z = f.elbow + 0.1 + swing * (swing < 0 ? 0.12 : 0.45);
+    arm.elbow.rotation.z = f.elbow + 0.1 + swing * (0.285 + 0.165 * Math.tanh(swing * 4));
   });
   m.hips.position.y = 0.95 - 0.14 * Math.max(0, lean - 0.3) - Math.cos(4 * Math.PI * (t - 0.1)) * 0.055 * f.bounce * amt;
   m.torso.rotation.y = f.twist * Math.sin(2 * Math.PI * t) * amt;
@@ -3309,7 +3311,7 @@ const stadiumBefore = setStadium;
 setStadium = function (id) { stadiumBefore(id); extMat.color.copy(trackMat.color); };
 groundMesh.material.color.set(0x356b40);
 const rim = new THREE.DirectionalLight(0xcfe4ff, 0.35); rim.position.set(-40, 30, -60); scene.add(rim);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
 const blobTex = canvasTex(64, (x, s) => { const g = x.createRadialGradient(32, 32, 4, 32, 32, 32); g.addColorStop(0, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, s, s); }, 1, 1);
 const blobMat = new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false });
 const setupShadow = setupEntities;
@@ -3762,7 +3764,7 @@ stride = function (m, phase, amt, st) {
     leg.knee.rotation.z = -0.1 + (Math.max(-2.5, knee * f.heel * K.heel) + 0.1) * amt;
     const swing = Math.max(-1.85, Math.min(1.05, (legs[1 - i][0] - 0.36) * 1.45 * f.arm * K.arm - 0.3)) * amt;
     arm.shoulder.rotation.z = lean + swing;
-    arm.elbow.rotation.z = f.elbow + 0.1 + swing * (swing < 0 ? 0.12 : 0.45);
+    arm.elbow.rotation.z = f.elbow + 0.1 + swing * (0.285 + 0.165 * Math.tanh(swing * 4));
   });
   m.hips.position.y = 0.96 - 0.14 * Math.max(0, lean - 0.3) - Math.cos(4 * Math.PI * (t - 0.1)) * 0.055 * f.bounce * K.bounce * amt;
   m.torso.rotation.y = f.twist * Math.sin(2 * Math.PI * t) * amt;
@@ -4219,12 +4221,10 @@ animateRunnerPose = function (r, dt) {
     [m.legL, m.legR].forEach(l => { if (l.hipJoint.rotation.z > 0) l.hipJoint.rotation.z *= 1 + 0.12 * k; });
     if (!(r.ex && m === r)) [m.armL, m.armR].forEach(a => { const z = a.shoulder.rotation.z - m.torso.rotation.z * -1; a.shoulder.rotation.z += z * 0.14 * k; });
     m.torso.rotation.y *= 1 + 0.7 * k;
-    // 接地で沈んで、空中で大きく浮く
-    m.hips.position.y += (Math.abs(Math.sin(r.phase)) - 0.55) * 0.13 * k;
   });
 };
 // 自分のうしろに流れる風の筋
-const streaks = Array.from({ length: 14 }, (_, i) => {
+const streaks = Array.from({ length: 0 }, (_, i) => {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.018), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
   scene.add(m); return { m, off: Math.random(), y: 0.25 + i * 0.11, z: (i % 3 - 1) * 0.35 };
 });
@@ -4371,13 +4371,13 @@ control = function (p, dt) {
   if (!(game.mode === 'longjump' || game.reactionTime !== null)) return;
   while (gait.taps) { kick(p); gait.taps--; }
   // 接地している約0.1秒で力が伝わる
-  const give = gait.push * Math.min(1, dt / 0.08);
+  const give = gait.push * Math.min(1, dt / 0.14);
   gait.push -= give;
   p.vx = Math.max(0, v0 + give - dragOf(v0) * dt * (v0 > 0 ? 1 : 0));
 };
 const setupTap = setupEntities;
 setupEntities = function () {
-  Object.assign(gait, { pos: 0, goal: 0, w: 0, every: 0.2, push: 0, last: 0, taps: 0 });
+  Object.assign(gait, { pos: 0, goal: 0, w: 0, vw: 0, every: 0.2, push: 0, last: 0, taps: 0 });
   setupTap();
 };
 const poseTap = animateRunnerPose;
@@ -4385,7 +4385,8 @@ animateRunnerPose = function (r, dt) {
   if (r.isPlayer && game.phase === 'running' && game.screen !== 'blocks') {
     // 脚はタップした歩数ぶんだけ回る。やめると振りの勢いが弱まって止まる
     if (gait.pos >= gait.goal) gait.w *= Math.exp(-dt / 0.3);
-    gait.pos = Math.min(gait.goal + 0.6, gait.pos + gait.w * dt);
+    gait.vw = (gait.vw || 0) + (gait.w - (gait.vw || 0)) * Math.min(1, dt * 9);
+    gait.pos = Math.min(gait.goal + 0.6, gait.pos + gait.vw * dt);
     const f = r.form || (r.style && r.style.form) || BASE_FORM, K = SHAPE[r.kind] || SHAPE.all;
     r.phase = Math.PI * gait.pos / (f.freq * K.freq);
   }
@@ -4508,6 +4509,101 @@ welcome.addEventListener('click', e => {
 });
 ['pointerdown', 'touchstart', 'keydown'].forEach(t => welcome.addEventListener(t, e => e.stopPropagation()));
 window.addEventListener('load', () => setTimeout(showWelcome, 0));
+
+// ===== 動きをなめらかに: 関節の角度を急に飛ばさない =====
+const poseRaw = animateRunnerPose;
+const jointsOf = m => [[m.hips.position, 'x'], [m.hips.position, 'y'], [m.torso.rotation, 'z'], [m.torso.rotation, 'y'],
+  ...[m.legL, m.legR].flatMap(l => [[l.hipJoint.rotation, 'z'], [l.knee.rotation, 'z'], ...(l.ankle ? [[l.ankle.rotation, 'z']] : [])]),
+  ...[m.armL, m.armR].flatMap(a => [[a.shoulder.rotation, 'z'], [a.elbow.rotation, 'z']])];
+animateRunnerPose = function (r, dt) {
+  poseRaw(r, dt);
+  if (game.screen === 'blocks') { r.soft = null; return; }
+  const list = jointsOf(r);
+  if (!r.soft || r.soft.v.length !== list.length) { r.soft = { v: list.map(([o, k]) => o[k]), t: 1, phase: game.phase }; return; }
+  if (r.soft.phase !== game.phase) { r.soft.phase = game.phase; r.soft.t = 0; }
+  r.soft.t += dt;
+  // 号砲やゴールの直後はゆっくりつなぎ、走りのリズムに乗ったら遅れを小さくする
+  const a = 1 - Math.exp(-dt * (14 + 36 * Math.min(1, r.soft.t / 0.6)));
+  list.forEach(([o, k], i) => { r.soft.v[i] += (o[k] - r.soft.v[i]) * a; o[k] = r.soft.v[i]; });
+};
+
+// ===== APEX風のプレイヤーバナー (称号・バッジ・トラッカー) =====
+const ICONS = ['👟','👟','🔥','🦾','⏱️','⚡','⚡','🚀','👑','🌏','🌀','🌀','👑','🤝','🤝','💎','🦘','🦘','🕊️','🐉','🥇','🥇','🏆','💨','⚡','🙈','🎯','🎯','🎵','📈','🍃','🌪️','🏫','🗾','🗾','🔥','🇯🇵','🌍','🏟️','🏟️','🎲','🎰','👥','✨','🪪','⚔️','📊','👑','🫂','🎖️'];
+const FRAMES = [['ブルー', 1, '#1d4ed8', '#0ea5e9'], ['レッド', 2, '#991b1b', '#f97316'], ['グリーン', 3, '#065f46', '#84cc16'], ['パープル', 5, '#581c87', '#ec4899'], ['ゴールド', 8, '#854d0e', '#fde047'], ['プレデター', 12, '#09090b', '#dc2626']];
+const TRACKERS = [['t100', '100m PB'], ['t200', '200m PB'], ['t110h', '110mH PB'], ['lj', '走幅跳 PB'], ['tR', 'リレー PB'], ['total', '総合得点'], ['races', '完走'], ['wins', '1着'], ['done', '実績']];
+const trackValue = k => k === 'races' || k === 'wins' ? num(k) : k === 'done' ? `${Object.keys(P.done).length}/${ACH.length}` : myBest(k) === null ? '—' : fmt(k, myBest(k));
+const frameNow = () => FRAMES.find(f => f[0] === PF.frame && level() >= f[1]) || FRAMES[0];
+const titleNow = () => ACH.some((a, i) => a[0] === PF.title && P.done[i]) ? PF.title : 'ルーキー';
+const badgesNow = () => (PF.badges || []).filter(i => P.done[i]).slice(0, 3);
+const trackersNow = () => (PF.trackers || ['t100', 'wins', 'races']).slice(0, 3);
+const savePF = () => { try { localStorage.setItem('tfgp_profile', JSON.stringify(PF)); } catch (e) {} };
+function banner() {
+  const f = frameNow(), b = badgesNow(), t = trackersNow();
+  return `<div class="bn" style="background:linear-gradient(135deg,${f[2]},${f[3]})">
+<div class="bn-lv">${level()}<small>Lv</small></div>
+<div class="bn-name">${esc(PF.name || 'ななし')}</div><div class="bn-title">《 ${esc(titleNow())} 》</div>
+<div class="bn-sub">${esc(myPref)}${PF.club ? '　' + esc(PF.club) : ''}</div>
+<div class="bn-badges">${[0, 1, 2].map(n => b[n] === undefined ? '<span class="bn-badge empty"></span>' : `<span class="bn-badge"><b>${ICONS[b[n]] || '🏅'}</b><small>${ACH[b[n]][0]}</small></span>`).join('')}</div>
+<div class="bn-tr">${t.map(k => `<div><small>${TRACKERS.find(x => x[0] === k)[1]}</small><b>${trackValue(k)}</b></div>`).join('')}</div></div>`;
+}
+const bannerBox = panel(); bannerBox.id = 'banner-edit'; bannerBox.style.zIndex = 85;
+let bannerTab = 'title';
+function editBanner() {
+  const done = ACH.map((a, i) => i).filter(i => P.done[i]);
+  const opt = (on, k, v, label, locked) => `<button class="bn-opt${on ? ' on' : ''}" data-k="${k}" data-v="${esc(v)}"${locked ? ' disabled' : ''}>${label}</button>`;
+  const lists = {
+    title: () => ['ルーキー', ...done.map(i => ACH[i][0])].map(n => opt(n === titleNow(), 'title', n, n)).join(''),
+    badge: () => done.length ? done.map(i => opt(badgesNow().includes(i), 'badge', i, `${ICONS[i] || '🏅'} ${ACH[i][0]}`)).join('') : '<p>実績を達成するとバッジがもらえます</p>',
+    tracker: () => TRACKERS.map(([k, n]) => opt(trackersNow().includes(k), 'tracker', k, n)).join(''),
+    frame: () => FRAMES.map(([n, lv]) => opt(n === frameNow()[0], 'frame', n, level() >= lv ? n : `🔒 ${n}（Lv.${lv}）`, level() < lv)).join('')
+  };
+  const top = bannerBox.scrollTop;
+  bannerBox.style.display = 'block';
+  bannerBox.innerHTML = `<div class="bn-edit"><div>${banner()}<button ${BTN} data-k="close">決定</button></div><div>
+<div>${[['title', '称号'], ['badge', 'バッジ'], ['tracker', 'トラッカー'], ['frame', 'フレーム']].map(([k, n]) => opt(bannerTab === k, 'tab', k, n)).join('')}</div>
+<div class="bn-list">${lists[bannerTab]()}</div>${bannerTab === 'badge' || bannerTab === 'tracker' ? '<small style="opacity:.6">3つまで（4つ目を選ぶと古いものと入れ替え）</small>' : ''}</div></div>`;
+  bannerBox.scrollTop = top;
+}
+const toggle3 = (list, v) => list.includes(v) ? list.filter(x => x !== v) : [...list, v].slice(-3);
+bannerBox.addEventListener('click', e => {
+  e.stopPropagation();
+  const b = e.target.closest('button'); if (!b) return;
+  const { k, v } = b.dataset;
+  if (k === 'close') { bannerBox.style.display = 'none'; showProfile(); return; }
+  if (k === 'tab') bannerTab = v;
+  if (k === 'title') PF.title = v;
+  if (k === 'frame') PF.frame = v;
+  if (k === 'badge') PF.badges = toggle3(badgesNow(), +v);
+  if (k === 'tracker') PF.trackers = toggle3(trackersNow(), v);
+  savePF(); editBanner();
+});
+const plainProfile = showProfile;
+showProfile = function () {
+  plainProfile();
+  profPanel.firstElementChild.insertAdjacentHTML('afterend', `<div id="bn-slot">${banner()}</div><button ${BTN} data-x="edit">✏️ バナーを編集</button>`);
+};
+profPanel.addEventListener('click', e => { if (e.target.closest('[data-x="edit"]')) editBanner(); });
+profPanel.addEventListener('change', () => { const s = profPanel.querySelector('#bn-slot'); if (s) s.innerHTML = banner(); });
+chipBtn.onclick = () => showProfile();
+document.head.insertAdjacentHTML('beforeend', `<style>
+.bn{position:relative;max-width:420px;margin:6px auto;border-radius:14px;padding:10px 12px;text-align:left;box-shadow:inset 0 0 0 2px #fff5,0 8px 24px #0008;overflow:hidden}
+.bn::after{content:'';position:absolute;top:0;bottom:0;right:18%;width:60px;background:#ffffff14;transform:skewX(-22deg)}
+.bn-lv{position:absolute;right:10px;top:8px;width:44px;height:44px;border-radius:50%;background:#000a;border:2px solid #fbbf24;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:17px;font-weight:900;line-height:1}
+.bn-lv small{font-size:8px;color:#fbbf24}
+.bn-name{font-size:24px;font-weight:900;font-style:italic;text-shadow:0 2px 6px #000a}
+.bn-title{font-size:13px;color:#fef9c3;font-weight:800}
+.bn-sub{font-size:11px;opacity:.85}
+.bn-badges{display:flex;gap:6px;margin:6px 0}
+.bn-badge{width:64px;height:56px;background:#000a;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.bn-badge b{font-size:20px}.bn-badge small{font-size:8px;max-width:52px;white-space:nowrap;overflow:hidden}
+.bn-badge.empty{opacity:.35}
+.bn-tr{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.bn-tr div{background:#0009;border-radius:8px;padding:3px 6px}.bn-tr small{display:block;font-size:9px;opacity:.7}.bn-tr b{font-size:15px}
+.bn-edit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:start}
+.bn-opt{background:#1e293b;border:2px solid #fff2;border-radius:10px;padding:7px 10px;margin:3px;color:#fff;font-weight:800}
+.bn-opt.on{border-color:#fbbf24;background:#422006}.bn-opt:disabled{opacity:.45}
+.bn-list{max-height:270px;overflow:auto;margin-top:4px}
+</style>`);
 
     window.onload = function() {
       loadBlockConfig();
