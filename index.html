@@ -135,6 +135,27 @@
   </style>
 </head>
 <body>
+<div id="intro">
+  <div class="line"></div>
+  <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
+  <div class="by">制作：keijiro</div>
+</div>
+<style>
+#intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
+#intro.out{opacity:0;pointer-events:none}
+#intro .line{width:70%;height:3px;background:linear-gradient(90deg,transparent,#fbbf24,transparent);animation:introLine .7s ease-out both}
+#intro .t{font-size:clamp(26px,6vw,48px);font-weight:900;font-style:italic;line-height:1.15;margin:14px 0;animation:introIn .7s .3s cubic-bezier(.2,.9,.3,1) both}
+#intro .by{font-size:clamp(16px,3vw,24px);font-weight:700;letter-spacing:.2em;color:#fbbf24;animation:introUp .6s 1.2s ease-out both}
+@keyframes introLine{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes introIn{from{opacity:0;transform:translateX(-60vw)}to{opacity:1;transform:none}}
+@keyframes introUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+</style>
+<script>(function(){var el=document.getElementById('intro'),t0=Date.now(),done=false;
+function end(){if(done)return;done=true;el.classList.add('out');setTimeout(function(){el.remove();},600);}
+el.addEventListener('click',function(e){e.stopPropagation();if(Date.now()-t0>600)end();});
+window.addEventListener('load',function(){setTimeout(end,Math.max(0,3000-(Date.now()-t0)));});
+setTimeout(end,12000);})();</script>
+
 
   <!-- Three.js 3Dレンダリングコンテナ -->
   <div id="canvas-container"></div>
