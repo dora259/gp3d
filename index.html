@@ -4,7 +4,6 @@
   <meta charset="UTF-8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="GP 3D">
 <script>document.addEventListener('click',function(){var d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;if(!f||document.fullscreenElement||document.webkitFullscreenElement||!matchMedia('(pointer:coarse)').matches)return;try{var p=f.call(d);if(p&&p.catch)p.catch(function(){});}catch(e){}},true);</script>
 <script>window.TFGP_ONLINE={apiKey:"AIzaSyDgxpDh8e6Xy2uqfIgCoL3d-2v3Yoih_kc",databaseURL:"https://gp-3d-2c44b-default-rtdb.firebaseio.com"};</script>
@@ -4471,5 +4470,11 @@ if (window.TFGP_ONLINE) document.querySelectorAll('#home-sub > button').forEach(
       requestAnimationFrame(animate);
     };
   </script>
+<style>#canvas-container{height:100%;height:100dvh}</style>
+<script>(function(){function fit(){window.scrollTo(0,0);window.dispatchEvent(new Event('resize'));}
+function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
+['load','pageshow','orientationchange'].forEach(function(e){window.addEventListener(e,later);});
+['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
+if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 </body>
 </html>
