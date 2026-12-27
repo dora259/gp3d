@@ -140,7 +140,7 @@
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-0640</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-0650</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -2196,61 +2196,108 @@ const randomName = () => `${pick(SURNAMES)} ${pick(GIVEN)}`;
 
 // ===== キャラクター =====
 createRunner = function (d) {
-  const M = (c, rough = 0.6) => new THREE.MeshStandardMaterial({ color: c, roughness: rough });
-  const skin = M(0xc98e68, 0.5), shirt = M(d.color, 0.7), pants = M(0x111827, 0.45), shoe = M(0xf1f5f9, 0.3);
-  const hair = M(d.isPlayer ? custom.haircolor : pick([0x14100e, 0x2a1a10, 0x4a2c17]), 0.85), white = M(0xf8fafc), dark = M(0x1a120d), lip = M(0x9a4f45);
+  const M = (c, rough = 0.62) => new THREE.MeshStandardMaterial({ color: c, roughness: rough });
+  const skin = M(0xc98e68, 0.55), shirt = M(d.color, 0.7), pants = M(0x111827, 0.5), shoe = M(0xf1f5f9, 0.32);
+  const hair = M(d.isPlayer ? custom.haircolor : pick([0x14100e, 0x2a1a10, 0x4a2c17, 0x8a5a2b]), 0.55), white = M(0xf8fafc, 0.3), dark = M(0x1a120d, 0.25), lip = M(0xa9584d, 0.45), iris = M(0x4a2a18, 0.2);
   const joint = (p, y, z = 0, x = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); p.add(g); return g; };
-  const mesh = (p, geo, mat, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); p.add(m); return m; };
-  const ball = (p, r, mat, x, y, z, sx, sy, sz) => mesh(p, new THREE.SphereGeometry(r, 24, 18), mat, x, y, z, sx, sy, sz);
-  // 筋肉のふくらみを持つ形状: [高さ, 半径] の並びから回転体を作る
-  const lathe = pts => new THREE.LatheGeometry(pts.map(([y, r]) => new THREE.Vector2(r, y)), 28);
+  const mesh = (p, geo, mat, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = true; p.add(m); return m; };
+  const sph = (r, a = 20, b = 14) => new THREE.SphereGeometry(r, a, b);
+  const ball = (p, r, mat, x, y, z, sx, sy, sz) => mesh(p, sph(r), mat, x, y, z, sx, sy, sz);
+  // 点と点の間をなめらかにつないだ回転体
+  const smooth = (pts, n = 4) => {
+    const out = [], g = i => pts[Math.max(0, Math.min(pts.length - 1, i))];
+    for (let i = 0; i < pts.length - 1; i++) for (let j = 0; j < n; j++) {
+      const u = j / n;
+      out.push(g(i).map((_, k) => { const a = g(i - 1)[k], b = g(i)[k], c = g(i + 1)[k], e = g(i + 2)[k]; return 0.5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - e) * u * u + (3 * b - a - 3 * c + e) * u * u * u); }));
+    }
+    out.push(pts[pts.length - 1]);
+    return out;
+  };
+  const lathe = pts => new THREE.LatheGeometry(smooth(pts).map(([y, r]) => new THREE.Vector2(Math.max(0.001, r), y)), 28);
   const root = new THREE.Group(), hips = joint(root, 0.96);
-  ball(hips, 0.115, pants, -0.012, -0.01, 0, 1, 0.95, 1.22);
+  const skinned = [];
+  // 2つの関節にまたがる腕と脚: 曲げても継ぎ目が出ないように重みをつける
+  const limb = (j0, j1, bend, pts, mat) => {
+    const rows = smooth(pts), N = 18, pos = [], si = [], sw = [], idx = [];
+    rows.forEach(([y, rx, rz, ox], i) => {
+      let w = Math.max(0, Math.min(1, (bend + 0.075 - y) / 0.15)); w = w * w * (3 - 2 * w);
+      for (let k = 0; k <= N; k++) {
+        const a = k / N * Math.PI * 2;
+        pos.push(Math.cos(a) * rx + ox, y, Math.sin(a) * rz); si.push(0, 1, 0, 0); sw.push(1 - w, w, 0, 0);
+        if (i && k) { const q = i * (N + 1) + k, p = q - N - 1; idx.push(p - 1, p, q - 1, p, q, q - 1); }
+      }
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));
+    g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+    g.setIndex(idx); g.computeVertexNormals();
+    const own = mat.clone(); own.color = mat.color; own.skinning = true;
+    const m = new THREE.SkinnedMesh(g, own); m.castShadow = true; m.frustumCulled = false; j0.add(m);
+    skinned.push([m, j0, j1]);
+  };
+  // 腰と胴
+  ball(hips, 0.12, pants, -0.012, -0.015, 0, 0.95, 0.92, 1.2);
   const torso = joint(hips, 0.05);
-  mesh(torso, lathe([[0, 0.112], [0.1, 0.105], [0.22, 0.128], [0.34, 0.175], [0.44, 0.19], [0.52, 0.165], [0.57, 0.09], [0.59, 0.05]]), shirt, 0, 0, 0, 0.7, 1, 1.12);
-  mesh(torso, lathe([[0.54, 0.085], [0.6, 0.055], [0.68, 0.048]]), skin);
-  const head = joint(torso, 0.735, 0, 0.022);
-  ball(head, 0.1, skin, 0, 0, 0, 1.02, 1.16, 0.9);
-  ball(head, 0.055, skin, 0.03, -0.065, 0, 1.2, 0.8, 1.15);
-  ball(head, 0.016, skin, 0.102, -0.008, 0, 1.3, 1.1, 0.9);
+  mesh(torso, lathe([[0, 0.108], [0.1, 0.104], [0.22, 0.13], [0.34, 0.182], [0.44, 0.205], [0.52, 0.178], [0.575, 0.095], [0.595, 0.052]]), shirt, 0, 0, 0, 0.72, 1, 1.14);
+  mesh(torso, lathe([[0.53, 0.092], [0.58, 0.066], [0.63, 0.056], [0.7, 0.052]]), skin);
+  // 頭
+  const head = joint(torso, 0.75, 0, 0.022);
+  const parts = new THREE.Group();
+  const put = (geo, mat, x, y, z, sx = 1, sy = 1, sz = 1, rz = 0, rx = 0) => { const m = mesh(parts, geo, mat, x, y, z, sx, sy, sz); m.rotation.set(rx, 0, rz); return m; };
+  put(sph(0.102, 30, 22), skin, 0, 0.01, 0, 1.02, 1.1, 0.94);
+  put(sph(0.07, 24, 16), skin, 0.022, -0.045, 0, 1.1, 0.95, 1.05);
+  put(sph(0.02), skin, 0.1, -0.012, 0, 1.15, 1.15, 0.85);
   [-1, 1].forEach(s => {
-    ball(head, 0.014, white, 0.09, 0.018, s * 0.033, 0.5, 0.8, 1.2);
-    ball(head, 0.007, dark, 0.098, 0.018, s * 0.033);
-    mesh(head, new THREE.BoxGeometry(0.012, 0.009, 0.042), hair, 0.096, 0.043, s * 0.034);
-    ball(head, 0.022, skin, -0.005, 0, s * 0.092, 0.8, 1.2, 0.5);
+    put(sph(0.021), white, 0.087, 0.018, s * 0.036, 0.55, 0.85, 1.1);
+    put(sph(0.011), iris, 0.099, 0.017, s * 0.035, 0.6, 1, 1);
+    put(sph(0.0055), dark, 0.105, 0.017, s * 0.035);
+    put(sph(0.0028), white, 0.109, 0.022, s * 0.032);
+    put(sph(0.012), hair, 0.094, 0.047, s * 0.037, 0.55, 0.38, 2.1, 0, -s * 0.13);
+    put(sph(0.025), skin, -0.008, 0.002, s * 0.098, 0.75, 1.2, 0.5);
   });
-  mesh(head, new THREE.BoxGeometry(0.008, 0.008, 0.038), lip, 0.094, -0.047, 0);
+  put(sph(0.011), lip, 0.089, -0.052, 0, 0.55, 0.45, 2);
   const style = d.isPlayer ? +custom.hair : Math.random() * 3 | 0;
-  mesh(head, new THREE.SphereGeometry(0.106, 26, 14, 0, Math.PI * 2, 0, Math.PI * (style === 0 ? 0.36 : 0.44)), hair, -0.008, 0.012, 0, 1.04, 1.16, 0.95).rotation.z = 0.35;
-  if (style === 2) for (let i = 0; i < 9; i++) ball(head, 0.035, hair, 0.05 - i * 0.018, 0.108 - Math.abs(i - 3) * 0.008, (i % 3 - 1) * 0.035);
-  if (0) mesh(head, new THREE.TorusGeometry(0.097, 0.009, 8, 28), white, 0, 0.055, 0, 1.03, 0.92, 1).rotation.x = Math.PI / 2;
+  put(new THREE.SphereGeometry(0.11, 30, 18, 0, Math.PI * 2, 0, Math.PI * (style === 0 ? 0.4 : 0.47)), hair, -0.008, 0.02, 0, 1.04, 1.12, 0.99, 0.38);
+  if (style === 1) for (let i = 0; i < 7; i++) put(new THREE.ConeGeometry(0.034, 0.09, 10), hair, 0.06 - i * 0.012, 0.115 - Math.abs(i - 3) * 0.006, (i % 3 - 1) * 0.038, 1, 1, 1, -0.9 + i * 0.1);
+  if (style === 2) for (let i = 0; i < 26; i++) { const a = i * 2.4, b = 0.16 + (i % 7) * 0.13; put(sph(0.036, 10, 8), hair, -0.012 + Math.cos(a) * Math.sin(b) * 0.1, 0.035 + Math.cos(b) * 0.1, Math.sin(a) * Math.sin(b) * 0.095); }
+  // 同じ色の部品はひとつにまとめて、描画を軽くする
+  const groups = new Map();
+  parts.children.forEach(m => { m.updateMatrix(); const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); g.applyMatrix4(m.matrix); if (!groups.has(m.material)) groups.set(m.material, []); groups.get(m.material).push(g); });
+  groups.forEach((list, mat) => {
+    const g = new THREE.BufferGeometry();
+    ['position', 'normal'].forEach(n => { const a = new Float32Array(list.reduce((s, x) => s + x.attributes[n].array.length, 0)); let o = 0; list.forEach(x => { a.set(x.attributes[n].array, o); o += x.attributes[n].array.length; }); g.setAttribute(n, new THREE.BufferAttribute(a, 3)); });
+    mesh(head, g, mat);
+  });
+  head.scale.setScalar(1.08);
   const leg = z => {
-    const hipJoint = joint(hips, 0, z);
-    mesh(hipJoint, lathe([[-0.45, 0.05], [-0.36, 0.062], [-0.22, 0.085], [-0.08, 0.095], [0.02, 0.078]]), skin);
-    mesh(hipJoint, lathe([[-0.26, 0.082], [-0.22, 0.09], [-0.08, 0.1], [0.04, 0.08]]), pants);
-    const knee = joint(hipJoint, -0.45);
-    ball(knee, 0.051, skin, 0, 0, 0);
-    mesh(knee, lathe([[-0.43, 0.028], [-0.34, 0.033], [-0.17, 0.062], [-0.09, 0.064], [0, 0.049]]), skin);
-    mesh(knee, lathe([[-0.45, 0.036], [-0.38, 0.033]]), white);
-    const ankle = joint(knee, -0.43);
-    ball(ankle, 0.05, shoe, 0.055, -0.022, 0, 2.35, 0.85, 1.05);
-    ball(ankle, 0.038, shoe, 0, 0, 0, 1.1, 1, 1);
-    mesh(ankle, new THREE.BoxGeometry(0.19, 0.012, 0.08), dark, 0.08, -0.064, 0);
+    const hipJoint = joint(hips, 0, z), knee = joint(hipJoint, -0.45), ankle = joint(knee, -0.43);
+    limb(hipJoint, knee, -0.45, [[0.03, 0.07, 0.07, 0], [-0.07, 0.098, 0.092, 0], [-0.2, 0.088, 0.082, 0.006], [-0.33, 0.066, 0.064, 0.004], [-0.43, 0.052, 0.052, 0.004], [-0.47, 0.05, 0.05, 0], [-0.55, 0.064, 0.056, -0.016], [-0.63, 0.06, 0.053, -0.016], [-0.74, 0.04, 0.037, -0.004], [-0.85, 0.031, 0.03, 0], [-0.89, 0.033, 0.032, 0]], skin);
+    mesh(hipJoint, lathe([[-0.275, 0.079], [-0.26, 0.089], [-0.18, 0.099], [-0.07, 0.108], [0.03, 0.086], [0.06, 0.03]]), pants);
+    // ソックス
+    mesh(knee, lathe([[-0.445, 0.035], [-0.4, 0.036], [-0.34, 0.038], [-0.335, 0.03]]), white);
+    // スパイク
+    ball(ankle, 0.052, shoe, 0.05, -0.022, 0, 1.9, 0.92, 1.1);
+    ball(ankle, 0.04, shoe, 0.142, -0.038, 0, 1.45, 0.75, 1.15);
+    ball(ankle, 0.045, shoe, -0.012, -0.012, 0, 1.05, 1.1, 1.02);
+    ball(ankle, 0.05, dark, 0.066, -0.057, 0, 2.6, 0.24, 1.12);
     return { hipJoint, knee, ankle };
   };
   const arm = z => {
-    const shoulder = joint(torso, 0.49, z);
-    ball(shoulder, 0.064, skin, 0, -0.005, 0, 1, 1.15, 1);
-    mesh(shoulder, lathe([[-0.3, 0.033], [-0.2, 0.047], [-0.12, 0.053], [-0.03, 0.05], [0, 0.04]]), skin);
-    const elbow = joint(shoulder, -0.3);
-    ball(elbow, 0.034, skin, 0, 0, 0);
-    mesh(elbow, lathe([[-0.25, 0.021], [-0.16, 0.031], [-0.07, 0.04], [0, 0.033]]), skin);
-    ball(elbow, 0.033, skin, 0.006, -0.29, 0, 0.9, 1.35, 0.6);
+    const shoulder = joint(torso, 0.49, z), elbow = joint(shoulder, -0.3);
+    limb(shoulder, elbow, -0.3, [[0.045, 0.02, 0.02, 0], [0.02, 0.064, 0.062, 0], [-0.05, 0.066, 0.06, 0], [-0.13, 0.052, 0.048, 0.006], [-0.21, 0.048, 0.043, 0.004], [-0.3, 0.035, 0.035, 0], [-0.37, 0.043, 0.038, 0], [-0.46, 0.032, 0.028, 0], [-0.545, 0.022, 0.02, 0]], skin);
+    // 手: 手のひら・そろえた指・親指
+    ball(elbow, 0.033, skin, 0.004, -0.283, 0, 0.95, 1.2, 0.62);
+    ball(elbow, 0.026, skin, 0.018, -0.317, 0, 0.9, 1.3, 0.72);
+    ball(elbow, 0.014, skin, 0.032, -0.275, -Math.sign(z) * 0.014, 0.9, 1.8, 0.9);
     return { shoulder, elbow };
   };
+  const legL = leg(-0.098), legR = leg(0.098), armL = arm(-0.215), armR = arm(0.215);
   root.position.set(TRACK_START_X, 0, getLaneZ(d.laneNum));
+  root.updateMatrixWorld(true);
+  skinned.forEach(([m, j0, j1]) => m.bind(new THREE.Skeleton([j0, j1]), m.matrixWorld));
   scene.add(root);
-  return { ...d, skinMat: skin, hairMat: hair, root, hips, torso, legL: leg(-0.095), legR: leg(0.095), armL: arm(-0.21), armR: arm(0.21),
+  return { ...d, skinMat: skin, hairMat: hair, root, hips, torso, legL, legR, armL, armR,
     rt: 0.12 + Math.random() * 0.07, x: TRACK_START_X, y: 0, vx: 0, phase: 0, finished: false, finishTime: null };
 };
 
@@ -4731,6 +4778,26 @@ openScoreboard = function (after, payload = {}) {
   document.getElementById('sb-btn-retry').textContent = gp ? `${next}へ進む` : `${next}へ`;
 };
 
+// ===== 選手の質感: ふちの光と、影でも沈まない発色 =====
+function polish(m) {
+  if (!m || !m.isMeshStandardMaterial || m.userData.polished) return;
+  m.userData.polished = true;
+  m.onBeforeCompile = sh => {
+    sh.fragmentShader = sh.fragmentShader.replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );',
+      'float rim = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 3.0);\n outgoingLight += diffuseColor.rgb * 0.1 + vec3(0.5, 0.65, 0.9) * rim * 0.32;\n gl_FragColor = vec4( outgoingLight, diffuseColor.a );');
+  };
+  m.needsUpdate = true;
+}
+const setupLook = setupEntities;
+setupEntities = function () {
+  setupLook();
+  game.runners.forEach(r => [r, ...(r.queue || []), ...(r.retired || [])].forEach(m => m && m.root.traverse(o => {
+    if (!o.material) return;
+    if (o.isSkinnedMesh) o.material.skinning = true;
+    polish(o.material);
+  })));
+};
+
     window.onload = function() {
       loadBlockConfig();
       refreshMenuPB();
@@ -4745,7 +4812,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-0640';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-0650';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 </body>
 </html>
