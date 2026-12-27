@@ -1374,8 +1374,8 @@ setTimeout(end,12000);})();</script>
         game.phase = 'foul';
         sfx.playFoul();
         showCall('FOUL!', 'border-red-500');
-        update3DScreen('LONG JUMP', 'FOUL', 'OVER THE BOARD');
-        setTimeout(() => openScoreboard(true, { label: 'RESULT', scoreText: 'FOUL', subText: '踏切板を越えてしまいました' }), 1200);
+        update3DScreen('LONG JUMP', 'NM', 'FOUL');
+        setTimeout(() => openScoreboard(true, { label: 'RESULT', scoreText: 'NM', subText: 'ファウル（踏切板を越えました）' }), 1200);
         return;
       }
       game.phase = 'jumping';
@@ -1542,7 +1542,7 @@ setTimeout(end,12000);})();</script>
               game.phase = 'foul';
               sfx.playFoul();
               showCall('OVER LINE', 'border-red-500');
-              setTimeout(() => openScoreboard(true, { label: 'RESULT', scoreText: 'FOUL', subText: '踏切板を越えて通過しました' }), 1100);
+              setTimeout(() => openScoreboard(true, { label: 'RESULT', scoreText: 'NM', subText: 'ファウル（踏切板を通過しました）' }), 1100);
             }
           } else if (game.phase === 'jumping') {
             p.x += p.vx * dt * 0.62;
@@ -1865,7 +1865,7 @@ window.addEventListener('pointerdown', () => sfx.init(), { once: true });
     }
     update3DScreen = function (title, value) {
       if (title === '100M RESULT') { game.endAt = performance.now(); raceBoard(); }
-      else if (title === 'LONG JUMP' && /m$|FOUL/.test(value)) { game.endAt = performance.now(); drawVision('走幅跳', [[1, 24, game.player.name, myPref, value, true]]); }
+      else if (title === 'LONG JUMP' && /m$|^NM$/.test(value)) { game.endAt = performance.now(); drawVision('走幅跳', [[1, 24, game.player.name, myPref, value, true]]); }
     };
     drawVision('100m', []);
     const cv2 = document.createElement('canvas'); cv2.width = 768; cv2.height = 432; cv2.id = 'sb-photo'; cv2.style.cssText = 'width:100%;height:auto';
@@ -1876,7 +1876,7 @@ window.addEventListener('pointerdown', () => sfx.init(), { once: true });
       if (game.screen !== 'scoreboard') return;
       if (after && payload.standings) raceBoard();
       else if (after && game.mode === '100m') drawVision('100m', [['-', 24, game.player.name, myPref, 'FS', true]]);
-      else if (after && game.phase === 'foul') drawVision('走幅跳', [['-', 24, game.player.name, myPref, 'FOUL', true]]);
+      else if (after && game.phase === 'foul') drawVision('走幅跳', [['-', 24, game.player.name, myPref, 'NM', true]]);
       document.querySelector('.led-board').classList.toggle('photo', after);
       if (after) cv2.getContext('2d').drawImage(cv, 0, 0);
     };
