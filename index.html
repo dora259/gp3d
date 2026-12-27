@@ -140,7 +140,7 @@
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-0601</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-0610</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -4656,7 +4656,7 @@ scene.add(side);
 }
 // 大勢の「わー」と拍手を重ねたループ音を作る
 function makeCrowd(sr) {
-  const sec = 6, len = sr * sec | 0, out = new Float32Array(len), rnd = (a, b) => a + Math.random() * (b - a);
+  const sec = 6, len = sr * sec | 0, out = new Float32Array(len), eq = new Float32Array(len), rnd = (a, b) => a + Math.random() * (b - a);
   const VOWELS = [[800, 1200], [730, 1100], [550, 900], [500, 1800], [650, 1350]];
   const band = (f, q) => { const w = 2 * Math.PI * f / sr, al = Math.sin(w) / (2 * q), a0 = 1 + al; return { b: al / a0, a1: -2 * Math.cos(w) / a0, a2: (1 - al) / a0, x1: 0, x2: 0, y1: 0, y2: 0 }; };
   const run = (s, x) => { const y = s.b * (x - s.x2) - s.a1 * s.y1 - s.a2 * s.y2; s.x2 = s.x1; s.x1 = x; s.y2 = s.y1; s.y1 = y; return y; };
@@ -4688,6 +4688,24 @@ function makeCrowd(sr) {
     const start = Math.random() * len | 0, n = sr * rnd(0.25, 0.55) | 0, f = rnd(2100, 2900); let ph = 0;
     for (let i = 0; i < n; i++) { const u = i / n; ph += f * (1 + 0.18 * Math.sin(Math.PI * u)) / sr; out[(start + i) % len] += Math.sin(6.283 * ph) * Math.sin(Math.PI * u) * 0.05; }
   }
+  // 遠くのスタンドに響く感じ (ループの継ぎ目が出ないように2周かける)
+  for (const [t, gain] of [[0.047, 0.34], [0.083, 0.27], [0.131, 0.2]]) {
+    const step = sr * t | 0, dry = out.slice();
+    for (let i = 0; i < len; i++) out[i] += dry[(i - step + len) % len] * gain + dry[(i - step * 2 + len * 2) % len] * gain * 0.5;
+  }
+  // 実際の競技場の歓声を分析した高さの配分に合わせる
+  const EQ = [-5.6, -2.8, -1.7, -0.6, 2.2, 2.3, 1.2, 2.0, 3.0];
+  [160, 250, 400, 630, 1000, 1600, 2500, 4000, 6300].forEach((hz, k) => {
+    const w = 2 * Math.PI * Math.min(hz, sr * 0.45) / sr, al = Math.sin(w) / 2.4, A = Math.pow(10, EQ[k] / 40), a0 = 1 + al / A;
+    const b0 = (1 + al * A) / a0, b1 = -2 * Math.cos(w) / a0, b2 = (1 - al * A) / a0, a2 = (1 - al / A) / a0;
+    let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    for (let i = -sr; i < len; i++) {
+      const x = out[(i + len) % len], y = b0 * x + b1 * x1 + b2 * x2 - b1 * y1 - a2 * y2;
+      x2 = x1; x1 = x; y2 = y1; y1 = y;
+      if (i >= 0) eq[i] = y;
+    }
+    out.set(eq);
+  });
   const peak = out.reduce((m, x) => Math.max(m, Math.abs(x)), 0);
   for (let i = 0; i < len; i++) out[i] *= 0.9 / peak;
   return out;
@@ -4787,7 +4805,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-0601';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-0610';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 </body>
 </html>
