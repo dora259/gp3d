@@ -1889,7 +1889,7 @@ window.addEventListener('pointerdown', () => sfx.init(), { once: true });
     }
     function raceBoard() {
       drawVision(relay ? '4×100mR' : hur ? '110mH' : m200 ? '200m' : '100m', game.runners.filter(r => r.finishTime).sort((a, b) => a.finishTime - b.finishTime)
-        .map((r, i) => relay ? [i + 1, '', r.pref, '', r.finishTime.toFixed(2), r.isPlayer] : [i + 1, r.bib, r.name, r.pref, r.finishTime.toFixed(2), r.isPlayer]));
+        .map((r, i) => relay ? [i + 1, '', r.pref, '', r.finishTime.toFixed(2) + markOf(r), r.isPlayer] : [i + 1, r.bib, r.name, r.pref, r.finishTime.toFixed(2) + markOf(r), r.isPlayer]));
     }
     update3DScreen = function (title, value) {
       if (title === '100M RESULT') { game.endAt = performance.now(); raceBoard(); }
@@ -2445,7 +2445,7 @@ startMatch = function () {
     + game.runners.slice().sort((a, b) => a.laneNum - b.laneNum).map(r => `<div style="color:${r.isPlayer ? '#4ade80' : '#fff'}">${r.laneNum}レーン　${r.name}（${r.pref}）</div>`).join('');
 };
 const footerBefore = footer;
-footer = function () { return gp ? `${levelName(LEVELS[gpLevel])} ${ROUNDS[gpRound]}` + (gpRound < 2 ? '  上位3名が通過' : LEVELS[gpLevel].up ? '  上位6名が通過' : '') : footerBefore(); };
+footer = function () { return gp ? `${levelName(LEVELS[gpLevel])} ${ROUNDS[gpRound]}` + (gpRound < 2 ? '  3着＋2が通過(Q/q)' : LEVELS[gpLevel].up ? '  上位6名が通過' : '') : footerBefore(); };
 const boardBefore = openScoreboard;
 openScoreboard = function (after, payload) {
   if (gp && after) game.scored = true; // 大会は都道府県対抗の得点に含めない
@@ -2861,7 +2861,7 @@ startMatch = function () {
   if (!gp || game.mode !== '100m') return;
   const L = LEVELS[gpLevel], list = game.runners.slice().sort((a, b) => a.laneNum - b.laneNum);
   lobby.innerHTML = `<div style="font-size:20px;color:#fbbf24">${levelName(L)}　${ROUNDS[gpRound]}</div>`
-    + `<div>${gpRound < 2 ? '3着以内で通過' : L.up ? '6位以内で次の大会へ' : '頂点を目指せ！'}</div>`
+    + `<div>${gpRound < 2 ? '3着以内(Q)とタイム上位2人(q)が通過' : L.up ? '6位以内で次の大会へ' : '頂点を目指せ！'}</div>`
     + list.map(r => `<div style="color:${r.isPlayer ? '#4ade80' : '#fff'}">${r.laneNum}　${r.name}（${r.pref}）${r.iv ? `　${grade(r.iv)} <small style="color:#94a3b8">${IVS.map(k => k[0] + letter(r.iv[k])).join(' ')}</small>` : ''}</div>`).join('');
   document.getElementById('hud-event-name').textContent = `${levelName(L)} ${ROUNDS[gpRound]}`;
 };
@@ -4180,7 +4180,7 @@ raceBoard = function () {
     .map((r, i) => [i + 1, '', r.name, r.pref, r.finishTime.toFixed(2), r.isPlayer]));
 };
 const footerSotai = footer;
-footer = function () { return sotai ? `全国高校総体 ${boardTitle()}` + ['  上位6校がインターハイへ', '  上位3校が決勝へ', ''][soRound] : footerSotai(); };
+footer = function () { return sotai ? `全国高校総体 ${boardTitle()}` + ['  上位6校がインターハイへ', '  3着＋2が決勝へ(Q/q)', ''][soRound] : footerSotai(); };
 const startSotai = startMatch;
 startMatch = function () {
   if (sotai && soNext !== null) { soRound = soNext; soNext = null; }
@@ -4701,6 +4701,41 @@ function atmosphere() {
 const drawAmb = renderer.render;
 renderer.render = (s, c) => { atmosphere(); drawAmb(s, c); };
 document.addEventListener('visibilitychange', () => { if (document.hidden && amb) amb.g.gain.value = 0; });
+
+// ===== 通過マーク: Q=着順で通過 / q=タイムで拾われて通過 =====
+let qNoise = null;
+const directOf = () => gp ? (gpRound < 2 ? 3 : LEVELS[gpLevel].up ? 6 : 0) : sotai ? [6, 3, 0][soRound] : 0;
+const hasPlus = () => gp ? gpRound < 2 : sotai && soRound === 1;
+function marksNow() {
+  const marks = new Map(), direct = directOf();
+  if (!direct) return marks;
+  const list = game.runners.filter(r => r.finishTime).sort((a, b) => a.finishTime - b.finishTime);
+  list.slice(0, direct).forEach(r => marks.set(r, 'Q'));
+  if (hasPlus()) {
+    // ほかの2組の4着・5着を作って、この組の4着以下とタイムで比べ、速い2人を拾う
+    const cpu = list.filter(r => !r.isPlayer).map(r => r.finishTime);
+    if (!qNoise) qNoise = Array.from({ length: 4 }, () => Math.random() * 0.2 - 0.08);
+    const k = relay ? 3 : 1;
+    const pool = qNoise.map((n, i) => (cpu[3 + i % 2] || cpu[cpu.length - 1]) + n * k);
+    const cut = [...pool, ...list.slice(direct).map(r => r.finishTime)].sort((a, b) => a - b)[1];
+    list.slice(direct).filter(r => r.finishTime <= cut).slice(0, 2).forEach(r => marks.set(r, 'q'));
+  }
+  return marks;
+}
+const markOf = r => { const m = marksNow().get(r); return m ? ` ${m}` : ''; };
+const startQ = startMatch;
+startMatch = function () { qNoise = null; startQ(); };
+const boardQ = openScoreboard;
+openScoreboard = function (after, payload = {}) {
+  boardQ(after, payload);
+  if (!after || game.screen !== 'scoreboard' || !(gp || sotai) || !payload.standings) return;
+  const i = payload.standings.findIndex(r => r.isPlayer);
+  if (i < 0 || marksNow().get(payload.standings[i]) !== 'q') return;
+  // タイムで通過した場合も次のラウンドへ進める
+  const next = gp ? (gpNext = gpRound + 1, ROUNDS[gpRound + 1]) : (soNext = soRound + 1, SO_ROUNDS[soRound + 1]);
+  document.getElementById('sb-sub-status').textContent = `${i + 1}着 q 通過！（タイム）`;
+  document.getElementById('sb-btn-retry').textContent = gp ? `${next}へ進む` : `${next}へ`;
+};
 
     window.onload = function() {
       loadBlockConfig();
