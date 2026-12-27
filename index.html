@@ -140,6 +140,7 @@
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-0556</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -4695,7 +4696,7 @@ function atmosphere() {
   else if (inMatch && (game.phase === 'marks' || game.phase === 'set')) want = 0.012;
   if (document.hidden) want = 0;
   const t = sfx.ctx.currentTime;
-  amb.g.gain.setTargetAtTime(want, t, want > amb.g.gain.value ? 0.35 : 0.7);
+  amb.g.gain.setTargetAtTime(want * 3, t, want * 3 > amb.g.gain.value ? 0.35 : 0.7);
   amb.f.frequency.setTargetAtTime(700 + want * 900, t, 0.5);
 }
 const drawAmb = renderer.render;
@@ -4750,5 +4751,8 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['load','pageshow','orientationchange'].forEach(function(e){window.addEventListener(e,later);});
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
+<script>/* 古い画面が残っていたら最新版に切り替える */
+(function(){var V='1228-0556';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 </body>
 </html>
