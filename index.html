@@ -140,7 +140,7 @@
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-0618</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-0621</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -4672,7 +4672,7 @@ function atmosphere() {
   side.visible = inMatch && game.mode !== 'longjump';
   if (!sfx.ctx) return;
   if (!amb) amb = makeAmb();
-  const running = inMatch && p && game.phase === 'running', after = inMatch && game.phase === 'finished';
+  const running = inMatch && p && game.phase === 'running';
   let want = 0;
   if (running) {
     const k = Math.max(0, Math.min(1, (p.x - TRACK_START_X) / (relay ? 400 : m200 ? 200 : 100)));
@@ -4680,11 +4680,10 @@ function atmosphere() {
     want = 0.1 + 0.3 * k * k + (close ? 0.18 : 0);
     const now = performance.now();
     if (p.vx > 4 && now > breathAt) { breathNo++; breath(0.05 + 0.09 * k, breathNo % 2); breathAt = now + 420 - 170 * k; }
-  } else if (after) want = 0.5;
-  else if (inMatch && (game.phase === 'marks' || game.phase === 'set')) want = 0.012;
+  } else if (inMatch && game.phase === 'jumping') want = 0.4;
   if (document.hidden) want = 0;
   const t = sfx.ctx.currentTime;
-  amb.g.gain.setTargetAtTime(want * 1.6, t, want * 1.6 > amb.g.gain.value ? 0.35 : 0.7);
+  amb.g.gain.setTargetAtTime(want * 1.6, t, want * 1.6 > amb.g.gain.value ? 0.35 : want ? 0.7 : 0.12);
   amb.f.frequency.setTargetAtTime(3000 + want * 14000, t, 0.5);
 }
 // ゴールの歓声も同じ声の音にまとめる
@@ -4742,7 +4741,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-0618';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-0621';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 </body>
 </html>
