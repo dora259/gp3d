@@ -140,7 +140,7 @@
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-0556</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-0601</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -4633,7 +4633,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 </style>`);
 
 // ===== 走りの臨場感: コース脇の目印、歓声、息づかい =====
-const side = new THREE.Group(), signs = new THREE.Group();
+const side = new THREE.Group();
 scene.add(side);
 {
   const z = Math.min(getLaneZ(1), getLaneZ(8)) - 1.7;
@@ -4641,35 +4641,69 @@ scene.add(side);
   const box = (g, w, h, d, c, x, y, zz) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), typeof c === 'number' ? mat(c) : c); m.position.set(x, y, zz); g.add(m); return m; };
   // 低い看板 (流れて見えるので速さが分かる)
   const boards = [0x1d4ed8, 0xf8fafc, 0xdc2626, 0xfacc15].map(mat);
-  for (let d = -10, i = 0; d < 130; d += 3, i++) box(side, 2.4, 0.42, 0.08, boards[i % 4], TRACK_START_X + d, 0.23, z);
+  const half = STRAIGHT_LEN / 2 - 1.5;
+  for (let d = -10, i = 0; d < 130; d += 3, i++) if (Math.abs(TRACK_START_X + d) <= half) box(side, 2.4, 0.42, 0.08, boards[i % 4], TRACK_START_X + d, 0.23, z);
   // カメラマン
   for (let d = 15, i = 0; d < 130; d += 20, i++) {
     const x = TRACK_START_X + d, bib = [0x16a34a, 0xf97316, 0x7c3aed][i % 3];
+    if (Math.abs(x) > half) continue;
     box(side, 0.42, 0.55, 0.3, bib, x, 0.72, z - 0.8);
     box(side, 0.4, 0.45, 0.36, 0x1f2937, x, 0.23, z - 0.75);
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), mat(0xc98e68)); head.position.set(x, 1.16, z - 0.75); side.add(head);
     box(side, 0.3, 0.2, 0.42, 0x0b0f19, x, 1.08, z - 0.48);
     box(side, 0.06, 0.95, 0.06, 0x374151, x, 0.48, z - 0.35);
   }
-  // 10mごとの距離表示
-  for (let d = 10; d <= 100; d += 10) {
-    const tex = canvasTex(128, (c) => { c.fillStyle = '#0f172a'; c.fillRect(0, 0, 128, 128); c.fillStyle = '#fde047'; c.font = '900 62px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(`${d}m`, 64, 68); }, 1, 1);
-    box(signs, 0.08, 0.6, 0.08, 0x94a3b8, TRACK_START_X + d, 0.3, z + 0.3);
-    const s = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.7), new THREE.MeshBasicMaterial({ map: tex })); s.position.set(TRACK_START_X + d, 0.92, z + 0.36); signs.add(s);
-  }
-  side.add(signs);
 }
-let amb = null, breathAt = 0;
+// 大勢の「わー」と拍手を重ねたループ音を作る
+function makeCrowd(sr) {
+  const sec = 6, len = sr * sec | 0, out = new Float32Array(len), rnd = (a, b) => a + Math.random() * (b - a);
+  const VOWELS = [[800, 1200], [730, 1100], [550, 900], [500, 1800], [650, 1350]];
+  const band = (f, q) => { const w = 2 * Math.PI * f / sr, al = Math.sin(w) / (2 * q), a0 = 1 + al; return { b: al / a0, a1: -2 * Math.cos(w) / a0, a2: (1 - al) / a0, x1: 0, x2: 0, y1: 0, y2: 0 }; };
+  const run = (s, x) => { const y = s.b * (x - s.x2) - s.a1 * s.y1 - s.a2 * s.y2; s.x2 = s.x1; s.x1 = x; s.y2 = s.y1; s.y1 = y; return y; };
+  for (let v = 0; v < 170; v++) {
+    const high = Math.random() < 0.45, f0 = high ? rnd(280, 520) : rnd(150, 300), vw = VOWELS[v % VOWELS.length];
+    const f1 = band(vw[0] * (high ? 1.15 : 1), 5), f2 = band(vw[1] * (high ? 1.15 : 1), 7);
+    const n = sr * rnd(0.7, 2.4) | 0, start = Math.random() * len | 0, amp = rnd(0.25, 1), vib = rnd(4, 7), rise = rnd(0.04, 0.22);
+    let ph = Math.random(), jit = 0;
+    for (let i = 0; i < n; i++) {
+      const u = i / n;
+      jit += (Math.random() - 0.5 - jit * 0.02) * 0.004;
+      // 叫び声は出だしで音程が上がって、終わりにかけて下がる
+      const f = f0 * (1 + rise * Math.sin(Math.PI * Math.min(1, u * 1.3)) + 0.025 * Math.sin(6.283 * vib * i / sr) + jit * 0.15);
+      ph += f / sr; ph -= Math.floor(ph);
+      const src = 2 * ph - 1 + (Math.random() - 0.5) * 0.5;
+      const env = Math.min(1, u / 0.12) * Math.min(1, (1 - u) / 0.35);
+      out[(start + i) % len] += (run(f1, src) + run(f2, src) * 0.7) * env * amp;
+    }
+  }
+  let rms = Math.sqrt(out.reduce((s, x) => s + x * x, 0) / len);
+  for (let i = 0; i < len; i++) out[i] *= 0.2 / rms;
+  // 拍手
+  for (let k = 0; k < 420; k++) {
+    const f = band(rnd(1100, 2600), 1.6), start = Math.random() * len | 0, n = sr * 0.02 | 0, amp = rnd(0.25, 0.9);
+    for (let i = 0; i < n; i++) out[(start + i) % len] += run(f, Math.random() * 2 - 1) * Math.exp(-i / (sr * 0.004)) * amp;
+  }
+  // 指笛
+  for (let k = 0; k < 4; k++) {
+    const start = Math.random() * len | 0, n = sr * rnd(0.25, 0.55) | 0, f = rnd(2100, 2900); let ph = 0;
+    for (let i = 0; i < n; i++) { const u = i / n; ph += f * (1 + 0.18 * Math.sin(Math.PI * u)) / sr; out[(start + i) % len] += Math.sin(6.283 * ph) * Math.sin(Math.PI * u) * 0.05; }
+  }
+  const peak = out.reduce((m, x) => Math.max(m, Math.abs(x)), 0);
+  for (let i = 0; i < len; i++) out[i] *= 0.9 / peak;
+  return out;
+}
+let amb = null, breathAt = 0, crowdData = null;
+window.addEventListener('load', () => setTimeout(() => { if (!crowdData) crowdData = makeCrowd(16000); }, 200));
 function makeAmb() {
-  const c = sfx.ctx, len = c.sampleRate * 3 | 0, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
-  // 大勢のざわめき: うねりのある雑音
-  let low = 0;
-  for (let i = 0; i < len; i++) { low += (Math.random() * 2 - 1 - low) * 0.25; d[i] = low * (1.6 + 0.5 * Math.sin(i / len * Math.PI * 14) + 0.3 * Math.sin(i / len * Math.PI * 38)); }
+  const c = sfx.ctx, sr = 16000, data = crowdData || makeCrowd(sr), buf = c.createBuffer(1, data.length, sr);
+  buf.getChannelData(0).set(data);
+  const noise = c.createBuffer(1, c.sampleRate * 3 | 0, c.sampleRate), nd = noise.getChannelData(0);
+  for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
   const src = c.createBufferSource(); src.buffer = buf; src.loop = true;
-  const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 750; f.Q.value = 0.6;
+  const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2000;
   const g = c.createGain(); g.gain.value = 0;
   src.connect(f); f.connect(g); g.connect(c.destination); src.start();
-  return { src, f, g, noise: buf };
+  return { src, f, g, noise };
 }
 function breath(vol, out) {
   const c = sfx.ctx, t = c.currentTime, src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
@@ -4681,7 +4715,6 @@ let breathNo = 0;
 function atmosphere() {
   const inMatch = game.screen === 'match', p = game.player;
   side.visible = inMatch && game.mode !== 'longjump';
-  signs.visible = game.mode === '100m' && !relay && !m200;
   if (!sfx.ctx) return;
   if (!amb) amb = makeAmb();
   const running = inMatch && p && game.phase === 'running', after = inMatch && game.phase === 'finished';
@@ -4692,13 +4725,15 @@ function atmosphere() {
     want = 0.1 + 0.3 * k * k + (close ? 0.18 : 0);
     const now = performance.now();
     if (p.vx > 4 && now > breathAt) { breathNo++; breath(0.05 + 0.09 * k, breathNo % 2); breathAt = now + 420 - 170 * k; }
-  } else if (after) want = 0.22;
+  } else if (after) want = 0.5;
   else if (inMatch && (game.phase === 'marks' || game.phase === 'set')) want = 0.012;
   if (document.hidden) want = 0;
   const t = sfx.ctx.currentTime;
-  amb.g.gain.setTargetAtTime(want * 3, t, want * 3 > amb.g.gain.value ? 0.35 : 0.7);
-  amb.f.frequency.setTargetAtTime(700 + want * 900, t, 0.5);
+  amb.g.gain.setTargetAtTime(want * 1.6, t, want * 1.6 > amb.g.gain.value ? 0.35 : 0.7);
+  amb.f.frequency.setTargetAtTime(1800 + want * 9000, t, 0.5);
 }
+// ゴールの歓声も同じ声の音にまとめる
+sfx.playCheer = () => {};
 const drawAmb = renderer.render;
 renderer.render = (s, c) => { atmosphere(); drawAmb(s, c); };
 document.addEventListener('visibilitychange', () => { if (document.hidden && amb) amb.g.gain.value = 0; });
@@ -4752,7 +4787,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-0556';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-0601';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 </body>
 </html>
