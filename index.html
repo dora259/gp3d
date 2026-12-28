@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-6700</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-6800</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -5999,6 +5999,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 54, date: '12/28', title: '60mの速さを調整', items: ['理論値を世界記録6.34前後に', '速すぎた60mの記録はリセット'] },
   { id: 53, date: '12/28', title: '段位ランキング', items: ['「チャレンジ」の段位戦で順位を確認'] },
   { id: 52, date: '12/28', title: '60mを追加', items: ['種目えらびに60m'] },
   { id: 51, date: '12/28', title: '段位戦を厳しく', items: ['昇格に必要なポイントを引き上げ'] },
@@ -6517,7 +6518,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1228-6700';
+const UI_VER = '1228-6800';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8422,7 +8423,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-6700';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-6800';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== やり込み: ゴースト対戦・参加標準記録・記録ノート =====
@@ -8887,11 +8888,25 @@ const setup60 = setupEntities;
 setupEntities = function () {
   setup60(); // 相手の速さは100mの感覚で決めてから、ゴールだけ60mにする
   line60.visible = m60;
-  PACE = 0.942 * (m60 ? 0.92 : 1); // 理想の走りで世界記録(6.34)前後になるように
+  PACE = 0.942 * (m60 ? 0.869 : 1); // 能力最大の理想の走りで世界記録(6.34)になるように
   if (!m60) return;
   TRACK_FINISH_X = TRACK_START_X + 60;
   finishTape.position.x = TRACK_FINISH_X;
 };
+// 調整前に出た速すぎる60mの記録は消す (理論値より速いもの)
+(function () {
+  if (P.fix60) return; // 一度だけ
+  P.fix60 = 1;
+  const tooFast = v => typeof v === 'number' && v < 6.33;
+  const rec = getRecords();
+  if (tooFast(rec.pb60)) { delete rec.pb60; try { localStorage.setItem(REC_KEY, JSON.stringify(rec)); } catch (e) {} }
+  if (tooFast(P.n.t60)) delete P.n.t60;
+  if (tooFast(P.n.b_t60)) delete P.n.b_t60;
+  const e = P.note && P.note.t60;
+  if (e && Object.values(e.st).some(tooFast)) delete P.note.t60;
+  saveP();
+  try { const g = JSON.parse(localStorage.getItem('gp3d_ghost')) || {}; if (g.t60 && tooFast(g.t60.t)) { delete g.t60; localStorage.setItem('gp3d_ghost', JSON.stringify(g)); } } catch (x) {}
+})();
 const tape60 = setupEntities;
 setupEntities = function () { finishTape.position.x = 42.2; tape60(); };
 const btn60 = document.createElement('button');
