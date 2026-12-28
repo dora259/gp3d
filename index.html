@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-7300</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-7400</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -6032,6 +6032,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 60, date: '12/28', title: '段位ポイントの演出を追加', items: ['段位戦のあと、ポイントの増減と昇格・降格を表示', 'ゴール手前のタイマーがレーンにはみ出る不具合を修正', 'プラチナ以上の相手のタイムを調整'] },
   { id: 59, date: '12/28', title: '段位バッジを追加', items: ['バナーの名前の横に段位バッジ', 'バナーのレア度の文字を削除', 'タイマーの向きを調整して、奥の低い看板を撤去'] },
   { id: 58, date: '12/28', title: '段位の一覧と曲を追加', items: ['段位戦に全ランクの一覧', 'ランキングと実績に専用の曲'] },
   { id: 57, date: '12/28', title: 'ゴール手前にタイマー', items: ['ゴール4m手前に黄色い電光タイマーを設置', 'ガチャとロッカーに専用の曲'] },
@@ -6563,7 +6564,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1228-7300';
+const UI_VER = '1228-7400';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8467,7 +8468,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-7300';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-7400';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== やり込み: ゴースト対戦・参加標準記録・記録ノート =====
@@ -8829,7 +8830,7 @@ function roadClaim(i) {
 
 // ===== 段位戦 (100m) =====
 // [名前, CPUのタイムの幅, 下位のときに減るポイントの倍率, 色]
-const DAN = [['ブロンズ', 11.2, 11.9, 0.5, '#d08a5a'], ['シルバー', 10.8, 11.4, 0.8, '#cbd5e1'], ['ゴールド', 10.45, 11.0, 1, '#fbbf24'], ['プラチナ', 9.85, 10.0, 1.2, '#7ee8d0'], ['ダイヤ', 9.7, 9.85, 1.4, '#7cc8ff'], ['マスター', 9.6, 9.75, 1.6, '#d9a2ff'], ['レジェンド', 9.5, 9.65, 1.8, '#ff7a6a']];
+const DAN = [['ブロンズ', 11.2, 11.9, 0.5, '#d08a5a'], ['シルバー', 10.8, 11.4, 0.8, '#cbd5e1'], ['ゴールド', 10.45, 11.0, 1, '#fbbf24'], ['プラチナ', 10.0, 10.45, 1.2, '#7ee8d0'], ['ダイヤ', 9.85, 10.0, 1.4, '#7cc8ff'], ['マスター', 9.7, 9.85, 1.6, '#d9a2ff'], ['レジェンド', 9.55, 9.7, 1.8, '#ff7a6a']];
 const DAN_NEED = [200, 400, 700, 1000, 1500, 2500]; // 昇格に必要なポイント
 const DAN_PT = [40, 25, 15, 5, -5, -10, -15, -20];
 let dan = false;
@@ -8862,13 +8863,11 @@ setupEntities = function () {
   // 相手の一番速い人が表示の速いほうのタイムになるように、順に割りふる
   const steps = [0, 0.15, 0.3, 0.45, 0.6, 0.8, 1].sort(() => Math.random() - 0.5);
   let n = 0;
-  // レジェンドは普段9.55〜9.64。9.49前後の速い相手は、10レースに1回くらい1人だけ出る
-  const legend = danData().r === 6, rare = legend && Math.random() < 0.1 ? Math.floor(Math.random() * 7) : -1;
   game.runners.forEach(r => {
     if (r.isPlayer) return;
     r.paced = Math.min(r.paced || 0, 0.25); // 型による差は小さめにする
     const i = n++ % 7;
-    const T = (!legend ? lo + steps[i] * (hi - lo) : i === rare ? 9.49 + Math.random() * 0.02 : 9.56 + steps[i] * 0.045) + 0.22; // スタートの勢いぶんを足して、表示の幅に合わせる
+    const T = lo + steps[i] * (hi - lo) + 0.22; // スタートの勢いぶんを足して、表示の幅に合わせる
     r.accelFactor = 0.7;
     const k = r.accelFactor * 1.18;
     r.topSpeed = 100 / (T - (1 - Math.exp(-k * T)) / k) - game.wind * 0.14;
@@ -9116,12 +9115,12 @@ document.head.insertAdjacentHTML('beforeend', `<style>
     tex.needsUpdate = true;
   };
   paint('0.00');
-  g.rotation.y = -Math.PI / 3; // 左側を奥に60°
+  g.rotation.y = -Math.PI * 50 / 180; // 左側を奥に50°
   scene.add(g);
   const drawTimer = renderer.render;
   renderer.render = (s, cam) => {
     g.visible = game.mode !== 'longjump';
-    g.position.set((m60 ? TRACK_FINISH_X : 42.2) - 4, 0, CURVE_RADIUS - 0.9);
+    g.position.set((m60 ? TRACK_FINISH_X : 42.2) - 4, 0, CURVE_RADIUS - 1.9); // 手前の端がレーンにかからない位置
     const done = game.runners.map(r => r.finishTime).filter(Boolean);
     const t = game.screen !== 'match' || game.phase === 'marks' || game.phase === 'set' ? 0 : done.length ? Math.min(...done) : game.time || 0;
     paint(t.toFixed(2));
@@ -9151,6 +9150,92 @@ danHtml = () => {
 };
 document.head.insertAdjacentHTML('beforeend', '<style>#yari .yr dbx + span{flex:1;margin-left:12px;text-align:left}#yari .ladder .dbd{margin-bottom:3px}</style>');
 saveP(); // 次の生存確認でバナーに反映される
+
+// ===== 段位戦のポイント変動アニメーション =====
+document.head.insertAdjacentHTML('beforeend', `<style>
+#dfx{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;background:#000a;font-family:var(--gf);color:#fff}
+#dfx .fx-box{width:min(78vw,520px);box-sizing:border-box;padding:12px 18px;background:var(--led);border:4px solid #555d66;border-radius:10px;text-align:center;box-shadow:0 10px 30px #000c}
+#dfx .fx-head{font-size:30px;line-height:1.3}
+#dfx .fx-row{display:flex;align-items:center;gap:14px;margin:8px 0}
+#dfx .fx-mid{flex:1;min-width:0}
+#dfx .fx-name{display:flex;justify-content:space-between;align-items:baseline;font-size:22px}
+#dfx .fx-num{font-size:30px;color:#ffb52e;text-shadow:0 0 8px #ffb52e}
+#dfx .fx-bar{display:grid;grid-template-columns:repeat(30,1fr);gap:2px;height:20px;margin-top:6px;background:#000;border:2px solid #3a4048;border-radius:4px;padding:2px}
+#dfx .fx-bar u{background:#1b2229;text-decoration:none}
+#dfx .fx-move{height:40px;font-size:34px;line-height:40px}
+#dfx button{width:100%;padding:8px;font:inherit;font-size:18px;background:#ffb52e;color:#111;border:0;border-radius:6px}
+#dfx .fx-box.flash{animation:dfxFlash .5s ease-out}
+#dfx .fx-box.shake{animation:dfxShake .45s linear}
+@keyframes dfxFlash{0%{filter:brightness(3);transform:scale(1.08)}100%{filter:none;transform:scale(1)}}
+@keyframes dfxShake{0%,100%{transform:none}20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+</style>`);
+const dfx = document.createElement('div');
+dfx.id = 'dfx';
+dfx.innerHTML = '<div class="fx-box"><div class="fx-head"></div><div class="fx-row"><div class="fx-badge"></div><div class="fx-mid"><div class="fx-name"><span></span><span class="fx-num"></span></div><div class="fx-bar">' + '<u></u>'.repeat(30) + '</div></div></div><div class="fx-move"></div><button>OK</button></div>';
+document.body.appendChild(dfx);
+let dfxLast = null, dfxData = null, dfxTimer = 0;
+const dfxApply = danApply;
+danApply = function (rank) {
+  const d = danData(), from = { r: d.r, p: d.p };
+  const text = dfxApply(rank);
+  dfxLast = { rank, from, to: { r: d.r, p: d.p }, gain: parseInt(text, 10) || 0 };
+  return text;
+};
+function dfxBeep(f, len, vol) {
+  const c = sfx.ctx;
+  if (!c || !seOn) return; // 設定の効果音オン・オフに従う
+  const o = c.createOscillator(), g = c.createGain(), t = c.currentTime;
+  o.type = 'square'; o.frequency.value = f; g.gain.setValueAtTime(vol * 1.8, t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
+  o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + len);
+}
+// 開始から ms 経ったときの画面を描く
+function dfxDraw(ms) {
+  const s = dfxData, { from, to, gain, rank } = s, moved = to.r - from.r;
+  const $ = q => dfx.querySelector(q), box = $('.fx-box');
+  const need = r => r < DAN_NEED.length ? DAN_NEED[r] : 0;
+  const ease = k => 1 - Math.pow(1 - Math.max(0, Math.min(1, k)), 3);
+  // 0.5秒後から数え始める。昇格・降格は、いったん端まで動いてから次の段位へ
+  const first = ease((ms - 500) / 1100), after = moved && ms >= 1900;
+  const r = after ? to.r : from.r;
+  const edge = moved > 0 ? need(from.r) : 0;
+  const p = Math.round(!moved ? from.p + (to.p - from.p) * first : !after ? from.p + (edge - from.p) * first : to.p * ease((ms - 2100) / 700));
+  const col = DAN[r][4];
+  $('.fx-head').textContent = `${rank}着　${gain > 0 ? '+' : ''}${gain}pt`;
+  $('.fx-head').style.color = gain > 0 ? '#7dff8a' : '#ff5a48';
+  if (s.shownRank !== r) { s.shownRank = r; $('.fx-badge').innerHTML = danBadge(r, 34); }
+  $('.fx-name span').textContent = DAN[r][0]; $('.fx-name span').style.color = col;
+  $('.fx-num').textContent = need(r) ? `${p} / ${need(r)}` : `${p}pt`;
+  const lit = need(r) ? Math.ceil(Math.min(1, p / need(r)) * 30) : 30;
+  dfx.querySelectorAll('.fx-bar u').forEach((u, i) => u.style.background = i < lit ? col : '#1b2229');
+  $('.fx-move').textContent = after ? (moved > 0 ? '昇格！' : '降格') : '';
+  $('.fx-move').style.color = moved > 0 ? '#ffd84a' : '#ff5a48';
+  if (after && !s.hit) { s.hit = true; box.classList.add(moved > 0 ? 'flash' : 'shake'); if (moved > 0) [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => dfxBeep(f, 0.25, 0.08), i * 90)); else dfxBeep(110, 0.5, 0.12); }
+  if (ms > 500 && !s.began) { s.began = true; (gain > 0 ? [660, 990] : [440, 294]).forEach((f, i) => setTimeout(() => dfxBeep(f, 0.14, 0.09), i * 100)); }
+  if (!moved && ms >= 1600 && !s.done) { s.done = true; dfxBeep(gain > 0 ? 1320 : 220, 0.3, 0.09); }
+  if (ms > 500 && p !== s.lastP) { s.lastP = p; if (ms - (s.tick || 0) > 70) { s.tick = ms; dfxBeep(gain > 0 ? 880 + p % 200 : 330, 0.04, 0.04); } }
+}
+function dfxShow(data) {
+  clearInterval(dfxTimer);
+  dfxData = { ...data };
+  dfx.querySelector('.fx-box').classList.remove('flash', 'shake');
+  dfx.style.display = 'flex';
+  const t0 = Date.now();
+  dfxDraw(0);
+  dfxTimer = setInterval(() => { const ms = Date.now() - t0; dfxDraw(ms); if (ms > 3200) clearInterval(dfxTimer); }, 33);
+}
+const dfxHide = () => { clearInterval(dfxTimer); dfx.style.display = 'none'; };
+dfx.querySelector('button').onclick = e => { e.stopPropagation(); dfxHide(); };
+['pointerdown', 'touchstart'].forEach(n => dfx.addEventListener(n, e => e.stopPropagation()));
+const dfxBoard = openScoreboard;
+openScoreboard = function (after, payload) {
+  dfxBoard(after, payload);
+  if (!dan || !after || game.screen !== 'scoreboard' || !dfxLast) return;
+  dfxShow(dfxLast); dfxLast = null;
+};
+const dfxStart = startMatch;
+startMatch = function () { dfxHide(); dfxStart(); dfxLast = null; };
+const dfxMenu = returnToMenu;
+returnToMenu = function () { dfxHide(); dfxMenu(); dfxLast = null; };
 
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
 (function () {
