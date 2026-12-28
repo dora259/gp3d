@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-8200</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-8300</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -773,6 +773,29 @@ el.addEventListener('click',function(e){e.stopPropagation();
       } catch (e) {}
       return { pb100m: null, pbLJ: null };
     }
+// ===== 風 =====
+// 追い風2.0mを超えた走り・跳躍は参考記録
+function windOver() { return (game.screen === 'match' || game.screen === 'scoreboard') && !relay && game.wind > 2.0; }
+// ±2.0m以上の強い風は5% (追い風・向かい風が半分ずつ)
+function windRoll() {
+  if (Math.random() < 0.05) return (Math.random() < 0.5 ? -1 : 1) * Math.round(20 + Math.pow(Math.random(), 2) * 20) / 10;
+  let w;
+  do { w = 0.3 + Math.sqrt(-2 * Math.log(Math.random() || 1e-9)) * Math.cos(Math.PI * 2 * Math.random()) * 0.9; } while (Math.abs(w) >= 1.95);
+  return Math.round(w * 10) / 10;
+}
+// 空気抵抗は風との速さの差の2乗。追い風2.0mを1として、向かい風の損は追い風の得より大きくなる
+function windShape(w) { return (1 - (1 - w / 10) * (1 - w / 10)) / 0.36; }
+// 速さにかける倍率。追い風2.0mの効果 (Moinat ほか 2018 と Mureika の計算を参考):
+// 100mは10秒の選手で約0.10秒、13秒の選手は約1.7倍。200m 0.14秒、110mH 0.146秒
+// 体格は同じ体型なら小さいほど体重あたりの受ける面積が大きい (身長の -0.425乗)
+function windMul(r, v = r.vx) {
+  if (relay || game.mode === 'longjump' || !game.wind || r.peer) return 1;
+  r.vtop = Math.max(r.vtop || 10.5, v);
+  const t100 = Math.max(9.5, Math.min(14, 112 / r.vtop));
+  const [gain, time] = m200 ? [0.14, t100 * 2] : hur ? [0.146, 13.5] : m60 ? [0.062, t100 * 0.65] : [0.10 * (1 + 0.23 * (t100 - 10)), t100];
+  const cm = r.isPlayer ? custom.cm || 175 : 175 * (r.root ? r.root.scale.y : 1);
+  return 1 + gain * windShape(game.wind) * Math.pow(175 / cm, 0.425) / time;
+}
     function saveRecord(mode, value) {
       const rec = getRecords();
       let isNewPB = false;
@@ -1563,12 +1586,12 @@ el.addEventListener('click',function(e){e.stopPropagation();
                 if (r.peer) remoteStep(r, dt);
                 else {
                   if (!r.kicked && game.time >= (r.delay || 0.15)) { r.kicked = true; r.vx = Math.max(r.vx, r.kick || 3.6); }
-                  const target = game.time < (r.delay || 0) ? 0 : (r.topSpeed + game.wind * 0.14) * (r.x - TRACK_START_X > 60 ? 1 - (r.fade || 0) : 1) * paceCPU(r, r.x - TRACK_START_X);
+                  const target = game.time < (r.delay || 0) ? 0 : r.topSpeed * (r.x - TRACK_START_X > 60 ? 1 - (r.fade || 0) : 1) * paceCPU(r, r.x - TRACK_START_X);
                   r.vx += (target - r.vx) * dt * r.accelFactor * 1.18;
                 }
               }
               if (!r.finished) {
-                r.x += r.vx * dt;
+                r.x += r.vx * dt * windMul(r);
                 r.phase += legRate(r.vx) * dt;
                 if (r.x >= TRACK_FINISH_X) {
                   r.finished = true;
@@ -1643,6 +1666,8 @@ el.addEventListener('click',function(e){e.stopPropagation();
               p.y = 0;
               game.phase = 'finished';
               game.jumpDistance = Math.max(0, p.x - LJ_BOARD_X);
+              // 追い風2.0mで約+0.058m
+              if (game.jumpDistance > 0) game.jumpDistance += 0.058 * windShape(game.wind);
               sfx.playLandSand();
               sfx.playCheer();
               spawn3DSand(p.x, getLaneZ(PLAYER_LANE));
@@ -1764,7 +1789,7 @@ function setupEntities() {
   game.sandParticles.forEach(p => scene.remove(p.mesh));
   Object.assign(game, { phase: 'idle', time: 0, phaseTimer: 0, reactionTime: null, lastTapTime: 0,
     jumpVelY: 0, jumpHeight: 0, jumpDistance: 0, sandParticles: [], blockMeshes: [],
-    lean: 0.6, effort: 0, endAt: 0, wind: Math.round((Math.random() * 3 - 1) * 10) / 10 });
+    lean: 0.6, effort: 0, endAt: 0, wind: windRoll() });
       const names = ['青木', '森田', '北川', '西村', '藤井', '大野', '原'], colors = [0x2563eb, 0xdc2626, 0x059669, 0x7c3aed, 0xdb2777, 0x0891b2, 0xf8fafc];
     const list = [{ name: 'あなた', bib: 24, laneNum: PLAYER_LANE, color: 0xf59e0b, isPlayer: true, topSpeed: 11.2, accelFactor: 1 },
       ...[1, 2, 3, 5, 6, 7, 8].map((l, i) => ({ name: names[i], bib: 11 + i * 7, laneNum: l, color: colors[i], topSpeed: 9.6 + Math.random() * 0.8, accelFactor: 0.5 + Math.random() * 0.18 }))];
@@ -1787,8 +1812,8 @@ openScoreboard = function (isAfterMatch, payload = {}) {
     (payload.standings || []).filter(r => !r.finishTime).forEach(r => {
       let x = r.x, v = r.vx, t = game.time;
       while (x < TRACK_FINISH_X && t < 60) {
-        v += ((r.topSpeed + game.wind * 0.14) * paceCPU(r, x - TRACK_START_X) - v) / 60 * r.accelFactor * 1.18;
-        x += v / 60; t += 1 / 60;
+        v += (r.topSpeed * paceCPU(r, x - TRACK_START_X) - v) / 60 * r.accelFactor * 1.18;
+        x += v / 60 * windMul(r, v); t += 1 / 60;
       }
       r.finishTime = t;
     });
@@ -2745,7 +2770,7 @@ setupEntities = function () {
     const [lo, hi] = LEVELS[gpLevel].t[gpRound], T = lo + Math.random() * (hi - lo);
     r.accelFactor = 0.7;
     const k = r.accelFactor * 1.18, V = 100 / (T - (1 - Math.exp(-k * T)) / k);
-    r.topSpeed = V - game.wind * 0.14;
+    r.topSpeed = V;
   });
   // レベルに合わせて自分の能力も成長する
   if (gp) game.player.topSpeed = 11.2 * LEVELS[gpLevel].skill;
@@ -3164,7 +3189,7 @@ setupEntities = function () {
       r.accelFactor = 1.15 + r.iv['加速'] / 99 * 0.25;
       r.kick = 3.6;
       const k = r.accelFactor * 1.18, lost = (1 - Math.exp(-k * T)) / k;
-      r.topSpeed = (100 - r.kick * lost) / (T - lost) - game.wind * 0.14;
+      r.topSpeed = (100 - r.kick * lost) / (T - lost);
       r.fade = 0;
     } else {
       r.accelFactor *= 2.1 * (0.9 + r.iv['加速'] / 99 * 0.2);
@@ -3459,7 +3484,7 @@ roomPanel.onclick = e => {
   if (a === 'leave') { race.leave(); race = null; }
   if (a === 'go') {
     if (members().length < 2) { e.target.textContent = '友達が入るのを待ってください'; return; }
-    race.presence({ go: { id: Date.now(), delay: 1.2 + Math.random() * 1.3, wind: Math.round((Math.random() * 3 - 1) * 10) / 10 } });
+    race.presence({ go: { id: Date.now(), delay: 1.2 + Math.random() * 1.3, wind: windRoll() } });
     return;
   }
   showRoom();
@@ -3692,7 +3717,7 @@ let P = { exp: 0, done: {}, n: {}, stadiums: [] };
 try { Object.assign(P, JSON.parse(localStorage.getItem('tfgp_progress')) || {}); } catch (e) {}
 const saveP = () => { try { localStorage.setItem('tfgp_progress', JSON.stringify(P)); } catch (e) {} };
 const num = k => P.n[k] || 0, add = (k, v = 1) => P.n[k] = num(k) + v;
-const best = (k, v, low) => { if (P.n[k] === undefined || (low ? v < P.n[k] : v > P.n[k])) P.n[k] = v; };
+const best = (k, v, low) => { if (windOver() && /^(b_)?(t60|t100|t200|t110h|lj)$/.test(k)) return; if (P.n[k] === undefined || (low ? v < P.n[k] : v > P.n[k])) P.n[k] = v; };
 const under = (k, t) => () => P.n[k] !== undefined && P.n[k] < t, over = (k, t) => () => num(k) >= t;
 // [名前, 条件の説明, 経験値, 判定]
 const ACH = [
@@ -3983,7 +4008,7 @@ const tab = (on, attr, label) => `<button ${BTN.slice(0, -1)};${on ? 'background
 function drawRank() {
   if (rankPanel.style.display !== 'block') return;
   const rows = rankRows(rankEvent), unit = EVENTS.find(e => e[0] === rankEvent)[2], at = rows.findIndex(r => r.me);
-  const line = (r, i) => `<div style="max-width:620px;margin:2px auto;padding:5px 10px;border-radius:8px;display:flex;gap:10px;text-align:left;background:${r.me ? '#b45309' : '#0f172a'}"><b style="width:30px;color:${i < 3 ? '#fbbf24' : '#94a3b8'}">${i + 1}</b><span style="flex:1">${esc(r.name)} <small style="opacity:.65">${esc(r.pref)}${r.cpu ? '・CPU' : ''}</small></span><b style="font-family:monospace">${fmt(rankEvent, r.v)}${rankEvent === 'total' ? '' : ` <small style="color:#fbbf24">${waPoints(rankEvent, r.v)}点</small>`}</b></div>`;
+  const line = (r, i) => `<div style="max-width:620px;margin:2px auto;padding:5px 10px;border-radius:8px;display:flex;gap:10px;text-align:left;background:${r.me ? '#b45309' : '#0f172a'}"><b style="width:30px;color:${i < 3 ? '#fbbf24' : '#94a3b8'}">${i + 1}</b><span style="flex:1">${esc(r.name)} <small style="opacity:.65">${esc(r.pref)}${r.cpu ? '・CPU' : ''}</small></span><b style="font-family:monospace">${fmt(rankEvent, r.v)}${windTag(r, rankEvent)}${rankEvent === 'total' ? '' : ` <small style="color:#fbbf24">${waPoints(rankEvent, r.v)}点</small>`}</b></div>`;
   const note = { loading: '友達の記録を読み込み中…', on: PF.name ? '' : 'プロフィールで名前を決めると、友達にもあなたの記録が表示されます', off: IN_APP ? 'このアプリ内ではランキングを使えません。SafariかChromeで開いてください' : '今は友達の記録を読めません', readonly: '記録を送れませんでした（閲覧のみの共有です）' }[online.state];
   rankPanel.innerHTML = `<div style="font-size:18px">ランキング <button ${BTN} data-a="close">閉じる</button></div>
 <div>${EVENTS.map(([k, n]) => tab(k === rankEvent, `data-e="${k}"`, n)).join('')}</div>
@@ -4104,7 +4129,7 @@ openScoreboard = function (after, payload = {}) {
     const jump = game.mode === 'longjump';
     const k = jump ? 'lj' : hur ? 't110h' : m200 ? 't200' : m60 ? 't60' : 't100';
     const v = jump ? (game.phase === 'finished' ? game.jumpDistance : 0) : game.player.finishTime;
-    if (v > 0) {
+    if (v > 0 && !windOver()) {
       const c = active(); c.pb = c.pb || {};
       if (c.pb[k] === undefined || (jump ? v > c.pb[k] : v < c.pb[k])) { c.pb[k] = +v.toFixed(2); saveLocker(); }
     }
@@ -5458,9 +5483,9 @@ function goalTime(r) {
   while (x < D && t < 60) {
     t += 1 / 60;
     if (!kicked && t >= (r.delay || 0.15)) { kicked = true; v = Math.max(v, r.kick || 3.6); }
-    const target = t < (r.delay || 0) ? 0 : (r.topSpeed + game.wind * 0.14) * (x > 60 ? 1 - (r.fade || 0) : 1) * paceCPU(r, x);
+    const target = t < (r.delay || 0) ? 0 : r.topSpeed * (x > 60 ? 1 - (r.fade || 0) : 1) * paceCPU(r, x);
     v += (target - v) / 60 * r.accelFactor * 1.18;
-    const nx = x + v / 60;
+    const nx = x + v / 60 * windMul(r, v);
     if (nx >= D) return t - (nx - D) / v;
     x = nx;
   }
@@ -6015,7 +6040,7 @@ roomPanel.onclick = e => {
   if (a === 'go' || a === 'final') {
     const n = members().length;
     if (n < 2) { b.textContent = '友達が入るのを待ってください'; return; }
-    race.presence({ go: { id: Date.now(), delay: 1.2 + Math.random() * 1.3, wind: Math.round((Math.random() * 3 - 1) * 10) / 10, ev: roomCfg.ev, fmt: roomCfg.fmt, round: a === 'final' ? 1 : 0, q: a === 'final' ? lastQual.q : null } });
+    race.presence({ go: { id: Date.now(), delay: 1.2 + Math.random() * 1.3, wind: windRoll(), ev: roomCfg.ev, fmt: roomCfg.fmt, round: a === 'final' ? 1 : 0, q: a === 'final' ? lastQual.q : null } });
     return;
   }
   showRoom();
@@ -6053,9 +6078,9 @@ drawRank = function () {
     return `<div data-who="${esc(r.me ? online.id || '' : r.id || '')}" style="cursor:pointer;flex:1;min-width:0;text-align:center"><div style="font-size:${i ? 18 : 26}px;line-height:1.1">${['👑', '🥈', '🥉'][i]}</div>
 <div style="font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${r.me ? '#4ade80' : '#fff'}">${esc(r.name)}</div>
 <div style="font-size:11px;opacity:.75">${esc(r.pref)}${badge(r)}</div>
-<div style="font:800 ${i ? 14 : 17}px monospace;color:${c}">${fmt(rankEvent, r.v)}</div>${r.id && !r.me ? frTag(r.id) : ''}
+<div style="font:800 ${i ? 14 : 17}px monospace;color:${c}">${fmt(rankEvent, r.v)}${windTag(r, rankEvent)}</div>${r.id && !r.me ? frTag(r.id) : ''}
 <div style="height:${h}px;margin-top:2px;border-radius:10px 10px 0 0;background:linear-gradient(${c},${dark});font:900 22px sans-serif;color:#fff;display:flex;align-items:center;justify-content:center">${i + 1}</div></div>`; };
-  const line = (r, i) => `<div data-who="${esc(r.me ? online.id || '' : r.id || '')}" style="cursor:pointer;max-width:620px;margin:3px auto;padding:6px 12px;border-radius:10px;display:flex;align-items:center;gap:10px;text-align:left;background:${r.me ? 'linear-gradient(90deg,#b45309,#7c2d12)' : r.cpu ? '#0f172a' : '#1e293b'};border:1px solid ${r.me ? '#fbbf24' : '#ffffff14'}"><b style="width:30px;color:#94a3b8">${i + 1}</b><span style="flex:1;min-width:0">${esc(r.name)} <small style="opacity:.65">${esc(r.pref)}</small>${badge(r)}</span>${r.id && !r.me ? frTag(r.id) : ''}<small style="color:#f87171;font-family:monospace">${gap(r)}</small><b style="font-family:monospace;min-width:70px;text-align:right">${fmt(rankEvent, r.v)}</b></div>`;
+  const line = (r, i) => `<div data-who="${esc(r.me ? online.id || '' : r.id || '')}" style="cursor:pointer;max-width:620px;margin:3px auto;padding:6px 12px;border-radius:10px;display:flex;align-items:center;gap:10px;text-align:left;background:${r.me ? 'linear-gradient(90deg,#b45309,#7c2d12)' : r.cpu ? '#0f172a' : '#1e293b'};border:1px solid ${r.me ? '#fbbf24' : '#ffffff14'}"><b style="width:30px;color:#94a3b8">${i + 1}</b><span style="flex:1;min-width:0">${esc(r.name)} <small style="opacity:.65">${esc(r.pref)}</small>${badge(r)}</span>${r.id && !r.me ? frTag(r.id) : ''}<small style="color:#f87171;font-family:monospace">${gap(r)}</small><b style="font-family:monospace;min-width:70px;text-align:right">${fmt(rankEvent, r.v)}${windTag(r, rankEvent)}</b></div>`;
   const note = { loading: '記録を読み込み中…', on: PF.name ? '' : 'プロフィールで名前を決めると、記録が表示されます', off: IN_APP ? 'このアプリ内ではランキングを使えません。SafariかChromeで開いてください' : '今は記録を読めません', readonly: '記録を送れませんでした' }[online.state] || '';
   const others = online.rows.filter(r => r.id !== online.id), seen = new Set(rows.map(r => r.name));
   const empty = rankScope === 'players' ? others.filter(r => !seen.has(String(r.name || '').slice(0, 10))) : [];
@@ -6145,6 +6170,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 67, date: '12/28', title: '風がタイムに影響するように', items: ['追い風で速く、向かい風で遅くなる（タイムと身長で差が出る）', '追い風2.0m超えは参考記録で、自己ベストにしない', 'ランキングはタイム（風）の形で表示'] },
   { id: 66, date: '12/28', title: 'アイコンと写真', items: ['バナーの名前の横にアイコン（18種類）', '写真も登録できる（表示はフレンドだけ）', 'プロフィールの「アイコンを変える」から'] },
   { id: 65, date: '12/28', title: '全国新記録のお知らせ', items: ['全国1位の記録が更新されると、みんなの画面に表示'] },
   { id: 64, date: '12/28', title: '復元コードを追加', items: ['記録を自動で保存', 'アイコンを消しても、12文字の復元コードで戻せる（設定で確認）', '自己ベスト更新の演出を追加'] },
@@ -6683,7 +6709,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1228-8200';
+const UI_VER = '1228-8300';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8587,7 +8613,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-8200';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-8300';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== やり込み: ゴースト対戦・参加標準記録・記録ノート =====
@@ -8661,7 +8687,7 @@ function ghPose() {
 }
 function ghFinish() {
   const ev = ghEvent(), p = game.player;
-  if (!ev || !ghRec || ghSaved || !p.finishTime || game.time < p.finishTime + 0.8) return;
+  if (!ev || !ghRec || ghSaved || windOver() || !p.finishTime || game.time < p.finishTime + 0.8) return;
   ghSaved = true;
   const t = +p.finishTime.toFixed(2), old = ghStore[ev], n = ghList(p).length + 1;
   if (old && old.n === n && old.t <= t) return;
@@ -8989,7 +9015,7 @@ setupEntities = function () {
     const T = lo + steps[i] * (hi - lo) + 0.22; // スタートの勢いぶんを足して、表示の幅に合わせる
     r.accelFactor = 0.7;
     const k = r.accelFactor * 1.18;
-    r.topSpeed = 100 / (T - (1 - Math.exp(-k * T)) / k) - game.wind * 0.14;
+    r.topSpeed = 100 / (T - (1 - Math.exp(-k * T)) / k);
   });
 };
 const danStart = startMatch;
@@ -10081,6 +10107,46 @@ showProfile = function () {
   profPanel.querySelector('[data-icon]').onclick = e => { e.stopPropagation(); iconPick(); };
 };
 chipBtn.onclick = () => showProfile();
+
+// ===== 風: 参考記録と、ランキングの風の表示 =====
+const windSave = saveRecord;
+saveRecord = function (mode, v) { return windOver() ? false : windSave(mode, v); };
+const windBoard = openScoreboard;
+openScoreboard = function (after, payload) {
+  const raced = after && game.screen === 'match' && !relay && !(payload && payload.scoreText === 'FS');
+  let over = false;
+  if (raced) {
+    const jump = game.mode === 'longjump';
+    const k = jump ? 'lj' : hur ? 't110h' : m200 ? 't200' : m60 ? 't60' : 't100';
+    const v = jump ? game.jumpDistance : game.player.finishTime;
+    over = v > 0 && windOver();
+    const top = myBest(k);
+    // 自己ベストを出したときの風を覚えておく
+    if (v > 0 && !over && (top === null || (jump ? v >= top - 0.006 : v <= top + 0.006))) {
+      P.bw = { ...(P.bw || {}), [k]: { v: +v.toFixed(2), w: game.wind } };
+      saveP();
+    }
+  }
+  windBoard(after, payload);
+  if (over) notify([`追い風参考（+${game.wind.toFixed(1)}）`]);
+};
+function windTag(r, k) {
+  if (!['t60', 't100', 't200', 't110h', 'lj'].includes(k)) return '';
+  const me = r.me || (r.id && r.id === online.id);
+  let w;
+  if (!me && !r.id) {
+    // CPUの記録は、名前と記録から決まる風にする
+    const h = [...String(r.name) + r.v].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 9973, 7);
+    w = (h % 31 - 10) / 10;
+  } else {
+    const e = ((me ? P.bw : cards[r.id] && cards[r.id].bw) || {})[k];
+    if (!e || typeof e.w !== 'number' || Math.abs(e.v - r.v) > 0.006) return '';
+    w = e.w;
+  }
+  return `<small style="font-size:.75em;opacity:.8">（${w > 0 ? '+' : ''}${w.toFixed(1)}）</small>`;
+}
+const windCard = myCard;
+myCard = function () { return P.bw ? { ...windCard(), bw: P.bw } : windCard(); };
 
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
 (function () {
