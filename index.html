@@ -178,7 +178,7 @@ window.addEventListener('orientationchange',function(){setTimeout(nudge,400);});
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-3100</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-3200</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -4670,9 +4670,7 @@ animateRunnerPose = function (r, dt) {
     // 脚の回転はピッチに合わせてなめらかに変える。遅いピッチはゆったり、速いピッチは一気に回る
     const tapped = gait.last && performance.now() - gait.last < 450;
     const want = Math.max(C.cad ? 5 * Math.pow(C.cad / 5, 1.2) : tapped ? 3 : 0, r.vx > 0.5 ? r.vx / 2.5 : 0);
-    // タップした側の足が次に着く位置まで進み、次のタップを待つ
-    if (tapped && gait.goal && dt > 0) { gait.vw = Math.max(0, Math.min(gait.w, (gait.goal - gait.pos) / dt)); }
-    else gait.vw = (gait.vw || 0) + (want - (gait.vw || 0)) * (1 - Math.exp(-dt * (want ? 5 : 3)));
+    gait.vw = (gait.vw || 0) + (want - (gait.vw || 0)) * (1 - Math.exp(-dt * (want ? 5 : 3)));
     gait.pos += gait.vw * dt;
     r.cad = (r.cad ?? 3) + ((C.cad || (tapped ? 3 : 1)) - (r.cad ?? 3)) * (1 - Math.exp(-dt * 4));
     const f = r.form || (r.style && r.style.form) || BASE_FORM, K = SHAPE[r.kind] || SHAPE.all;
@@ -5928,6 +5926,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 20, date: '12/28', title: 'リレメン画面', items: ['リレメン専用の画面を追加', '足の左右の連動は元に戻した', '選手を選ぶときの画面のちらつきを修正'] },
   { id: 19, date: '12/28', title: 'プロフィールと結果画面', items: ['結果画面を電光掲示板風に', 'プレイ時間を表示', 'バナーをタップするとプロフィールが見られる', 'プロフィールが開かない不具合を修正'] },
   { id: 18, date: '12/28', title: '操作とコレクション', items: ['左右のタップで左右の足が出る', '連打では速くならないように修正', '実績・バナー・バッジを追加', '10連はほしい選手を選ぶ方式に', 'まとめて捨てる・リレメンのボタン'] },
   { id: 17, date: '12/28', title: 'レース画面の調整', items: ['通過タイムの見た目を更新', 'ゴールの黄色いテープを削除', '体力ゲージをピッチの横へ', '三本線メニューに重さチェック'] },
@@ -6412,7 +6411,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1228-3100';
+const UI_VER = '1228-3200';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -7395,6 +7394,16 @@ const morePress = gotW.onclick;
 gotW.onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   const g = b.dataset.g;
+  if (g === 'pick') {
+    const i = +b.dataset.i;
+    if (tenSel.has(i)) tenSel.delete(i); else if (tenSel.size < 30 - locker.length) tenSel.add(i);
+    b.classList.toggle('on', tenSel.has(i));
+    const keep = gotW.querySelector('[data-g="tenkeep"]'), more = gotW.querySelector('[data-g="tenmore"]');
+    delete keep.dataset.sure; delete more.dataset.sure;
+    keep.textContent = tenSel.size ? `${tenSel.size}人を入れる` : '全部捨てる';
+    more.innerHTML = `${tenSel.size ? '入れて' : '捨てて'}もう10連　${svg('coin')} 1000`;
+    return;
+  }
   if (g === 'tenkeep' || g === 'tenmore') {
     if (g === 'tenmore' && P.coin < 1000) { b.textContent = 'ピンが足りません'; return; }
     if (!tenSel.size && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = g === 'tenmore' ? '本当に全部捨てて引く' : '本当に全部捨てる'; return; }
@@ -7418,38 +7427,87 @@ function showDrop() {
     `<button data-g="dlow">C以下を全部選ぶ</button><button class="main" data-g="drop">${dropSure ? `本当に${dropSel.size}人捨てる` : `${dropSel.size}人を捨てる`}</button><button data-g="ok">やめる</button>`);
 }
 let relaySlot = 0;
-function showRelay() {
-  const slots = [0, 1, 2, 3].map(i => { const c = legMember(i); return `<button class="cell${i === relaySlot ? ' on' : ''}" data-g="slot" data-i="${i}"><b>${i + 1}走</b><span>${esc(c.name)}</span><small>${relayIds[i] ? typeName(c) : '自分と同じ'}</small></button>`; }).join('');
-  const list = [...locker].sort((a, b) => STATS.reduce((s, k) => s + b.iv[k] - a.iv[k], 0)).map(c => { const r = overall(c), at = relayIds.indexOf(c.id); return `<button class="cell${at >= 0 ? ' used' : ''}" data-g="leg" data-id="${esc(c.id)}"><b style="color:${LCOL[r]}">${r}</b><span>${esc(c.name)}</span><small>${at >= 0 ? `${at + 1}走` : typeName(c)}</small></button>`; }).join('');
-  showGot('#38bdf8', `<div class="nm">リレーメンバー</div><div class="ten four">${slots}</div><div class="sub">走順を選んで、下から選手をタップ</div><div class="ten drop">${list}</div>`,
-    '<button data-g="auto">おまかせ（強い順）</button><button class="main" data-g="relayok">決定</button>');
-}
 const teamPress = gotW.onclick;
 gotW.onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   const g = b.dataset.g, id = b.dataset.id;
   const keepScroll = redraw => { const box = gotW.querySelector('.box'), top = box ? box.scrollTop : 0; redraw(); gotW.querySelector('.box').scrollTop = top; };
-  if (g === 'dsel') { if (dropSel.has(id)) dropSel.delete(id); else dropSel.add(id); dropSure = false; return keepScroll(showDrop); }
-  if (g === 'dlow') { locker.filter(c => !inUse(c) && /[CDEF]/.test(overall(c))).forEach(c => dropSel.add(c.id)); dropSure = false; return keepScroll(showDrop); }
+  if (g === 'dsel' || g === 'dlow') {
+    if (g === 'dsel') { if (dropSel.has(id)) dropSel.delete(id); else dropSel.add(id); }
+    else locker.filter(c => !inUse(c) && /[CDEF]/.test(overall(c))).forEach(c => dropSel.add(c.id));
+    dropSure = false;
+    gotW.querySelectorAll('[data-g="dsel"]').forEach(x => x.classList.toggle('on', dropSel.has(x.dataset.id)));
+    gotW.querySelector('[data-g="drop"]').textContent = `${dropSel.size}人を捨てる`;
+    return;
+  }
   if (g === 'drop') {
     if (!dropSel.size) return;
-    if (!dropSure) { dropSure = true; return keepScroll(showDrop); }
+    if (!dropSure) { dropSure = true; b.textContent = `本当に${dropSel.size}人捨てる`; return; }
     locker = locker.filter(c => !dropSel.has(c.id) || inUse(c)); dropSel = new Set(); saveLocker(); gotW.style.display = 'none';
     return showLocker();
   }
-  if (g === 'slot') { relaySlot = +b.dataset.i; return keepScroll(showRelay); }
-  if (g === 'leg') {
-    relayIds = relayIds.map(x => x === id ? null : x); relayIds[relaySlot] = id; relaySlot = (relaySlot + 1) % 4;
-    saveLocker(); return keepScroll(showRelay);
-  }
-  if (g === 'auto') {
-    const best = [...locker].sort((a, b) => STATS.reduce((s, k) => s + b.iv[k] - a.iv[k], 0)).slice(0, 4);
-    relayIds = [0, 1, 2, 3].map(i => best[i] ? best[i].id : null); saveLocker(); return keepScroll(showRelay);
-  }
-  if (g === 'relayok') { gotW.style.display = 'none'; setupEntities(); if (gacha.style.display === 'block') showLocker(); return; }
   teamPress(e);
 };
 const openRelay = () => { relaySlot = 0; showRelay(); };
+// ===== リレメン専用画面 =====
+const relayPanel = panel(); relayPanel.id = 'relay'; relayPanel.style.zIndex = 88;
+const LEGS = ['スタート・曲走路', 'バックストレート', '曲走路', 'アンカー・直線'];
+const relayRank = c => { const r = overall(c); return `<b class="rl" style="color:${LCOL[r]}">${r}</b>`; };
+const relaySts = c => ['反応', '加速', '最高速', 'バトン'].map(k => { const r = letter(c.iv[k]); return `<i>${k}<b style="color:${LCOL[r]}">${r}</b></i>`; }).join('');
+function showRelay() {
+  const top = relayPanel.querySelector('.rlist')?.scrollTop || 0;
+  const slots = [0, 1, 2, 3].map(i => { const c = legMember(i); return `<button class="slot${i === relaySlot ? ' on' : ''}" data-g="slot" data-i="${i}"><em>${i + 1}<small>走</small></em>${relayRank(c)}<span><strong>${esc(c.name)}</strong><small>${LEGS[i]}　${typeName(c)}</small><u>${relaySts(c)}</u></span></button>`; }).join('');
+  const list = [...locker].sort((a, b) => STATS.reduce((s, k) => s + b.iv[k] - a.iv[k], 0)).map(c => { const at = relayIds.indexOf(c.id); return `<button class="who${at >= 0 ? ' used' : ''}" data-g="leg" data-id="${esc(c.id)}">${relayRank(c)}<span><strong>${esc(c.name)}</strong><small>${typeName(c)}</small></span>${at >= 0 ? `<em>${at + 1}走</em>` : ''}<u>${relaySts(c)}</u></button>`; }).join('');
+  relayPanel.style.display = 'flex';
+  relayPanel.innerHTML = `<header><h2>RELAY ORDER<small>4×100mR　走順を選んで、右の選手をタップ</small></h2><button data-g="auto">おまかせ</button><button class="ok" data-g="relayok">決定</button></header>
+<div class="rbody"><div class="slots">${slots}</div><div class="rlist">${list}</div></div>`;
+  relayPanel.querySelector('.rlist').scrollTop = top;
+}
+relayPanel.onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const g = b.dataset.g, id = b.dataset.id;
+  if (g === 'slot') { relaySlot = +b.dataset.i; return showRelay(); }
+  if (g === 'leg') {
+    // ほかの走順にいる選手を選んだら入れ替える
+    const from = relayIds.indexOf(id);
+    if (from >= 0 && from !== relaySlot) relayIds[from] = relayIds[relaySlot];
+    relayIds[relaySlot] = id; relaySlot = (relaySlot + 1) % 4; saveLocker(); return showRelay();
+  }
+  if (g === 'auto') {
+    const best = [...locker].sort((a, b) => STATS.reduce((s, k) => s + b.iv[k] - a.iv[k], 0)).slice(0, 4);
+    relayIds = [0, 1, 2, 3].map(i => best[i] ? best[i].id : null); saveLocker(); return showRelay();
+  }
+  if (g === 'relayok') { relayPanel.style.display = 'none'; setupEntities(); if (gacha.style.display === 'block') showLocker(); }
+};
+document.head.insertAdjacentHTML('beforeend', `<style>
+#relay{background:var(--led) !important;flex-direction:column;gap:6px;overflow:hidden !important;padding:6px max(12px,var(--sar,0px)) 6px max(12px,var(--sal,0px)) !important;box-sizing:border-box;text-align:left}
+#relay *{font-family:var(--gf) !important;font-weight:400;font-style:normal;text-decoration:none;box-sizing:border-box}
+#relay header{display:flex;align-items:center;gap:8px;border-bottom:2px solid #555d66;padding-bottom:5px}
+#relay h2{flex:1;margin:0;font-size:22px;color:#fff;text-shadow:0 0 6px #fff}
+#relay h2 small{margin-left:12px;font-size:12px;color:var(--grn);text-shadow:0 0 6px var(--grn)}
+#relay button{border:2px solid #555d66;border-radius:6px;background:#10140f;color:var(--amb);cursor:pointer}
+#relay header button{padding:6px 16px;font-size:15px}
+#relay header button.ok{color:var(--grn);min-width:110px;font-size:18px}
+#relay .rbody{flex:1;min-height:0;max-height:none;display:flex;gap:8px}
+#relay .slots{flex:1.15;display:flex;flex-direction:column;gap:5px;min-width:0;min-height:0;overflow:auto}
+#relay .slot{flex:1 0 62px;display:flex;align-items:center;gap:8px;padding:2px 8px;text-align:left}
+#relay .slot em{font-size:28px;width:42px}
+#relay .slot em small{font-size:12px}
+#relay .rl{font-size:26px;width:22px;text-align:center}
+#relay span{flex:1;min-width:0;display:block}
+#relay strong{display:block;font-size:17px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#relay span small{display:block;font-size:11px;color:#b9c3b9;white-space:nowrap}
+#relay u{display:flex;gap:7px;font-size:10px;color:#94a3b8;white-space:nowrap}
+#relay u i b{margin-left:2px;font-size:12px}
+#relay .slot.on{border-color:var(--amb);background:#3a2a08;box-shadow:0 0 10px var(--amb)}
+#relay .rlist{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;align-content:start;overflow:auto;min-width:0}
+#relay .who{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;padding:4px 6px;text-align:left}
+#relay .who strong{font-size:14px}
+#relay .who em{font-size:12px;color:#38bdf8}
+#relay .who u{width:100%;justify-content:space-between;gap:2px}
+#relay .who.used{border-color:#38bdf8}
+</style>`);
+
 const teamLocker = showLocker;
 showLocker = function () {
   teamLocker();
@@ -7470,16 +7528,8 @@ legBtn.textContent = 'リレメン';
 legBtn.onclick = openRelay;
 document.getElementById('home-main').prepend(legBtn);
 
-// ===== 左をタップすれば左足、右をタップすれば右足が出る。理想のリズムから外れた連打は速くならない =====
-const sides = [];
-const footStep = stepTap;
-stepTap = function (side) {
-  const n = gait.taps;
-  footStep(side);
-  if (gait.taps > n) sides.push(side || '');
-};
+// ===== 理想のリズムから外れた連打は速くならない =====
 kick = function (p) {
-  const side = sides.shift();
   const now = C.taps[C.taps.length - 1], ideal = idealCad();
   const gap = Math.max(0.05, gait.last ? (now - gait.last) / 1000 : 1 / ideal);
   gait.last = now;
@@ -7494,12 +7544,8 @@ kick = function (p) {
   const lost = dragOf(p.vx) * T;
   gait.push += lost + (goal - lost / 2 - p.vx) * (1 - Math.exp(-rate * T));
   gait.every = T;
-  // 脚の周期: 偶数で左足、奇数で右足が前に着く
-  let next = Math.max(gait.goal + 1, Math.floor(gait.pos) + 1);
-  if (side && next % 2 !== (side === 'R' ? 1 : 0)) next += 1;
-  gait.goal = next;
-  gait.w = (next - gait.pos) / T;
-  gait.vw = gait.w;
+  gait.goal = Math.max(gait.goal + 1, Math.floor(gait.pos) + 1);
+  gait.w = (gait.goal - gait.pos) / T;
 };
 // ===== バナーと実績とバッジの追加 =====
 const stripes = (a, b, deg, w) => `repeating-linear-gradient(${deg}deg,${a} 0 ${w}px,${b} ${w}px ${w * 2}px)`;
@@ -7667,7 +7713,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-3100';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-3200';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
