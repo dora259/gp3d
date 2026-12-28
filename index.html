@@ -178,7 +178,7 @@ window.addEventListener('orientationchange',function(){setTimeout(nudge,400);});
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-2600</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-2700</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -4605,7 +4605,7 @@ gacha.onclick = e => {
 const dragOf = v => 0.55 + 0.012 * v * v;
 // 理論値が世界記録くらいになるように、この速さを超えたぶんは伸びにくくする
 var KNEE = { t100: 10.77, t200: 10.62, tR: 10.96, t110h: 8.7, lj: 11.51 };
-const limitTop = v => { const k = KNEE[game.mode === 'longjump' ? 'lj' : relay ? 'tR' : m200 ? 't200' : hur ? 't110h' : 't100']; return v > k ? k + (v - k) * 0.15 : v; };
+const limitTop = v => { const k = KNEE[game.mode === 'longjump' ? 'lj' : relay ? 'tR' : m200 ? 't200' : hur ? 't110h' : 't100']; const c = k * (1 + (currentSpike().over || 0)); return v > c ? c + (v - c) * 0.15 : v; };
 const gait = { pos: 0, goal: 0, w: 0, every: 0.2, push: 0, last: 0, taps: 0 };
 const tapRaw = stepTap;
 stepTap = function (side) {
@@ -5158,7 +5158,8 @@ createRunner = function (d) {
 // 画面の上のぼかし効果は重いので試合中は切る
 document.head.insertAdjacentHTML('beforeend', '<style>#screen-match * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }</style>');
 // それでも重い端末では、解像度を少し下げてなめらかさを優先する
-let lastAt = 0, slow = 0, frames = 0, ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+let lastAt = 0, slow = 0, frames = 0, ratio = Math.min(window.devicePixelRatio || 1, 1.25);
+renderer.setPixelRatio(ratio); renderer.setSize(window.innerWidth, window.innerHeight);
 const drawPace = renderer.render;
 renderer.render = (s, c) => {
   const now = performance.now();
@@ -5818,7 +5819,7 @@ drawRank = function () {
     return `<div style="flex:1;min-width:0;text-align:center"><div style="font-size:${i ? 18 : 26}px;line-height:1.1">${['👑', '🥈', '🥉'][i]}</div>
 <div style="font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${r.me ? '#4ade80' : '#fff'}">${esc(r.name)}</div>
 <div style="font-size:11px;opacity:.75">${esc(r.pref)}${badge(r)}</div>
-<div style="font:800 ${i ? 14 : 17}px monospace;color:${c}">${fmt(rankEvent, r.v)}</div>
+<div style="font:800 ${i ? 14 : 17}px monospace;color:${c}">${fmt(rankEvent, r.v)}</div>${r.id && !r.me ? frTag(r.id) : ''}
 <div style="height:${h}px;margin-top:2px;border-radius:10px 10px 0 0;background:linear-gradient(${c},${dark});font:900 22px sans-serif;color:#fff;display:flex;align-items:center;justify-content:center">${i + 1}</div></div>`; };
   const line = (r, i) => `<div style="max-width:620px;margin:3px auto;padding:6px 12px;border-radius:10px;display:flex;align-items:center;gap:10px;text-align:left;background:${r.me ? 'linear-gradient(90deg,#b45309,#7c2d12)' : r.cpu ? '#0f172a' : '#1e293b'};border:1px solid ${r.me ? '#fbbf24' : '#ffffff14'}"><b style="width:30px;color:#94a3b8">${i + 1}</b><span style="flex:1;min-width:0">${esc(r.name)} <small style="opacity:.65">${esc(r.pref)}</small>${badge(r)}</span>${r.id && !r.me ? frTag(r.id) : ''}<small style="color:#f87171;font-family:monospace">${gap(r)}</small><b style="font-family:monospace;min-width:70px;text-align:right">${fmt(rankEvent, r.v)}</b></div>`;
   const note = { loading: '記録を読み込み中…', on: PF.name ? '' : 'プロフィールで名前を決めると、記録が表示されます', off: IN_APP ? 'このアプリ内ではランキングを使えません。SafariかChromeで開いてください' : '今は記録を読めません', readonly: '記録を送れませんでした' }[online.state] || '';
@@ -5909,6 +5910,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 15, date: '12/28', title: 'スパイクガチャと10連', items: ['超激レアスパイクなら9秒58超えも狙える', 'ガチャに10連を追加', '表彰台の人にも申請できる', '三本線メニューで画質を軽くできる'] },
   { id: 14, date: '12/28', title: 'ガチャ・選手えらび・レース画面を一新', items: ['ガチャは看板2枚（割合は「？」）', '選手は左で選んで右で能力を確認', '絞り込みはボタンで開く', 'レース中は右上の三本線メニュー', 'レース中の描画を軽量化'] },
   { id: 13, date: '12/28', title: 'フレンド申請と招待', items: ['ランキングからフレンド申請', '届いた申請はフレンド欄で承認', 'フレンドを試合に招待'] },
   { id: 12, date: '12/28', title: 'ガチャのボタン', items: ['ガチャを引くボタンを新しい見た目に'] },
@@ -6388,7 +6390,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1228-2600';
+const UI_VER = '1228-2700';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -7139,8 +7141,16 @@ document.body.appendChild(rmenu);
 rBtns.querySelectorAll('button[onclick]').forEach(b => { b.style.display = 'none'; });
 rBtns.appendChild(burger);
 function closeRaceMenu() { rmenu.style.display = 'none'; paused = false; }
+// 画質を軽くする: 描く点の数を減らす
+let lite = false;
+try { lite = localStorage.getItem('tfgp_lite') === '1'; } catch (e) {}
+function applyQuality() {
+  ratio = Math.min(window.devicePixelRatio || 1, lite ? 0.85 : 1.25);
+  renderer.setPixelRatio(ratio); renderer.setSize(window.innerWidth, window.innerHeight);
+}
+if (lite) applyQuality();
 function drawRaceMenu() {
-  rmenu.innerHTML = `<div class="box"><button data-m="bgm">BGM：${bgmOn ? 'オン' : 'オフ'}</button>${racing ? '' : '<button data-m="retry">スタートをやり直す</button>'}<button data-m="quit">メニューに戻る</button><button class="main" data-m="close">レースにもどる</button></div>`;
+  rmenu.innerHTML = `<div class="box"><button data-m="bgm">BGM：${bgmOn ? 'オン' : 'オフ'}</button><button data-m="q">画質：${lite ? '軽い' : 'ふつう'}</button>${racing ? '' : '<button data-m="retry">スタートをやり直す</button>'}<button data-m="quit">メニューに戻る</button><button class="main" data-m="close">レースにもどる</button></div>`;
 }
 burger.onclick = () => { paused = !racing; drawRaceMenu(); rmenu.style.display = 'flex'; };
 rmenu.onclick = e => {
@@ -7148,6 +7158,7 @@ rmenu.onclick = e => {
   if (!b) return;
   const m = b.dataset.m;
   if (m === 'bgm') { setBgm(!bgmOn); return drawRaceMenu(); }
+  if (m === 'q') { lite = !lite; try { localStorage.setItem('tfgp_lite', lite ? '1' : '0'); } catch (x) {} applyQuality(); return drawRaceMenu(); }
   closeRaceMenu();
   if (m === 'retry') startMatch();
   if (m === 'quit') returnToMenu();
@@ -7167,8 +7178,146 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #burger i{display:block;width:22px;height:3px;background:var(--amb);pointer-events:none}
 #rmenu{display:none;position:fixed;inset:0;z-index:120;background:#000a;align-items:center;justify-content:center}
 #rmenu .box{background:var(--led);border:4px solid #555d66;border-radius:10px;padding:10px;width:min(320px,86%)}
-#rmenu button{display:block;width:100%;margin:6px 0;padding:11px;border:2px solid #555d66;border-radius:7px;background:#151a15;color:var(--amb);font:400 18px var(--gf)}
+#rmenu button{display:block;width:100%;margin:5px 0;padding:9px;border:2px solid #555d66;border-radius:7px;background:#151a15;color:var(--amb);font:400 18px var(--gf)}
 #rmenu button.main{background:var(--amb);border-color:var(--amb);color:#111}
+</style>`);
+
+// ===== スパイクガチャ (ここで出るスパイクは架空のもの) =====
+const SP_TIER = { R: { col: '#60a5fa', w: 70 }, SR: { col: '#c084fc', w: 22 }, SSR: { col: '#fbbf24', w: 7 }, UR: { col: '#ff4dd8', w: 1 } };
+// over: 走れる速さの上限をどれだけ引き上げるか。9秒58を狙えるのは超激レアだけ
+[['g-shippu', '疾風', 'R', 0x22d3ee, 1.028, 1.06, 0.35, 0.004], ['g-shiranami', '白波', 'R', 0x93c5fd, 1.026, 1.08, 0.45, 0.004],
+  ['g-souten', '蒼天', 'SR', 0x2563eb, 1.03, 1.09, 0.4, 0.009], ['g-guren', '紅蓮', 'SR', 0xdc2626, 1.028, 1.14, 0.3, 0.008],
+  ['g-ginga', '銀河', 'SSR', 0x7c3aed, 1.034, 1.11, 0.45, 0.015], ['g-raikou', '雷光', 'SSR', 0xf59e0b, 1.037, 1.1, 0.35, 0.016],
+  ['g-kamui', '超速・神威', 'UR', 0xec4899, 1.042, 1.15, 0.6, 0.033], ['g-amakake', '超速・天翔', 'UR', 0x10b981, 1.045, 1.13, 0.55, 0.034]
+].forEach(([id, name, tier, color, top, acc, stab, over]) => SPIKES.push({ id, name, tier, color, top, acc, stab, over, gacha: true }));
+P.spikes = Array.isArray(P.spikes) ? P.spikes : [];
+const gSpikes = SPIKES.filter(s => s.gacha);
+function rollSpike() {
+  let x = Math.random() * 100, tier = 'R';
+  for (const [k, v] of Object.entries(SP_TIER)) { if (x < v.w) { tier = k; break; } x -= v.w; }
+  const s = pick(gSpikes.filter(o => o.tier === tier)), dup = P.spikes.includes(s.id);
+  if (dup) P.coin += 30; else P.spikes.push(s.id);
+  return { s, dup };
+}
+function equipSpike(id) {
+  custom.spike = id;
+  try { localStorage.setItem('tfgp_custom', JSON.stringify(custom)); } catch (e) {}
+}
+// カスタマイズのスパイク一覧には、持っている物だけ出す
+const spikeList = refreshShop;
+refreshShop = function () {
+  spikeList();
+  el('spikes').querySelectorAll('[data-id]').forEach(d => { const s = SPIKES.find(o => o.id === d.dataset.id); if (s && s.gacha && !P.spikes.includes(s.id)) d.remove(); });
+};
+
+// ===== 10連 =====
+const spikeCard = ({ s, dup }) => `<div class="cell" style="border-color:${SP_TIER[s.tier].col}"><b style="color:${SP_TIER[s.tier].col}">${s.tier}</b>${spikeArt(s, gSpikes.indexOf(s))}<span>${s.name}</span><small>${dup ? '+30ピン' : 'NEW'}</small></div>`;
+let tenSel = new Set();
+function showTen() {
+  const list = P.ten || [], free = 30 - locker.length;
+  if (!list.length) return;
+  showGot('#fbbf24', `<div class="nm">選手10連　${free > 0 ? '入れる選手をタップで選ぶ' : 'ロッカーがいっぱいです'}</div><div class="ten">${list.map((c, i) => { const r = overall(c); return `<button class="cell${tenSel.has(i) ? ' on' : ''}" data-g="pick" data-i="${i}"><b style="color:${LCOL[r]}">${r}</b><span>${clean(c.name)}</span><small>${(TYPES.find(t => t.id === c.type) || TYPES[0]).name}</small></button>`; }).join('')}</div>`,
+    `${free > 0 ? `<button class="main" data-g="tenkeep">${tenSel.size}人を入れる（ほかは見送り）</button>` : ''}<button data-g="ok">あとで</button>`);
+}
+function openTen() {
+  const order = (P.ten || []).map((c, i) => [i, STATS.reduce((s, k) => s + c.iv[k], 0)]).sort((a, b) => b[1] - a[1]);
+  tenSel = new Set(order.slice(0, Math.max(0, 30 - locker.length)).map(x => x[0]));
+  showTen();
+}
+function pullTen(kind) {
+  if (P.coin < 1000) { shopMsg = 'スパイクピンが足りません（10連は1000本）'; se('error'); return; }
+  if (kind === 'run' && P.ten && P.ten.length) return openTen();
+  P.coin -= 1000; se('gacha');
+  if (kind === 'run') {
+    P.ten = Array.from({ length: 10 }, () => { add('rolls'); return roll(); });
+    openTen();
+    if (P.ten.some(c => /S|A/.test(overall(c)))) se('rare');
+  } else if (kind === 'spike') {
+    const got = Array.from({ length: 10 }, () => { add('rolls'); return rollSpike(); });
+    showGot('#fbbf24', `<div class="nm">スパイク10連</div><div class="ten">${got.map(spikeCard).join('')}</div>`, '<button class="main" data-g="ok">OK</button>');
+    if (got.some(g => /SSR|UR/.test(g.s.tier))) se('rare');
+  } else {
+    const cells = Array.from({ length: 10 }, () => {
+      P.coin += 100; rollDeco(); add('rolls');
+      const bg = BGS.find(x => x[1] === pulled.name), item = bg || BFRAMES.find(x => x[1] === pulled.name);
+      return `<div class="cell" style="border-color:${RARE[pulled.r][0]}"><b style="color:${RARE[pulled.r][0]}">${pulled.r}</b><i class="swatch" style="${bg ? 'background:' + item[3] : item[3] + ';border-width:3px'}"></i><span>${pulled.name}</span><small>${pulled.dup ? '+30ピン' : 'NEW'}</small></div>`;
+    });
+    showGot('#7dff8a', `<div class="nm">装飾10連</div><div class="ten">${cells.join('')}</div>`, '<button class="main" data-g="ok">OK</button>');
+  }
+  saveP(); badges(); checkAch();
+}
+const tenPress = gotW.onclick;
+gotW.onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const g = b.dataset.g;
+  if (g === 'pick') {
+    const i = +b.dataset.i;
+    if (tenSel.has(i)) tenSel.delete(i); else if (tenSel.size < 30 - locker.length) tenSel.add(i);
+    return showTen();
+  }
+  if (g === 'tenkeep') {
+    [...tenSel].forEach(i => { if (locker.length < 30) locker.push(P.ten[i]); });
+    P.ten = null; saveLocker(); saveP(); checkAch(); gotW.style.display = 'none';
+    return drawShop();
+  }
+  if (g === 'equip') equipSpike(b.dataset.id);
+  tenPress(e); drawShop();
+};
+const onePress = shopPanel.onclick;
+shopPanel.onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const a = b.dataset.a;
+  if (a === 'spike') {
+    shopMsg = '';
+    if (P.coin < GACHA_COST) { shopMsg = 'スパイクピンが足りません'; se('error'); return drawShop(); }
+    P.coin -= GACHA_COST; se('gacha'); add('rolls');
+    const got = rollSpike(), { s, dup } = got;
+    saveP(); badges(); checkAch(); drawShop();
+    showGot(SP_TIER[s.tier].col, `<div class="rk">${s.tier}</div><div class="spk">${spikeArt(s, gSpikes.indexOf(s))}</div><div class="nm">${s.name}</div><div class="sub">${dup ? '持っているので、ピン30本が戻りました' : 'NEW！'}${s.tier === 'UR' ? '　9秒58を超えられるかもしれない一足' : ''}</div>`,
+      `<button class="main" data-g="equip" data-id="${s.id}">はいて走る</button><button data-g="ok">とじる</button>`);
+    if (/SSR|UR/.test(s.tier)) se('rare');
+    return;
+  }
+  if (a === 'run10' || a === 'deco10' || a === 'spike10') { shopMsg = ''; pullTen(a.slice(0, -2)); return drawShop(); }
+  if (a === 'ten') return openTen();
+  onePress(e);
+};
+
+const SPIKE_ART = `<path fill="currentColor" d="M20 330q10-170 110-160l90 70q60 40 150 50 120 20 122 70-4 30-50 32L40 396q-24-6-20-66zM60 410h28l-8 44zM150 412h28l-10 44zM250 410h28l-10 44zM350 404h28l-8 42zM430 396h28l-6 40z"/>`;
+drawShop = function () {
+  if (shopPanel.style.display !== 'block') return;
+  const board = (k, title, col, art, sub) => `<div class="gbrd"><button type="button" class="gq" data-q="${k}" aria-label="提供割合">？</button>
+<h3 style="color:${col};text-shadow:0 0 10px ${col}">${title}</h3>${gArt(art, col)}<p>${sub}</p><button class="pull" data-a="${k}">1回　${svg('coin')} 100</button><button class="pull" data-a="${k}10">10連　${svg('coin')} 1000</button></div>`;
+  const full = locker.length >= 30;
+  shopPanel.innerHTML = `<div class="ptop"><span>ガチャ</span><em>${svg('coin')} ${P.coin}</em></div><button ${BTN} data-a="close">閉じる</button>
+<div class="gwrap">${board('run', '選手', '#ffb52e', "<path fill=\"currentColor\" d=\"M169.53 16.344L259.345 88L337 92.28l-1.03 18.657l-161.376-8.906l-118.78-4.905l227.28 68.03l-197.72 246.75l-14.53-17.655l-49.22 96.625l248.69-202.78l51.81 11.592l-38.78 40.594L270.5 329.5l-57.28 84.125L444.843 273.47L328 241.06l100.22-81.718c1.132.46 2.3.898 3.5 1.22c23.324 6.248 49.764-16.835 59.06-51.533c9.298-34.695-2.08-67.874-25.405-74.124s-49.765 16.802-59.063 51.5a95.4 95.4 0 0 0-2.875 16.22z\"/>", 'S〜F の選手')}${board('spike', 'スパイク', '#ff4dd8', SPIKE_ART, 'R〜超激レア(UR)')}${board('deco', '装飾', '#7dff8a', "<path fill=\"currentColor\" d=\"M234.7 18.05c-21 .2-38.8 2.5-62 10.2c-4.1 2-8.2 4.1-12.2 6.2c.8 5.26 3.2 10.77 5.5 14.7c-4.9 4.2-9.6 8.4-14.1 12.8c-3.7-5.5-6.6-11.4-8.3-17.4c-14.2 9.2-27.7 19.6-40.1 31.4c1.9 9.5 9.2 18.21 15.2 24.15c-3.7 5.2-7.2 10.4-10.5 15.7c-8.22-7.2-15.12-15.5-19.32-24.65C74.97 108.1 61.92 126 53.08 142.3c5.29 13 19.01 22.7 29.8 28.4c-2 6.1-3.7 12.2-5.1 18.4c-13.5-6.4-26.3-15.7-34.5-26.6c-8.7 20.1-14.7 40.7-18.2 61.4c9.63 15.5 30.57 22.9 46 25.9q.15 9.6.9 19.2c-17.79-2.7-37.26-9.6-49.9-20.4c-1.6 22.3-.5 44.5 3.4 66.2c15.25 13.7 41.14 15.3 58.6 13.7c2 6.1 4.1 12.2 6.5 18.1c-18.61 4.5-43.29 1.1-59.3-6.2c6.6 23.7 16.4 46.4 29.2 67.4c19.33 8.6 44.52 3.6 61.72-2.5c3.7 5.3 7.6 10.5 11.6 15.5c-17.8 9.5-39.9 11.5-57.52 10.1c12.3 16.3 26.62 31.2 42.72 44.4c4.9 1.1 10.5 1.1 16.7.3c11.7-1.7 25.2-7 37.9-14.7c16.7 13.5 34.9 24.7 54.1 33.1l7.5-17.2c-16-6.9-31.3-16.2-45.6-27.3c13.3-10.9 24.3-24 30.2-36.5c4.7-9.7 6.3-18.4 4.5-26.3c-10.7-5.7-20.6-12.5-29.5-20.3c-7.8 20.8-26.4 36.1-43.5 46c-4-4.9-7.9-9.9-11.6-15c16.8-9.8 39.9-27.5 39.1-47.1c-8.9-10.3-16.6-21.8-22.9-34.1c-12 14-30.7 22.5-46.5 26.7c-2.4-5.8-4.6-11.6-6.6-17.6c16.8-5.2 37.9-13 44.1-29.7c-4.3-11.5-7.5-23.6-9.7-36c-13.8 8.4-32 11.1-46.32 10.9c-.6-6.2-1-12.4-1.2-18.7c15.52-.6 33.92-2.5 44.92-14.3c-.8-12.6-.5-25.5.9-38.5c-13.4 2.8-29 .3-40.42-3.2c1.3-6 2.9-12.1 4.8-18.1c12.82 3.2 27.12 6.7 38.82.8c2.7-13.6 6.7-27.3 12-40.8c-9.9-1.8-20.2-6.3-27.7-10.7c3.3-5.3 6.8-10.5 10.5-15.7c8.1 4.2 16.3 8.8 25.2 8.4c5.7-11.6 12.3-22.65 19.5-32.75c-5.1-2.7-10-6.4-14.4-10.6c4.4-4.3 9.1-8.5 13.9-12.7c3.8 3.54 8 6.18 12.3 8.2c15.9-18.6 35.9-36.23 49-53.8zm38.4 0c15.4 20.75 33.8 35.63 48.9 53.7c4.6-1.76 9.1-5.23 12.3-8.1c4.9 4.2 9.5 8.4 13.9 12.7c-4.4 4.2-9.2 7.9-14.4 10.6c7.3 10.1 13.9 21.05 19.6 32.65c9-.1 18.4-4.4 25.2-8.4c3.7 5.2 7.2 10.4 10.4 15.7c-8.8 5.9-18.2 9.6-27.6 10.7c5.3 13.5 9.3 27.2 12 40.8c12.3 5.4 27.3 2.7 38.7-.8c1.9 6 3.5 12.1 4.9 18.1c-14.2 3.4-27.3 6.2-40.4 3.3c1.4 12.9 1.6 25.8.8 38.5c11.4 12.3 30.2 14.4 44.9 14.2c-.2 6.3-.5 12.5-1.2 18.7c-17.1-.5-32.8-2.5-46.3-10.9c-2.1 12.4-5.3 24.5-9.6 36.1c8.2 17.4 27.8 25.3 44.1 29.6c-2 6-4.2 11.8-6.6 17.6c-18.5-5.6-34.9-13-46.6-26.7c-6.3 12.4-13.9 23.8-22.9 34.1c1.5 22.4 22.4 37.8 39.2 47.1c-3.7 5.1-7.6 10.1-11.6 15c-19-11.8-36.6-25.8-43.5-46c-9 7.8-18.8 14.6-29.6 20.3c-1.8 7.9-.1 16.6 4.5 26.3c6 12.5 17 25.6 30.3 36.5c-14.3 11.1-29.6 20.4-45.6 27.3l7.4 17.2c19.3-8.4 37.4-19.6 54.1-33.2c12.7 7.8 26.2 13.1 38 14.8c6.2.8 11.8.8 16.7-.3c16.1-13.2 30.4-28.1 42.7-44.4c-18 1.7-37.9-2.3-56.5-9.7c-.3-.1-.7-.3-1.1-.4c4.1-5 7.9-10.2 11.7-15.5c18.2 7.8 43.7 11.7 61.6 2.5c12.8-21 22.6-43.7 29.2-67.4c-.4.2-.8.4-1.2.5c-20.5 6.4-40.1 7.6-58.1 5.7c2.4-5.9 4.5-12 6.5-18c19.1 1.7 45.2.1 58.6-13.8c3.9-21.7 5.1-43.9 3.4-66.2c-14.4 10.7-34.9 17.9-49.9 20.4c.5-6.4.9-12.8 1-19.2c16.8-4.8 37.9-10 45.9-25.9c-3.5-20.7-9.5-41.3-18.2-61.4c-9.4 11.6-23.1 21-34.4 26.5c-1.5-6.1-3.2-12.2-5.2-18.3c12-7.4 25.1-15.3 29.9-28.4c-10.1-18.7-22.2-35.8-35.9-51.05c-4.2 9.05-11.1 17.45-19.2 24.65c-3.3-5.3-6.8-10.5-10.6-15.7c6.2-7.17 14.2-14.71 15.2-24.15c-12.4-11.8-25.8-22.2-40-31.4c-1.8 6-4.7 11.9-8.3 17.4c-4.5-4.4-9.2-8.6-14.1-12.8c2.7-4.82 4.7-9.62 5.4-14.7c-4-2.1-8.1-4.2-12.2-6.2c-24.7-8.2-43.3-10.3-66.2-10.2\"/>", 'バナーの背景・枠')}</div>
+<div class="gmsg">${shopMsg}${P.ten && P.ten.length ? '<button type="button" data-a="ten">10連で引いた選手を選ぶ</button>' : drawn ? `引いた選手：${esc(drawn.name)}　${full ? '（ロッカーがいっぱいです）' : `<button type="button" data-a="keep">ロッカーに入れる（${locker.length}/30）</button>`}` : ''}</div>
+${rateOpen ? `<div class="fpop rate"><div class="box"><div class="rhead">${{ run: '選手', spike: 'スパイク', deco: '装飾' }[rateOpen]}ガチャの提供割合</div><div class="rbody">${rateOpen === 'spike' ? spikeRates() : rateTables(rateOpen)}</div><button type="button" class="fdone on" data-q="">とじる</button></div></div>` : ''}`;
+};
+function spikeRates() {
+  return '<div class="note">持っている物が出たら30本戻ります。9秒58を超えられる可能性があるのはURだけです</div>' + Object.entries(SP_TIER).map(([t, v]) => {
+    const items = gSpikes.filter(s => s.tier === t);
+    return `<table class="rt"><tr><th style="color:${v.col}">${t}　合計 ${v.w}%</th><th>1つあたり</th></tr>${items.map(s => `<tr><td>${s.name}${P.spikes.includes(s.id) ? ' <small style="color:#4ade80">所持</small>' : ''}</td><td>${pct(v.w / 100 / items.length)}</td></tr>`).join('')}</table>`;
+  }).join('');
+}
+
+document.head.insertAdjacentHTML('beforeend', `<style>
+#hud-prog{display:none !important}
+/* 縁取り線はiPhoneで文字が崩れて見えるので、影で縁を付ける */
+#call-text{-webkit-text-stroke:0 !important;filter:none !important;text-shadow:3px 0 #0a0d0a,-3px 0 #0a0d0a,0 3px #0a0d0a,0 -3px #0a0d0a,3px 3px #0a0d0a,-3px -3px #0a0d0a,3px -3px #0a0d0a,-3px 3px #0a0d0a !important}
+.gwrap{gap:10px !important}
+.gbrd h3{font-size:22px !important}
+.gbrd .gart{height:min(82px,19vh) !important}
+.gbrd button.pull{height:48px !important;font-size:17px !important;margin:7px auto !important;width:94% !important}
+.gbrd button.pull .ic{font-size:21px !important;vertical-align:-4px !important}
+#got .box{max-height:96vh;overflow:auto;box-sizing:border-box}
+#got .box:has(.ten){width:min(680px,96%) !important;max-width:none !important}
+#got .ten{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:6px 0;width:100%}
+#got .ten .cell{display:flex;flex-direction:column;align-items:center;gap:1px;margin:0;padding:4px 2px;min-width:0;border:2px solid #555d66;border-radius:7px;background:#10140f;color:#fff;font:400 12px var(--gf)}
+#got .ten .cell b{font-size:20px}#got .ten .cell span{white-space:nowrap}#got .ten .cell small{font-size:10px;color:#9aa}
+#got .ten .cell svg{width:64px;height:33px}#got .ten .swatch{display:block;width:54px;height:20px;margin:2px}
+#got .ten button.cell{opacity:.5}#got .ten button.cell.on{opacity:1;border-color:#ffb52e;background:#2a2210}
+.spk svg{width:168px;height:88px}
 </style>`);
 
     window.onload = function() {
@@ -7185,7 +7334,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-2600';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-2700';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
