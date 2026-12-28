@@ -178,7 +178,7 @@ window.addEventListener('orientationchange',function(){setTimeout(nudge,400);});
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-1545</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-1600</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -5768,6 +5768,66 @@ showRank = function () { rankOpen(); if (online.pull) online.pull(); };
 document.querySelectorAll('#home-sub > button').forEach(b => { if (b.textContent.includes('ランキング')) b.onclick = () => showRank(); });
 welcome.addEventListener('click', () => setTimeout(pushRanking, 500));
 
+// ===== ヘルプ: 操作方法と記録のコツ =====
+const helpPanel = panel();
+helpPanel.style.zIndex = 75;
+const HELP = [
+  ['操作', [
+    ['走る', '画面のどこでもタップ。1回のタップが1歩。タップが止まると減速する'],
+    ['ピッチ', '1秒あたりのタップ数（右のメーター）。型ごとの適正に合わせるのが一番速い<br>バランス5.0／前半5.1／後半4.9／ピッチ型5.5／ストライド型4.5'],
+    ['体力', '左のメーター。適正より速く刻むと早く減り、少なくなると失速する'],
+    ['トルソー', '100mとリレー4走のゴール直前に、指2本で長押し'],
+    ['上スライド', 'ハードルの踏切、走幅跳の踏切、バトンパス']
+  ]],
+  ['100m', [
+    ['スタート', '「セット」中に触るとFS（失格）。号砲が鳴ったら最初の1タップをすぐに'],
+    ['加速', '最初の30mは適正ピッチを崩さない。リズムが合うほど深い前傾を保てる'],
+    ['後半', '連打しすぎない。適正ピッチを最後まで保つ'],
+    ['トルソー', 'ゴールまで4m以内で出すと伸びる。4〜9mで出すと早すぎて減速'],
+    ['スタブロ', '前足と後ろ足の間隔は1足長が目安。角度は寝かせるほうが序盤の加速が良い']
+  ]],
+  ['200m', [
+    ['体力配分', '長いので、適正ピッチを超えないことが一番大事'],
+    ['前半', 'スタートから力まず、同じリズムを刻む'],
+    ['後半', '体力が黄色になっても連打しない。速く刻むほど失速が早まる']
+  ]],
+  ['110mH', [
+    ['踏切', '足元の踏切の印あたりで上スライド（ハードルの1.5〜3.1m手前が成功）'],
+    ['失敗', '早い・遅いと少し減速。跳ばずにぶつかると大きく減速'],
+    ['リズム', '跳んだあとも適正ピッチを保つ']
+  ]],
+  ['リレー', [
+    ['バトン', '画面下の輪が縮んで金色になったら上スライドでPERFECT。緑はGOOD、灰と赤はBAD'],
+    ['早すぎ・遅すぎ', '減速する。出さないままだと崩れた形で渡る'],
+    ['4走', 'ゴール直前にトルソー（指2本の長押し）'],
+    ['走順', 'ロッカーで能力の高い選手を選ぶ。「バトン」の能力が高いと渡したあとが速い']
+  ]],
+  ['走幅跳', [
+    ['助走', '適正ピッチで最高速まで上げる。速いほど遠くへ跳べる'],
+    ['踏切', '踏切板ぎりぎりで上スライド。手前で跳ぶほど記録が損になる'],
+    ['ファウル', '踏切板を越えるとNM。「踏切まで」の表示を見て合わせる']
+  ]]
+];
+let helpTab = 0;
+function drawHelp() {
+  helpPanel.innerHTML = `<div style="font-size:18px;font-weight:900;color:#fbbf24">ヘルプ <button ${BTN} data-a="close">閉じる</button></div>
+<div>${HELP.map(([n], i) => tab(i === helpTab, `data-h="${i}"`, n)).join('')}</div>
+${HELP[helpTab][1].map(([k, v]) => `<div style="max-width:620px;margin:5px auto;padding:8px 12px;border-radius:10px;background:#0f172a;text-align:left;display:flex;gap:10px"><b style="flex:0 0 92px;color:#fbbf24">${k}</b><span style="flex:1;line-height:1.6">${v}</span></div>`).join('')}`;
+}
+helpPanel.onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.a === 'close') { helpPanel.style.display = 'none'; return; }
+  helpTab = +b.dataset.h; helpPanel.scrollTop = 0; drawHelp();
+};
+const helpBtn = document.createElement('button');
+helpBtn.textContent = '❓ ヘルプ';
+helpBtn.onclick = () => { helpPanel.style.display = 'block'; drawHelp(); };
+const helpHome = document.getElementById('home-sub');
+helpBtn.className = helpHome.lastElementChild.className;
+helpBtn.style.cssText = helpHome.lastElementChild.style.cssText;
+helpBtn.style.display = '';
+helpHome.appendChild(helpBtn);
+
     window.onload = function() {
       loadBlockConfig();
       refreshMenuPB();
@@ -5782,7 +5842,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-1545';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-1600';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
