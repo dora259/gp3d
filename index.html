@@ -178,7 +178,7 @@ window.addEventListener('orientationchange',function(){setTimeout(nudge,400);});
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-1700</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-1800</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -5828,16 +5828,17 @@ helpBtn.style.cssText = helpHome.lastElementChild.style.cssText;
 helpBtn.style.display = '';
 helpHome.appendChild(helpBtn);
 
-// ===== 硬貨・ミッション・プレゼントボックス・お知らせ =====
+// ===== スパイクピン・ミッション・プレゼントボックス・お知らせ =====
 const GACHA_COST = 100;
 P.coin = P.coin || 0; P.box = P.box || []; P.miss = P.miss || {}; P.got = P.got || {}; P.achPaid = P.achPaid || {}; P.lvPaid = P.lvPaid || 1;
-// [ID, 内容, 回数, 硬貨]
+// [ID, 内容, 回数, スパイクピン]
 const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走する', 5, 150], ['win', '1着を1回とる', 1, 100], ['sprint', '100mか200mを2回走る', 2, 80],
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
-  { id: 5, date: '12/28', title: 'デザインを一新', items: ['硬貨がキラキラに', 'ボタンをオリジナルのアイコンに'] },
-  { id: 4, date: '12/28', title: '硬貨・ミッション・プレゼントボックス', items: ['ガチャは硬貨100枚で1回', '毎日のミッションとログインボーナスで硬貨をゲット', 'レベルアップと実績でもプレゼントが届く', 'お知らせ欄ができた'] },
+  { id: 6, date: '12/28', title: 'フレンドとバナー', items: ['硬貨は「スパイクピン」に（押すと説明が出る）', 'フレンドを追加してバナーを見せ合える', 'バッジと装飾ガチャ', '選手の並び替えと絞り込み', '下のボタンもアイコンに'] },
+  { id: 5, date: '12/28', title: 'デザインを一新', items: ['スパイクピンがキラキラに', 'ボタンをオリジナルのアイコンに'] },
+  { id: 4, date: '12/28', title: 'スパイクピン・ミッション・プレゼントボックス', items: ['ガチャはスパイクピン100本で1回', '毎日のミッションとログインボーナスでスパイクピンをゲット', 'レベルアップと実績でもプレゼントが届く', 'お知らせ欄ができた'] },
   { id: 3, date: '12/28', title: 'ヘルプと音楽', items: ['操作方法と種目ごとのコツを追加', 'メニュー画面の曲を変更'] },
   { id: 2, date: '12/28', title: '対戦とランキング', items: ['友達対戦で100m・200m・4×100mR（予選→決勝も）', 'ランキングが表彰台の表示に', '4走でもトルソー'] },
   { id: 1, date: '12/28', title: 'レースの改善', items: ['バトンパスは上スライドでPERFECT・GOOD・BAD', '走幅跳の空中動作、着地、砂ぼこり'] }
@@ -5915,12 +5916,12 @@ function badges() {
 }
 coinBar.onclick = e => { const b = e.target.closest('button'); if (b) openCoin(b.dataset.k); };
 
-// ガチャは硬貨で引く
+// ガチャはスパイクピンで引く
 const lockerCoin = showLocker;
 showLocker = function () {
   lockerCoin();
   const b = gacha.querySelector('[data-a="roll"]');
-  if (b) { b.innerHTML = `🎲 ガチャを引く　🪙${GACHA_COST}`; b.insertAdjacentHTML('afterend', `<div style="color:#fbbf24">所持 🪙 ${P.coin}${locker.length >= 30 ? '　（ロッカーがいっぱいです）' : P.coin < GACHA_COST ? '　（硬貨が足りません）' : ''}</div>`); }
+  if (b) { b.innerHTML = `🎲 ガチャを引く　🪙${GACHA_COST}`; b.insertAdjacentHTML('afterend', `<div style="color:#fbbf24">所持 🪙 ${P.coin}${locker.length >= 30 ? '　（ロッカーがいっぱいです）' : P.coin < GACHA_COST ? '　（スパイクピンが足りません）' : ''}</div>`); }
 };
 const clickCoin = gacha.onclick;
 gacha.onclick = e => {
@@ -6006,7 +6007,7 @@ badges = function () {
     + `<span id="coin-pill" style="align-self:center;display:flex;align-items:center;gap:5px;background:linear-gradient(#1f1605f0,#3b2a07f0);border:1.5px solid #fbbf24;border-radius:20px;padding:3px 12px 3px 6px;box-shadow:0 0 10px #fbbf2466;color:#fde68a;font:900 15px sans-serif"><span style="font-size:18px">${svg('coin')}</span>${P.coin}</span>`;
 };
 badges();
-// 受け取ると、硬貨が所持枚数へ飛んでいく
+// 受け取ると、スパイクピンが所持枚数へ飛んでいく
 const takeCoin = coinPanel.onclick;
 coinPanel.onclick = e => {
   const b = e.target.closest('button'), from = b && /^(take|all)$/.test(b.dataset.a) && b.getBoundingClientRect();
@@ -6024,6 +6025,210 @@ coinPanel.onclick = e => {
   if (sfx.ctx) [0, 1, 2, 3].forEach(i => { const c = sfx.ctx, o = c.createOscillator(), g = c.createGain(), t = c.currentTime + i * 0.07; o.type = 'triangle'; o.frequency.value = 1320 + i * 330; g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.2); });
 };
 
+// ===== スパイクピン (ゲーム内の通貨) =====
+ICON.coin = `<g class="ic-glow"><path d="M12 .8l2.600 8.700h-5.200z" fill="${G('gold')}" stroke="#92400e" stroke-width=".7"/><path d="M4.500 9.500h15l1.800 4-1.800 3.500h-15L2.700 13.500z" fill="${G('gold')}" stroke="#92400e" stroke-width=".9"/><path d="M8.500 9.500L7.500 13.500 8.500 17M15.500 9.500l1 4-1 3.500" fill="none" stroke="#b45309" stroke-width=".8"/><path d="M8.500 17h7v6h-7z" fill="${G('gold')}" stroke="#92400e" stroke-width=".8"/><path d="M8.500 18.800l7-.9M8.500 20.800l7-.9M8.500 22.600l7-.9" stroke="#78350f" stroke-width=".9"/><g clip-path="url(#ic-pin)"><path class="ic-shine" d="M10 0h4L10 24H6z" fill="#fff" opacity=".6"/></g></g>${star(19.5, 4.5, 4.5)}${star(3.5, 20, 3.5, '#fff', 'ic-twinkle', .9)}`;
+ICON.podium = `<path d="M8.500 9h7v13h-7z" fill="${G('gold')}"/><path d="M1.500 13.500h7V22h-7z" fill="${G('silver')}"/><path d="M15.500 16h7v6h-7z" fill="${G('bronze')}"/><text x="12" y="17" font-size="8" font-weight="900" text-anchor="middle" fill="#3b1d04">1</text>${star(12, 4.5, 4.5, '#fde047', 'ic-twinkle')}`;
+ICON.card = `<rect x="1.500" y="4" width="21" height="16" rx="3" fill="${G('violet')}" stroke="#fff" stroke-width="1"/><circle cx="8" cy="10" r="2.800" fill="#fff"/><path d="M3.800 17.500c0-5 8.400-5 8.400 0z" fill="#fff"/><path d="M14 9h6M14 12.500h6M14 16h4" stroke="#fde68a" stroke-width="1.600"/>`;
+ICON.versus = `<path d="M14 1L4 14h6.500L9 23l11-14h-7z" fill="${G('red')}" stroke="#fff" stroke-width=".8"/><text x="4.500" y="8" font-size="8" font-weight="900" fill="#fde047">V</text><text x="19" y="22" font-size="8" font-weight="900" fill="#fde047">S</text>`;
+const pinPanel = panel();
+pinPanel.style.zIndex = 90;
+function showPin() {
+  pinPanel.style.display = 'block';
+  pinPanel.innerHTML = `<div style="font-size:54px;margin-top:6px">${svg('coin')}</div><div style="font-size:20px;font-weight:900;color:#fbbf24">スパイクピン　×${P.coin}</div>
+<div style="max-width:520px;margin:10px auto;padding:10px 14px;border-radius:12px;background:#0f172a;text-align:left;line-height:1.8"><b style="color:#fbbf24">どんな道具？</b><br>陸上のスパイクシューズの裏にねじ込む、小さな金属のピン。地面をしっかりつかんで、蹴る力を逃がさない。<br><b style="color:#fbbf24">この世界では</b><br>選手ガチャとバナー装飾ガチャに使える（1回100本）。<br><b style="color:#fbbf24">手に入れ方</b><br>ログインボーナス、ミッション、レベルアップ、実績の達成。</div>
+<button ${BTN} data-a="close">閉じる</button>`;
+}
+pinPanel.onclick = e => { if (e.target.closest('button')) pinPanel.style.display = 'none'; };
+const badgesPin = badges;
+badges = function () {
+  badgesPin();
+  const pill = coinBar.querySelector('#coin-pill');
+  pill.style.cursor = 'pointer'; pill.onclick = showPin;
+};
+
+document.body.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><clipPath id="ic-pin"><path d="M12 .8l2.600 8.700h-5.200zM4.500 9.500h15l1.800 4-1.800 3.500h-15L2.700 13.500zM8.500 17h7v6h-7z"/></clipPath></defs></svg>');
+badges();
+
+// ===== 下のボタンもアイコンの形に =====
+document.head.insertAdjacentHTML('beforeend', `<style>
+#home-sub { grid-template-columns: repeat(7, 1fr) !important; }
+#home-sub > button { background: none !important; border: 0 !important; padding: 0 !important; font-size: 10px !important; text-shadow: 0 1px 3px #000; }
+#home-sub .big-ic { display: block; font-size: 26px; line-height: 1.3; }
+</style>`);
+function iconButtons() {
+  const table = [['ロッカー', 'locker'], ['ランキング', 'podium'], ['実績', 'trophy'], ['友達対戦', 'versus'], ['部屋レース', 'versus'], ['設定', 'gear'], ['ヘルプ', 'help'], ['フレンド', 'card']];
+  document.querySelectorAll('#home-sub > button').forEach(b => {
+    const hit = table.find(t => b.textContent.includes(t[0]));
+    if (hit) b.innerHTML = `<span class="big-ic">${svg(hit[1])}</span>${hit[0] === '部屋レース' ? '友達対戦' : hit[0]}`;
+  });
+}
+
+// ===== 選手の並び替えと絞り込み =====
+let pview = { sort: 'total', type: '', rank: '' };
+const SORTS = [['total', '総合が高い順'], ...STATS.map(k => [k, k + 'が高い順']), ['cm', '身長が高い順'], ['pb', '100mのPB順'], ['', '入手順']];
+const sum = c => STATS.reduce((s, k) => s + (+c.iv[k] || 0), 0);
+const sortKey = c => pview.sort === 'total' ? -sum(c) : pview.sort === 'cm' ? -c.cm : pview.sort === 'pb' ? (c.pb && c.pb.t100 !== undefined ? c.pb.t100 : 999) : pview.sort ? -c.iv[pview.sort] : 0;
+const SEL = 'style="background:#0f172a;color:#fff;border:1px solid #fbbf24;border-radius:8px;padding:5px;margin:2px;font-size:13px"';
+const filterBar = () => {
+  const opt = (key, list) => `<select data-v="${key}" ${SEL}>${list.map(([v, n]) => `<option value="${v}"${pview[key] === v ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
+  return `<div class="pfilter" style="margin:6px">${opt('sort', SORTS)}${opt('type', [['', 'すべての型'], ...TYPES.map(t => [t.id, t.name])])}${opt('rank', [['', 'すべてのランク'], ...['S', 'A', 'B', 'C', 'D', 'E', 'F'].map(r => [r, r + 'ランク'])])}</div>`;
+};
+function arrange(box, items, redraw) {
+  const list = items.map(el => ({ el, c: locker.find(x => x.id === el.dataset.id), extra: el.nextElementSibling && !el.nextElementSibling.dataset.id && !el.nextElementSibling.classList.contains('lk') ? el.nextElementSibling : null })).filter(x => x.c);
+  if (pview.sort) list.sort((a, b) => sortKey(a.c) - sortKey(b.c));
+  let shown = 0;
+  list.forEach(({ el, c, extra }) => {
+    const ok = (!pview.type || c.type === pview.type) && (!pview.rank || overall(c) === pview.rank);
+    shown += ok;
+    box.appendChild(el); el.style.display = ok ? '' : 'none';
+    if (extra) { box.appendChild(extra); extra.style.display = ok ? '' : 'none'; }
+  });
+  box.insertAdjacentHTML('beforebegin', filterBar() + (shown ? '' : '<div>条件に合う選手がいません</div>'));
+  box.parentNode.querySelectorAll('.pfilter select').forEach(s => s.onchange = () => { pview[s.dataset.v] = s.value; redraw(); });
+}
+const lockerSort = showLocker;
+showLocker = function () {
+  lockerSort();
+  const box = gacha.querySelector('#locker-list');
+  if (box) arrange(box, [...box.querySelectorAll(':scope > button.lk[data-id]')], showLocker);
+};
+const pickSort = showPick;
+showPick = function () {
+  pickSort();
+  const box = pickPanel.querySelector('div[style*="grid"]');
+  if (box) arrange(box, [...box.querySelectorAll(':scope > button[data-id]')], showPick);
+};
+pickBtn.onclick = () => showPick();
+
+// ===== バッジとバナー =====
+// 開発者のフレンドコード (ここに書いた人だけに開発者バッジが付く)
+const DEV_CODES = [];
+const codeOf = id => { let a = 2166136261, b = 5381; for (const ch of String(id)) { a = Math.imul(a ^ ch.charCodeAt(0), 16777619) >>> 0; b = (Math.imul(b, 33) + ch.charCodeAt(0)) >>> 0; } return (a.toString(36) + b.toString(36)).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); };
+const pbv = k => myBest(k);
+// [ID, 表示, 名前, 色, 条件の説明, 判定]
+const BADGES = [
+  ['dev', 'DEV', '開発者', 'violet', '開発者だけ', () => DEV_CODES.includes(codeOf(online.id))],
+  ['wr100', 'WR', '100m 世界記録超え', 'gold', '100mで9秒58を切る', () => pbv('t100') !== null && pbv('t100') < 9.58],
+  ['wr200', 'WR', '200m 世界記録超え', 'gold', '200mで19秒19を切る', () => pbv('t200') !== null && pbv('t200') < 19.19],
+  ['wr110', 'WR', '110mH 世界記録超え', 'gold', '110mHで12秒75を切る', () => pbv('t110h') !== null && pbv('t110h') < 12.75],
+  ['wrlj', 'WR', '走幅跳 世界記録超え', 'gold', '走幅跳で8m95を超える', () => pbv('lj') !== null && pbv('lj') > 8.95],
+  ['wrr', 'WR', 'リレー 世界記録超え', 'gold', 'リレーで36秒84を切る', () => pbv('tR') !== null && pbv('tR') < 36.84],
+  ['sub10', '9"', '9秒台', 'red', '100mで10秒を切る', () => pbv('t100') !== null && pbv('t100') < 10],
+  ['jump8', '8m', '8mジャンパー', 'blue', '走幅跳で8m', () => pbv('lj') !== null && pbv('lj') >= 8],
+  ['ih', 'IH', 'インハイ王者', 'red', 'インターハイで優勝', () => num('win_ih') > 0],
+  ['iron', '100', '鉄人', 'silver', '100回完走する', () => num('races') >= 100],
+  ['win10', '勝', '勝ち癖', 'bronze', '10回1着になる', () => num('wins') >= 10],
+  ['ach25', '★', '実績ハンター', 'green', '実績を25個達成', () => Object.keys(P.done).length >= 25],
+  ['start', '走', 'はじめの一歩', 'bronze', 'はじめて完走する', () => num('races') >= 1]
+];
+const badgeHex = (b, size = 34) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" style="filter:drop-shadow(0 1px 2px #000a)"><title>${b[2]}</title><path d="M12 .8l10 5.700v11L12 23.200 2 17.500v-11z" fill="${G(b[3])}" stroke="#fff" stroke-width="1.100"/><text x="12" y="${b[1].length > 2 ? 14.8 : 15.6}" font-size="${b[1].length > 2 ? 7.5 : 10}" font-weight="900" text-anchor="middle" fill="#111827" stroke="#fff" stroke-width="2" paint-order="stroke">${b[1]}</text>${b[0] === 'dev' || b[1] === 'WR' ? star(18, 5, 4) : ''}</svg>`;
+// [ID, 名前, レア度, CSS]
+const BGS = [['navy', 'ネイビー', 'N', 'linear-gradient(120deg,#0f172a,#1e3a8a)'], ['track', 'タータン', 'N', 'repeating-linear-gradient(168deg,#b91c1c 0 16px,#fff6 16px 18px)'], ['turf', '芝生', 'N', 'repeating-linear-gradient(90deg,#166534 0 26px,#15803d 26px 52px)'],
+  ['sky', '青空', 'R', 'linear-gradient(#38bdf8,#1d4ed8)'], ['sunset', '夕焼け', 'R', 'linear-gradient(120deg,#7c3aed,#f43f5e,#f59e0b)'], ['sakura', '桜', 'R', 'radial-gradient(circle at 15% 30%,#fff9 0 6px,transparent 7px),radial-gradient(circle at 70% 70%,#fff9 0 5px,transparent 6px),radial-gradient(circle at 88% 20%,#fff9 0 8px,transparent 9px),linear-gradient(#f9a8d4,#db2777)'],
+  ['gold', '黄金', 'SR', 'linear-gradient(120deg,#78350f,#fbbf24,#78350f,#fde68a,#92400e)'], ['galaxy', '銀河', 'SSR', 'radial-gradient(circle at 20% 25%,#fff 0 1px,transparent 2px),radial-gradient(circle at 75% 40%,#fff 0 2px,transparent 3px),radial-gradient(circle at 55% 80%,#fff 0 1px,transparent 2px),linear-gradient(120deg,#020617,#581c87,#0e7490)']];
+const BFRAMES = [['none', '枠なし', 'N', 'border:3px solid #ffffff33'], ['bronze', '銅の枠', 'N', 'border:4px solid #d97706'], ['silver', '銀の枠', 'R', 'border:4px solid #e2e8f0;box-shadow:0 0 8px #e2e8f0'], ['lane', 'レーンの枠', 'R', 'border:5px dashed #fff'],
+  ['goldf', '金の枠', 'SR', 'border:5px double #fde047;box-shadow:0 0 14px #fbbf24'], ['rainbow', '虹の枠', 'SSR', 'border:4px solid transparent;border-image:linear-gradient(90deg,#f43f5e,#fbbf24,#4ade80,#38bdf8,#a855f7) 1;box-shadow:0 0 16px #a855f7']];
+const RARE = { N: ['#cbd5e1', 55], R: ['#38bdf8', 30], SR: ['#fbbf24', 12], SSR: ['#f472b6', 3] };
+P.own = P.own || ['navy', 'none']; P.deco = P.deco || { bg: 'navy', fr: 'none', badges: [] }; P.friends = P.friends || [];
+function myCard() {
+  const have = BADGES.filter(b => b[5]()).map(b => b[0]);
+  let sel = P.deco.badges.filter(id => have.includes(id));
+  if (!sel.length) sel = have.slice(0, 3);
+  const row = { name: String(PF.name || 'あなた').slice(0, 10), club: String(PF.club || '').slice(0, 12), pref: myPref, lv: level(), bg: P.deco.bg, fr: P.deco.fr, badges: sel.slice(0, 3) };
+  if (pbv('t100') !== null) row.t100 = +pbv('t100').toFixed(2);
+  return row;
+}
+// 他の人のデータは、決まった値だけを使う
+function banner(id, c, buttons = '') {
+  const bg = BGS.find(x => x[0] === c.bg) || BGS[0], fr = BFRAMES.find(x => x[0] === c.fr) || BFRAMES[0];
+  const dev = id && DEV_CODES.includes(codeOf(id));
+  const list = (Array.isArray(c.badges) ? c.badges : []).slice(0, 3).map(k => BADGES.find(b => b[0] === k)).filter(b => b && (b[0] !== 'dev' || dev));
+  if (dev && !list.some(b => b[0] === 'dev')) list.unshift(BADGES[0]);
+  return `<div style="max-width:560px;margin:8px auto;padding:10px 14px;border-radius:14px;background:${bg[3]};${fr[3]};display:flex;align-items:center;gap:10px;text-align:left;text-shadow:0 1px 4px #000">
+<div style="flex:1;min-width:0"><div style="font-size:20px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(String(c.name || '').slice(0, 10))} <small style="font-size:12px;color:#fde68a">Lv.${Number(c.lv) || 1}</small></div>
+<div style="font-size:12px">${esc(PREFS.includes(c.pref) ? c.pref : '?')}　${esc(String(c.club || '').slice(0, 12))}${Number(c.t100) > 0 ? `　100m ${Number(c.t100).toFixed(2)}` : ''}</div></div>
+<div style="display:flex;gap:2px">${list.map(b => badgeHex(b)).join('')}</div>${buttons}</div>`;
+}
+
+// ===== フレンド =====
+const frPanel = panel();
+let frView = 'list', cards = {}, frMsg = '', pulled = null, frBusy = false;
+async function publishCard() {
+  if (!PF.name || !(await rankConnect) || !online.auth) return;
+  const r = await fetch(`${online.base}/cards/${online.id}.json?auth=${await online.auth()}`, { method: 'PUT', body: JSON.stringify(myCard()) });
+  if (!r.ok) throw new Error(r.status);
+}
+async function loadCards() {
+  if (frBusy) return;
+  frBusy = true; frMsg = '読み込み中…'; drawFriends();
+  try {
+    if (!(await rankConnect) || !online.auth) throw new Error('offline');
+    await publishCard();
+    const r = await fetch(online.base + '/cards.json', { cache: 'no-store' });
+    if (!r.ok) throw new Error(r.status);
+    cards = await r.json() || {}; frMsg = '';
+  } catch (e) { frMsg = /401|403/.test(e.message) ? 'フレンド機能の準備がまだです（Firebaseのルール追加が必要）' : '今はつながりません'; }
+  frBusy = false; drawFriends();
+}
+const small = (a, id, label) => `<button ${BTN} data-a="${a}" data-id="${esc(id)}">${label}</button>`;
+function drawFriends() {
+  if (frPanel.style.display !== 'block') return;
+  const me = online.id, others = Object.keys(cards).filter(id => id !== me && cards[id] && cards[id].name);
+  let body = '';
+  if (frView === 'list') {
+    const mine = P.friends.filter(id => cards[id]);
+    body = (mine.length ? mine.map(id => banner(id, cards[id], small('del', id, '外す'))).join('') : '<div style="margin:12px">フレンドはまだいません。「さがす」から追加できます</div>');
+  } else if (frView === 'find') {
+    body = `<div><input id="fr-code" maxlength="8" placeholder="フレンドコード" autocomplete="off" style="color:#000;width:11em;padding:8px;border-radius:8px;text-align:center;text-transform:uppercase"><button ${BTN} data-a="add">追加</button></div>`
+      + others.filter(id => !P.friends.includes(id)).slice(0, 50).map(id => banner(id, cards[id], small('pick', id, '追加'))).join('');
+  } else {
+    const have = BADGES.filter(b => b[5]()).map(b => b[0]), sel = myCard().badges;
+    const chips = (list, key) => list.filter(x => P.own.includes(x[0])).map(x => `<button data-a="${key}" data-id="${x[0]}" style="margin:3px;padding:8px 10px;border-radius:10px;border:2px solid ${P.deco[key] === x[0] ? '#4ade80' : '#334155'};background:#0f172a;color:${RARE[x[2]][0]};font:800 12px sans-serif">${x[1]}</button>`).join('');
+    body = `<div style="margin:8px"><button ${BTN} data-a="roll">${svg('dice')} 装飾ガチャ　${svg('coin')}100</button><div style="color:#fbbf24">所持 ${svg('coin')} ${P.coin}</div><div id="fr-got">${pulled ? `<b style="color:${RARE[pulled.r][0]}">${pulled.r}</b> ${pulled.name}${pulled.dup ? ' はもう持っているので、ピン30本が戻りました' : ' を手に入れた！'}` : ''}</div></div>
+<div>背景<br>${chips(BGS, 'bg')}</div><div style="margin-top:6px">枠<br>${chips(BFRAMES, 'fr')}</div>
+<div style="margin-top:8px">バッジ（3つまで）</div>${BADGES.map(b => { const ok = have.includes(b[0]); return `<button data-a="${ok ? 'badge' : ''}" data-id="${b[0]}" style="width:104px;margin:3px;padding:6px 2px;border-radius:10px;border:2px solid ${sel.includes(b[0]) ? '#4ade80' : '#334155'};background:#0f172a;color:#fff;font:700 10px sans-serif;opacity:${ok ? 1 : 0.4}">${badgeHex(b)}<br>${b[2]}<br><span style="color:#94a3b8">${ok ? (sel.includes(b[0]) ? '表示中' : '獲得済み') : b[4]}</span></button>`; }).join('')}`;
+  }
+  frPanel.innerHTML = `<div style="font-size:18px;font-weight:900;color:#fbbf24">${svg('card')} フレンド <button ${BTN} data-a="close">閉じる</button></div>
+<div>${[['list', 'フレンド'], ['find', 'さがす'], ['deco', 'マイバナー']].map(([k, n]) => tab(k === frView, `data-t="${k}"`, n)).join('')}</div>
+<div style="color:#f87171">${frMsg}${!PF.name ? 'プロフィールで名前を決めると使えます' : ''}</div>
+${banner(me, myCard())}<div style="font-size:12px;color:#94a3b8">あなたのフレンドコード: <b style="color:#fff;user-select:text">${me ? codeOf(me) : '—'}</b></div>${body}`;
+}
+function rollDeco() {
+  if (P.coin < 100) { frMsg = 'スパイクピンが足りません'; return; }
+  P.coin -= 100;
+  let x = Math.random() * 100, rare = 'N';
+  for (const [k, [, w]] of Object.entries(RARE)) { if (x < w) { rare = k; break; } x -= w; }
+  const pool = [...BGS, ...FRAMES].filter(i => i[2] === rare && i[0] !== 'navy' && i[0] !== 'none'), got = pick(pool), dup = P.own.includes(got[0]);
+  if (dup) P.coin += 30; else P.own.push(got[0]);
+  pulled = { r: rare, name: got[1], dup }; frMsg = '';
+  saveP(); badges();
+}
+frPanel.onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const { a, id, t } = b.dataset;
+  if (t) { frView = t; frPanel.scrollTop = 0; }
+  if (a === 'close') { frPanel.style.display = 'none'; return; }
+  if (a === 'add') {
+    const code = frPanel.querySelector('#fr-code').value.trim().toUpperCase(), hit = Object.keys(cards).find(k => k !== online.id && codeOf(k) === code);
+    frMsg = hit ? '' : 'そのコードの人は見つかりません';
+    if (hit) { if (!P.friends.includes(hit)) P.friends.push(hit); frView = 'list'; }
+  }
+  if (a === 'pick' && !P.friends.includes(id)) P.friends.push(id);
+  if (a === 'del') P.friends = P.friends.filter(x => x !== id);
+  if (a === 'roll') rollDeco();
+  if (a === 'bg' || a === 'fr') P.deco[a] = id;
+  if (a === 'badge') { const sel = myCard().badges; P.deco.badges = sel.includes(id) ? sel.filter(x => x !== id) : sel.concat(id).slice(-3); }
+  saveP(); drawFriends();
+  if (['bg', 'fr', 'badge'].includes(a)) publishCard().catch(() => {});
+};
+function showFriends() { frPanel.style.display = 'block'; frView = 'list'; drawFriends(); loadCards(); }
+const frBtn = document.createElement('button');
+frBtn.textContent = 'フレンド';
+frBtn.onclick = showFriends;
+document.getElementById('home-sub').appendChild(frBtn);
+iconButtons();
+badges();
+
     window.onload = function() {
       loadBlockConfig();
       refreshMenuPB();
@@ -6038,7 +6243,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-1700';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-1800';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
