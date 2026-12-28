@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1229-9700</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1229-9900</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -5322,6 +5322,8 @@ function legIK(x, y) {
 // 浮いている脚: [進み具合, もも, 膝の曲げ] (度)
 // 前さばき重視: 離地したらすぐ引きつけて前へ運び、後ろに脚を残さない (もも上げは測定値より約10度高め)
 const SWING = [[0.11, -29, 72], [0.27, 9, 136], [0.43, 50, 146], [0.63, 82, 114], [0.8, 72, 64], [0.9, 52, 30]];
+// 大きい走り: 蹴った脚は後ろに流さず、すぐかかとを畳んで前へ運ぶ
+const SWING_BIG = [[0.1, -20, 100], [0.25, 18, 146], [0.42, 64, 150], [0.62, 96, 112], [0.8, 86, 58], [0.9, 60, 26]];
 function curve(keys, s, j) {
   let i = 0;
   while (i < keys.length - 2 && keys[i + 1][0] <= s) i++;
@@ -5354,9 +5356,10 @@ animateRunnerPose = function (r, dt) {
   const v = r.vx, size = r.root.scale.y || 1, rate = Math.max(1.6, run.rate, v / 2.6), period = 2 / rate;
   // 接地の割合: 足が届く距離を超えないようにする (ピッチが低いほど滞空が長くなる)
   const duty = Math.min(0.285, 0.915 * size / (v * period));
+  var strideBig = window.STRIDE_BIG !== false;   // 歩幅を大きく見せる
   const lean = -r.torso.rotation.z, drive = Math.max(0, Math.min(1, (lean - 0.2) / 0.8));
   const reach = v * duty * period / size, land = reach * (0.385 - 0.42 * drive), H = HIP_H - 0.07 * drive;
-  const air = (0.5 - duty) * period, rise = Math.min(0.17, 9.8 * air * air / 8) / size;
+  const air = (0.5 - duty) * period, rise = Math.min(strideBig ? 0.24 : 0.17, (strideBig ? 2 : 1) * 9.8 * air * air / 8) / size;
   const lift = Math.max(0.5, Math.min(1, v / 9)) * (1 + (f.lift * K.front - 1) * 0.25);
   const blend = (o, k, want) => { o[k] += (want - o[k]) * run.pw; };
   let hip = H, arms = [0, 0];
@@ -5378,17 +5381,18 @@ animateRunnerPose = function (r, dt) {
       hip = Math.min(H - 0.015 * Math.sin(Math.PI * p), ANKLE_H + Math.sqrt(Math.max(0.04, 0.872 * 0.872 - x * x)));
       [a, b] = legIK(x, ANKLE_H + 0.16 * heel * heel - hip);
       // 足の向き: つま先寄りで着き、蹴り出しでかかとが上がる
-      foot = -0.06 - 0.92 * heel - a - b;
+      foot = -0.06 + 0.16 * Math.max(0, 1 - p * 2.5) - 0.92 * heel - a - b;
       st.off = [a / DEG, -b / DEG, foot];
     } else {
       st.plant = undefined;
       const s = (u - duty) / (1 - duty), td = legIK(land, ANKLE_H - H), off = st.off || [-28, 25, -0.6];
-      const keys = [[0, off[0], off[1]], ...SWING.map(([k, th, kn]) => [k, th > 0 ? th * lift : th, kn * (0.55 + 0.45 * lift)]), [1, td[0] / DEG, -td[1] / DEG]];
+      const big = strideBig;
+      const keys = [[0, off[0], off[1]], ...(big ? SWING_BIG : SWING).map(([k, th, kn]) => [k, th > 0 ? th * lift : th, kn * (0.55 + 0.45 * lift)]), [1, td[0] / DEG, -td[1] / DEG]];
       a = curve(keys, s, 1) * DEG; b = -Math.max(8, Math.min(150, curve(keys, s, 2))) * DEG;
-      const touch = -0.06 - td[0] - td[1];
+      const touch = 0.1 - td[0] - td[1];
       foot = s < 0.3 ? off[2] + (0.1 - off[2]) * (s / 0.3) : 0.1 + (touch - 0.1) * ((s - 0.3) / 0.7);
-      const up = Math.max(-0.45, Math.min(0.5, 0.16 - a - b)), ease = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
-      foot += (up - foot) * ease((s - 0.18) / 0.3) * (1 - ease((s - 0.86) / 0.14));
+      const up = Math.max(-0.45, Math.min(0.55, 0.42 - a - b)), ease = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
+      foot += (up - foot) * ease(s / 0.16) * (1 - ease((s - 0.92) / 0.08));
       if (u > 0.5 - 1e-9 && u < 0.5 + duty || (u >= duty && u < 0.5)) {
         // 両足が地面を離れている間は、重力どおりの放物線で浮いて落ちる
         const w = u < 0.5 ? (u - duty) / (0.5 - duty) : -1;
@@ -5420,7 +5424,7 @@ animateRunnerPose = function (r, dt) {
   // 頭は揺れを打ち消して、前を見続ける
   if (head) head.rotation.set(list * 0.5, -chest * 0.9, nod * 0.8);
   if (r.ex) return;
-  const amp = Math.max(0.45, Math.min(1, v / 9)) * (1 + (f.arm * K.arm - 1) * 0.2);
+  const amp = Math.max(0.45, Math.min(1, v / 9)) * (1 + (f.arm * K.arm - 1) * 0.2) * (strideBig ? 1.12 : 1);
   [r.armL, r.armR].forEach((arm, i) => {
     const sw = arms[i];
     // 肩の振り幅は約130度、肘は前で深く曲がり後ろで開く
@@ -6217,6 +6221,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 80, date: '12/29', title: '走り方を改善', items: ['脚と腕の振りを大きく', '蹴った脚をすぐ畳んで前へ', 'つま先を上げた形に', 'お知らせは10件たまったらまとめて通知'] },
   { id: 79, date: '12/29', title: '大会記録を追加', items: ['大会モードの大会ごとに大会記録', '記録はみんなで共有', '抜くと赤い「GR」(追い風2.0超は対象外)'] },
   { id: 78, date: '12/29', title: '学校・競技場・大会の名前を変更', items: ['すべて架空の名前に', '高校リレーの学校は都道府県がわかる名前'] },
   { id: 77, date: '12/29', title: '難易度を現実に近づけた', items: ['どの種目も世界記録が限界', '世界記録の近くは、調子と風がそろわないと出ない', '能力とスパイクの差、リズムのずれがタイムに響く', 'これまでの記録はそのまま'] },
@@ -6768,7 +6773,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1229-9700';
+const UI_VER = '1229-9900';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8678,7 +8683,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1229-9700';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1229-9900';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== やり込み: ゴースト対戦・参加標準記録・記録ノート =====
@@ -9690,13 +9695,27 @@ upd.querySelector('button').onclick = () => {
   upd.style.display = 'none';
   try { localStorage.setItem('tfgp_notice', NOTICE_ID); } catch (e) {}
 };
+// アップデートが10件たまるごとに、まとめて1回だけ出す (79件目までは数えない)
+const DIGEST_BASE = 79, DIGEST_SIZE = 10;
+const digestNo = () => Math.floor((NEWS[0].id - DIGEST_BASE) / DIGEST_SIZE);
+function digestShow() {
+  const last = DIGEST_BASE + digestNo() * DIGEST_SIZE;
+  const list = NEWS.filter(n => n.id > last - DIGEST_SIZE && n.id <= last);
+  upd.querySelector('h2').textContent = 'アップデートまとめ';
+  upd.querySelector('.body').innerHTML = `<p>いつもBEAM OF LIGHTをご利用いただきありがとうございます。最近の${DIGEST_SIZE}件のアップデートです。</p><ul>${list.map(n => `<li>・${n.title}</li>`).join('')}</ul>`;
+  upd.style.display = 'flex';
+}
+upd.querySelector('button').onclick = () => {
+  upd.style.display = 'none';
+  try { localStorage.setItem('tfgp_digest', String(digestNo())); } catch (e) {}
+};
 const updTimer = setInterval(() => {
-  let seen = null;
-  try { seen = localStorage.getItem('tfgp_notice'); } catch (e) {}
-  if (seen === NOTICE_ID) return clearInterval(updTimer);
+  let seen = 0;
+  try { seen = Number(localStorage.getItem('tfgp_digest')) || 0; } catch (e) {}
+  if (digestNo() <= seen) return clearInterval(updTimer);
   // はじめて遊ぶ人には出さず、タイトルを抜けてメニューに来たら出す
   if (document.getElementById('intro') || game.screen !== 'menu' || !PF.name) return;
-  upd.style.display = 'flex';
+  digestShow();
   clearInterval(updTimer);
 }, 700);
 
