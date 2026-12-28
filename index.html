@@ -178,7 +178,7 @@ window.addEventListener('orientationchange',function(){setTimeout(nudge,400);});
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-5000</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-5100</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -5989,6 +5989,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 39, date: '12/28', title: '古参限定バッジ', items: ['前からあったバッジは古参限定に（持っている人はそのまま）', '開発者バッジを専用の見た目に'] },
   { id: 38, date: '12/28', title: 'スパイクが全50足に', items: ['メーカーと製品名をすべて架空に変更', 'ガチャのスパイクを36足追加'] },
   { id: 37, date: '12/28', title: 'バッジ100個とバナー100種', items: ['バッジを追加して見た目も一新', 'バナー背景を100種類追加（レア度つき）', '記録系のバッジは今回から出した記録で判定'] },
   { id: 36, date: '12/28', title: 'スパイクの見た目を一新', items: ['ガチャとカスタマイズのスパイクを描き直し'] },
@@ -6492,7 +6493,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1228-5000';
+const UI_VER = '1228-5100';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8234,6 +8235,45 @@ return module; };
   };
 })();
 
+// ===== 前からあるバッジは古参限定、開発者バッジは専用の形 =====
+(() => {
+  const old = BADGES.filter(b => b[0] !== 'dev' && !/^b\d+$/.test(b[0]));
+  const oldIds = old.map(b => b[0]);
+  // この版になった時点で持っていた人だけが持ち続ける (一度だけ記録する)
+  const first = old.map(b => [b[0], b[5]]);
+  old.forEach(b => { b[4] = '古参限定（今はもう手に入りません）'; b[5] = () => (P.legacy || []).includes(b[0]); });
+  setTimeout(() => {
+    if (P.legacy) return;
+    P.legacy = first.filter(([, test]) => test()).map(([id]) => id);
+    P.bseen = [...new Set([...(P.bseen || []), ...P.legacy])];
+    saveP();
+  }, 4000);
+
+  const g = (id, cols) => `<linearGradient id="${id}" x1="0" y1="0" x2=".7" y2="1">${cols.map((c, k) => `<stop offset="${k / (cols.length - 1)}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+  document.body.insertAdjacentHTML('beforeend', `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${g('oldrim', ['#e9d3a8', '#8a6a3c', '#3f2f1a', '#b99a66'])}${g('oldin', ['#3d5c52', '#10221d'])}${g('devrim', ['#7ff8ff', '#1b6f8f', '#0a0d12', '#8b5cf6'])}${g('devin', ['#141a20', '#05070a'])}</defs></svg>`);
+  const K = 'stroke="#07090c" stroke-linejoin="round"';
+  const svg = (b, size, body) => { const w = Math.round(size * 1.35); return `<svg viewBox="-24 -22 148 142" width="${w}" height="${Math.round(w * 0.96)}"><title>${b[2]}</title>${body}</svg>`; };
+  // 古参: 使い込んだ真鍮の盾と「古参」の帯
+  const oldArt = b => {
+    const icon = BDG_ICONS[(BDG_OLD[b[0]] || [])[1]] || '', shape = 'M50 -4L96 14V58Q90 92 50 110Q10 92 4 58V14Z';
+    return `<path d="${shape}" transform="translate(0 6)" fill="#1a120a" ${K} stroke-width="5"/><path d="${shape}" fill="url(#oldrim)" ${K} stroke-width="3.5"/>`
+      + `<path d="M50 7L86 21V57Q82 83 50 98Q18 83 14 57V21Z" fill="url(#oldin)" ${K} stroke-width="3"/>`
+      + `<g transform="translate(27 20) scale(${46 / 512})" style="color:#e9d3a8">${icon}</g>`
+      + `<path d="M-6 76H106L96 89L106 102H-6L4 89Z" fill="url(#oldrim)" ${K} stroke-width="3"/><text x="50" y="96" text-anchor="middle" font-size="19" font-weight="900" fill="#1a120a" font-family="serif">古参</text>`;
+  };
+  // 開発者: 電光掲示板をかたどった、ひとつだけの形
+  const devArt = () => {
+    const hex = 'M50 -18L76 4L112 8L100 42L118 70L84 82L50 118L16 82L-18 70L0 42L-12 8L24 4Z';
+    const dots = Array.from({ length: 24 }, (_, i) => { const a = i / 24 * 2 * Math.PI; return `<circle cx="${(50 + 37 * Math.sin(a)).toFixed(1)}" cy="${(48 - 37 * Math.cos(a)).toFixed(1)}" r="2.3" fill="${i % 3 ? '#ffb52e' : '#fff3cf'}"/>`; }).join('');
+    return `<path d="${hex}" transform="translate(0 5)" fill="#000" ${K} stroke-width="5"/><path d="${hex}" fill="url(#devrim)" ${K} stroke-width="3"/>`
+      + `<circle cx="50" cy="48" r="44" fill="url(#devin)" stroke="#7ff8ff" stroke-width="2.5"/>${dots}`
+      + `<text x="50" y="59" text-anchor="middle" font-size="32" fill="#ffb52e" style="font-family:'DotGothic16',monospace;text-shadow:0 0 6px #ffb52e">DEV</text>`
+      + `<path d="M18 86H82L90 98L82 110H18L10 98Z" fill="#0a0d0a" stroke="#ffb52e" stroke-width="2.5"/><text x="50" y="103" text-anchor="middle" font-size="13" fill="#7dff8a" style="font-family:'DotGothic16',monospace">KEIJIRO</text>`;
+  };
+  const plainHex = badgeHex;
+  badgeHex = (b, size = 34) => b[0] === 'dev' ? svg(b, size, devArt()) : oldIds.includes(b[0]) ? svg(b, size, oldArt(b)) : plainHex(b, size);
+})();
+
 // ===== 試合後のもらいもの: 右に内訳を積む (黒だけ薄く) =====
 const gainBox = document.createElement('div');
 gainBox.id = 'gain-box';
@@ -8376,7 +8416,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-5000';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-5100';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
