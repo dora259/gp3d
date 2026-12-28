@@ -173,12 +173,30 @@ window.addEventListener('orientationchange',function(){setTimeout(nudge,400);});
 </style>
 </head>
 <body>
+<div id="boot" style="position:fixed;inset:0;z-index:2147483000;background:#0a0d0a;color:#ffb52e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font:700 18px monospace;text-align:center;padding:20px">
+<div id="boot-msg">読み込み中…</div>
+<button id="boot-btn" type="button" style="display:none;background:#ffb52e;color:#111;border:0;border-radius:8px;padding:12px 28px;font:700 17px monospace">読み込み直す</button>
+<div id="boot-err" style="font-size:11px;color:#8b95a1;word-break:break-all"></div>
+</div>
+<script>/* 準備ができるまで作りかけの画面を見せない。失敗したら読み込み直す */
+(function(){
+var box=document.getElementById('boot'),err='';
+function reload(){location.replace(location.pathname+'?r='+Date.now());}
+document.getElementById('boot-btn').onclick=reload;
+function fail(why){if(window.__booted)return;document.getElementById('boot-msg').textContent='読み込みに失敗しました';document.getElementById('boot-btn').style.display='';document.getElementById('boot-err').textContent=why||err;}
+window.addEventListener('error',function(e){if(window.__booted)return;var t=e.target;err=e.message?e.message+' ('+e.lineno+')':t&&t.src?'読み込めませんでした: '+t.src.split('?')[0]:err;},true);
+window.addEventListener('load',function(){setTimeout(function(){if(window.__booted)return;
+  var once=false;try{once=!sessionStorage.getItem('tfgp_boot');sessionStorage.setItem('tfgp_boot','1');}catch(e){}
+  if(once)reload();else fail();},2500);});
+setTimeout(function(){if(!window.__booted){document.getElementById('boot-btn').style.display='';}},20000);
+window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.removeItem('tfgp_boot');}catch(e){}};
+})();</script>
 <div id="intro">
   <div class="tap">タップしてスタート</div>
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-5200</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-5300</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -5989,6 +6007,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 40, date: '12/28', title: '起動の不具合を修正', items: ['開いた時に古いメニューが出て固まることがあるのを修正'] },
   { id: 39, date: '12/28', title: '古参限定バッジ', items: ['前からあったバッジは古参限定に（持っている人はそのまま）'] },
   { id: 38, date: '12/28', title: 'スパイクが全50足に', items: ['メーカーと製品名をすべて架空に変更', 'ガチャのスパイクを36足追加'] },
   { id: 37, date: '12/28', title: 'バッジ100個とバナー100種', items: ['バッジを追加して見た目も一新', 'バナー背景を100種類追加（レア度つき）', '記録系のバッジは今回から出した記録で判定'] },
@@ -6493,7 +6512,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1228-5200';
+const UI_VER = '1228-5300';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8388,6 +8407,7 @@ spikeArt = function (s, i) {
       refreshMenuPB();
       setupEntities();
       requestAnimationFrame(animate);
+      window.__boot();
     };
   </script>
 <style>#canvas-container{height:100%;height:100dvh}</style>
@@ -8397,7 +8417,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-5200';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-5300';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
