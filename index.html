@@ -140,7 +140,7 @@
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-1210</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-1215</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -4839,7 +4839,8 @@ function legIK(x, y) {
   return [Math.atan2(x, -y) - Math.atan2(SHANK * Math.sin(b), THIGH + SHANK * Math.cos(b)), b];
 }
 // 浮いている脚: [進み具合, もも, 膝の曲げ] (度)
-const SWING = [[0.12, -30, 68], [0.34, 4, 132], [0.48, 33, 146], [0.66, 70, 112], [0.8, 63, 68], [0.9, 47, 32]];
+// 前さばき重視: 離地したらすぐ引きつけて前へ運び、後ろに脚を残さない (もも上げは測定値より約10度高め)
+const SWING = [[0.1, -24, 82], [0.27, 12, 138], [0.43, 50, 146], [0.63, 82, 114], [0.8, 72, 64], [0.9, 52, 30]];
 function curve(keys, s, j) {
   let i = 0;
   while (i < keys.length - 2 && keys[i + 1][0] <= s) i++;
@@ -4873,7 +4874,7 @@ animateRunnerPose = function (r, dt) {
   // 接地の割合: 足が届く距離を超えないようにする (ピッチが低いほど滞空が長くなる)
   const duty = Math.min(0.27, 0.86 * size / (v * period));
   const lean = -r.torso.rotation.z, drive = Math.max(0, Math.min(1, (lean - 0.2) / 0.8));
-  const reach = v * duty * period / size, land = reach * (0.335 - 0.4 * drive), H = HIP_H - 0.07 * drive;
+  const reach = v * duty * period / size, land = reach * (0.41 - 0.45 * drive), H = HIP_H - 0.07 * drive;
   const air = (0.5 - duty) * period, rise = Math.min(0.17, 9.8 * air * air / 8) / size;
   const lift = Math.max(0.5, Math.min(1, v / 9)) * (1 + (f.lift * K.front - 1) * 0.25);
   const blend = (o, k, want) => { o[k] += (want - o[k]) * run.pw; };
@@ -4892,7 +4893,8 @@ animateRunnerPose = function (r, dt) {
       // 腰が回っても足の位置がずれないように打ち消す
       const x = (Math.max(-0.62, Math.min(0.45, (st.plant - r.x) / size)) - (i ? 0.098 : -0.098) * Math.sin(pelvis)) / Math.cos(pelvis), p = u / duty;
       const heel = Math.max(0, Math.min(1, (-x - 0.18) / 0.4));
-      hip = H - 0.015 * Math.sin(Math.PI * p);
+      // 前に着くときは、脚が届く高さまで腰を沈める
+      hip = Math.min(H - 0.015 * Math.sin(Math.PI * p), ANKLE_H + Math.sqrt(Math.max(0.04, 0.872 * 0.872 - x * x)));
       [a, b] = legIK(x, ANKLE_H + 0.16 * heel * heel - hip);
       // 足の向き: つま先寄りで着き、蹴り出しでかかとが上がる
       foot = -0.12 - 0.85 * heel - a - b;
@@ -5031,7 +5033,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-1210';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-1215';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 </body>
 </html>
