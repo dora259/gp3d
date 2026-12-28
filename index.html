@@ -178,7 +178,7 @@ window.addEventListener('orientationchange',function(){setTimeout(nudge,400);});
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-3500</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-3600</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -5943,6 +5943,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 24, date: '12/28', title: '引き継ぎの不具合を修正', items: ['引き継ぐとフレンドや実績が消える不具合を修正'] },
   { id: 23, date: '12/28', title: 'レース画面とアイコン', items: ['光・影・トラックの質感を改善', 'スタートは斜め上からの視点に', '実績の画面を整理', 'フレンドのオンライン表示を追加', 'ホーム画面のアイコンを変更'] },
   { id: 22, date: '12/28', title: '見た目の調整', items: ['結果画面の名前を白に', 'リプレイのボタンを新しいデザインに', 'プロフィールの掲示板ボタンを削除'] },
   { id: 21, date: '12/28', title: '結果画面とヘルプ', items: ['結果画面の文字色を調整', 'ヘルプに重いときの対処を追加'] },
@@ -6431,7 +6432,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1228-3500';
+const UI_VER = '1228-3600';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -7885,7 +7886,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-3500';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-3600';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
@@ -7904,6 +7905,8 @@ if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setIte
       const o = JSON.parse(decodeURIComponent(escape(atob(m[1])))), keys = Object.keys(o).filter(k => k.indexOf('tfgp') === 0 && typeof o[k] === 'string');
       if (!keys.length) return false;
       keys.forEach(k => localStorage.setItem(k, o[k]));
+      // 再読み込みの直前に、今の空のデータで上書きされないようにする
+      Storage.prototype.setItem = () => {};
       return true;
     } catch (e) { return false; }
   };
