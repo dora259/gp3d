@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-8100</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-8200</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -6145,6 +6145,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 66, date: '12/28', title: 'アイコンと写真', items: ['バナーの名前の横にアイコン（18種類）', '写真も登録できる（表示はフレンドだけ）', 'プロフィールの「アイコンを変える」から'] },
   { id: 65, date: '12/28', title: '全国新記録のお知らせ', items: ['全国1位の記録が更新されると、みんなの画面に表示'] },
   { id: 64, date: '12/28', title: '復元コードを追加', items: ['記録を自動で保存', 'アイコンを消しても、12文字の復元コードで戻せる（設定で確認）', '自己ベスト更新の演出を追加'] },
   { id: 63, date: '12/28', title: 'レースを軽量化', items: ['レース中の動作を軽くしました', '4×100mRの36秒台以下の記録は参考記録に移しました', 'オンラインのフレンドが何をしているか見られる'] },
@@ -6682,7 +6683,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1228-8100';
+const UI_VER = '1228-8200';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8586,7 +8587,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-8100';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-8200';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== やり込み: ゴースト対戦・参加標準記録・記録ノート =====
@@ -10007,6 +10008,80 @@ setInterval(topShowNext, 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) topCheck(); });
 setTimeout(topCheck, 6000);
 
+// ===== バナーの名前の横のアイコンと写真 =====
+const FACE_C = {"A": "#ffb52e", "W": "#ffffff", "R": "#ff5a48", "B": "#7cc8ff", "G": "#7dff8a", "Y": "#ffe27a", "C": "#c8741c", "M": "#f7e3b5", "N": "#96a0af", "T": "#28be50", "D": "#d9a760", "O": "#e8901c", "y": "#ffd98a", "K": "#8a4a10", "d": "#f1d9a6"};
+const FACE_ICONS = [["ハードル", "........................WWRRWWRRWWRRWWRRWWRRWWRR..A......A....A......A....A......A....A......A....A......A..AAAAA..AAAAA........................"], ["炎", "......R..........RR..........RRR..R...R.RRRR.RR...RRRRARRRR..RRRRAARRRR..RRRAAAARRR..RRAAAAAARR..RRAAYYAARR..RRAYYYYARR...RRAYYARR.....RRRRRR..."], ["稲妻", "......AAAA.......AAAA.......AAAA.......AAAA.......AAAAAAAA....AAAAAAA........AAA.........AA.........AA..........A..........A...................."], ["トロフィー", "..AAAAAAAA..AAAYAAAAAAAAA.AYAAAAAA.AA.AYAAAAAA.AAAAAAAAAAAAA...AAAAAA.......AAAA.........AA..........AA........AAAAAA.....AAAAAAAA.............."], ["メダル", ".BB......RR...BB....RR.....BB..RR.......BBRR........AAAA......AAAAAAAA....AAAWWAAA...AAAAAWAAAA..AAAAAWAAAA...AAAAWAAA....AAAWWWAA......AAAA...."], ["王冠", ".................RR.....R....AA....RA....AA....AAA..AAAA..AAAAA.AAAA.AAAAAAAAAAAAAAA.AAAAAAAAAA..ARAABBAARA..AAAAAAAAAA........................."], ["時計", "....WWWW.........WW..W.....WWWWWW.....W......W...W...G....W..W...G....W..W...G....W..W...GGG..W..W........W...W......W.....WWWWWW..............."], ["星", ".....AA..........AA.........AAAA........AAAA....AAAAAAAAAAAA.AAAAAAAAAA...AAAAAAAA.....AAAAAA.....AAAAAAAA....AAA..AAA...AA......AA............."], ["ロケット", ".....WW.........WWWW.......WWWWWW......WWBBWW......WWBBWW......WWWWWW.....RWWWWWWR...RRWWWWWWRR..RR.AAAA.RR......AA..........AA................."], ["翼", "......................WW......WWWWW.....WWWWWW....WWBBBBWWWW.WWBBWWWWWW..WBBWWBBBW..WWBWBBWWWWW.WWWBWWWWW...WWWWWWW......WWWW..................."], ["旗", ".W...........WWWNNWWWNN..WWWNNWWWNN..WNNWWNNWWW..WNNWWNNWWW..WWWNNWWWNN..WWWNNWWWNN..W...........W...........W...........W...........W.........."], ["聖火", "......R..........RR.........RRRR.R.....RRAARRR.....RAAAARR.....RAAAAAR....WWWWWWWW.....WWWWWW........AA..........AA..........AA..........AA....."], ["ハート", "..............RRR..RRR...RWWRRRRRRR.RRWRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR.RRRRRRRRRR...RRRRRRRR.....RRRRRR.......RRRR.........RR................."], ["太陽", ".....AA......A...AA...A...A......A......AAAA.......AAAAAA...AA.AAAAAA.AAAA.AAAAAA.AA...AAAAAA.......AAAA......A......A...A...AA...A......AA....."], ["月", ".....YYY.......YYYY.......YYYY.......YYYY........YYYY........YYYY........YYYY........YYYYY........YYYYYY..YY...YYYYYYYY......YYYY..............."], ["トラック", "..........................RRRRRRRR...RWWWWWWWWR.RRWTTTTTTWRRRRWTTTTTTWRRRRWTTTTTTWRRRRWTTTTTTWRR.RWWWWWWWWR...RRRRRRRR.........................."], ["ピン", "..WWWWWWWW....WWWWWWWW......NNNN........NNNN......WWWWWWWW.....WWWWWW......WWWWWW.......WWWW........WWWW.........WW..........WW................."], ["みたらし団子", ".........OO.........OyOO........OOOK......OO.KK......OyOO........OOOK......OO.KK......OyOO........OOOK........dKK........d..........d..........."]];
+const PHOTO_KEY = 'tfgp_photo';
+const photoOk = p => typeof p === 'string' && p.length < 20000 && /^data:image\/jpeg;base64,[A-Za-z0-9+\/]+={0,2}$/.test(p);
+const myPhoto = () => { try { const p = localStorage.getItem(PHOTO_KEY); return photoOk(p) ? p : ''; } catch (e) { return ''; } };
+const iconSvg = (i, size) => `<svg viewBox="0 0 12 12" width="${size}" height="${size}" style="display:block">${[...FACE_ICONS[i][1]].map((ch, n) => `<rect x="${n % 12 + .05}" y="${(n / 12 | 0) + .05}" width=".9" height=".9" rx=".15" fill="${FACE_C[ch] || '#1c221c'}"/>`).join('')}</svg>`;
+// 写真はお互いにフレンドの人だけに見せる
+function faceOf(id, c) {
+  const me = !id || id === online.id;
+  const mutual = me || (P.friends.includes(id) && Array.isArray(c.friends) && c.friends.includes(online.id));
+  const ph = me ? myPhoto() : c.ph, i = me ? P.icon : c.icon;
+  const inner = mutual && photoOk(ph) ? `<img src="${ph}" alt="" style="display:block;width:44px;height:44px;object-fit:cover;border-radius:3px">` : Number.isInteger(i) && FACE_ICONS[i] ? iconSvg(i, 44) : '';
+  return inner ? `<div style="flex:none;padding:2px;background:#10140f;border:2px solid #555d66;border-radius:6px;text-shadow:none">${inner}</div>` : '';
+}
+const faceBanner = banner;
+banner = function (id, c, buttons) { return faceBanner(id, c, buttons).replace('<div style="flex:1;min-width:0">', () => faceOf(id, c) + '<div style="flex:1;min-width:0">'); };
+const faceCard = myCard;
+myCard = function () {
+  const row = faceCard();
+  if (Number.isInteger(P.icon)) row.icon = P.icon;
+  if (myPhoto()) row.ph = myPhoto();
+  return row;
+};
+document.head.insertAdjacentHTML('beforeend', `<style>
+.icgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:6px 0}
+.icgrid button{display:flex;align-items:center;justify-content:center;aspect-ratio:1;padding:2px;background:#10140f;border:2px solid #555d66;border-radius:6px;color:#9aa59a;font:400 11px var(--gf)}
+.icgrid button.on{border-color:#ffb52e;box-shadow:0 0 8px #ffb52e}
+.icgrid svg{width:100%;height:auto}
+.icrow{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px}
+.icrow img{width:40px;height:40px;border:2px solid #555d66;border-radius:5px}
+</style>`);
+function iconPick() {
+  const box = bkOpen('');
+  const done = () => { shareCard(); const s = profPanel.querySelector('#pf-bn'); if (s) s.innerHTML = banner(online.id, myCard()); };
+  const draw = msg => {
+    const ph = myPhoto();
+    box.firstChild.style.cssText = 'max-height:94vh;overflow:auto';
+    box.firstChild.innerHTML = `<h3>アイコン</h3><div class="icgrid">${FACE_ICONS.map((v, i) => `<button data-i="${i}" class="${P.icon === i ? 'on' : ''}" aria-label="${v[0]}">${iconSvg(i, 30)}</button>`).join('')}<button data-i="-1" class="${Number.isInteger(P.icon) ? '' : 'on'}">なし</button></div>
+<div class="icrow">${ph ? `<img src="${ph}" alt=""><button class="bkbtn" data-a="del">写真を消す</button>` : ''}<label class="bkbtn">写真を登録<input type="file" accept="image/*" style="display:none"></label><button class="bkbtn go" data-a="ok">OK</button></div>
+<div style="font-size:11px;color:#9aa59a">写真の表示はお互いにフレンドの人だけ。他の人にはアイコンが出ます。<br>顔や学校がわかる写真は使わないでね。${msg ? `<br><span style="color:#ff8a7a">${msg}</span>` : ''}</div>`;
+    box.querySelectorAll('[data-i]').forEach(b => { b.onclick = () => { const i = +b.dataset.i; if (i < 0) delete P.icon; else P.icon = i; saveP(); done(); draw(); }; });
+    box.querySelector('[data-a="ok"]').onclick = () => box.remove();
+    const del = box.querySelector('[data-a="del"]');
+    if (del) del.onclick = () => { try { localStorage.removeItem(PHOTO_KEY); } catch (e) {} done(); draw(); };
+    box.querySelector('input').onchange = e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onload = () => {
+        // 真ん中を正方形に切り抜いて小さくする
+        const c = document.createElement('canvas'), side = Math.min(img.width, img.height);
+        c.width = c.height = 96;
+        c.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 96, 96);
+        URL.revokeObjectURL(url);
+        try { localStorage.setItem(PHOTO_KEY, c.toDataURL('image/jpeg', 0.75)); } catch (x) { return draw('保存できませんでした'); }
+        done(); draw();
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); draw('この画像は読み込めません'); };
+      img.src = url;
+    };
+  };
+  draw();
+}
+const faceProfile = showProfile;
+showProfile = function () {
+  faceProfile();
+  const b = profPanel.querySelector('[data-go="deco"]');
+  if (!b) return;
+  b.insertAdjacentHTML('afterend', `<button ${BTN} data-icon>アイコンを変える</button>`);
+  profPanel.querySelector('[data-icon]').onclick = e => { e.stopPropagation(); iconPick(); };
+};
+chipBtn.onclick = () => showProfile();
+
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
 (function () {
   if (typeof navigator === 'undefined' || !navigator.userAgent) return;
@@ -10014,7 +10089,7 @@ setTimeout(topCheck, 6000);
   const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), android = /Android/.test(ua);
   const installed = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
   // 保存データをまとめたコード (別の保存場所や新しい端末に移すため)
-  const mine = () => { const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.indexOf('tfgp') === 0) o[k] = localStorage.getItem(k); } } catch (e) {} return o; };
+  const mine = () => { const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.indexOf('tfgp') === 0 && k !== 'tfgp_photo') o[k] = localStorage.getItem(k); } } catch (e) {} return o; };
   const makeCode = () => 'TFGP1.' + btoa(unescape(encodeURIComponent(JSON.stringify(mine()))));
   // 途中で切れた JSON は、最後まで読めた所で閉じ直す
   const mend = t => {
