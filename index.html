@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-5600</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-5700</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -2542,22 +2542,7 @@ control = function (p, dt) {
   }
   if (gone < 30) game.lean = Math.max(0.3, Math.min(1, game.lean + (C.q - 0.7) * dt * 0.5));
   if (game.mode === '100m' && !relay) document.getElementById('btn-jump-action').classList.add('hidden');
-  if (!hud2) {
-    hud2 = document.createElement('div');
-    hud2.style.cssText = 'position:fixed;inset:0;z-index:24;pointer-events:none';
-    const bar = side => `<div style="position:absolute;${side}:max(6px, var(--sa${side[0]}, env(safe-area-inset-${side}, 0px)));top:28%;bottom:8%;width:12px;border-radius:6px;background:#000a"><i style="position:absolute;left:0;right:0;bottom:0;border-radius:6px"></i><b style="position:absolute;left:-4px;right:-4px;height:5px;background:#fff"></b></div>`;
-    hud2.innerHTML = bar('left') + bar('right');
-    Object.assign(hud2.children[0].style, { left: 'auto', right: 'calc(max(6px, var(--sar, env(safe-area-inset-right, 0px))) + 30px)' });
-    document.getElementById('screen-match').appendChild(hud2);
-  }
-  const [st, cd] = hud2.children;
-  st.children[0].style.height = `${C.stam * 100}%`;
-  st.children[0].style.background = C.stam > 0.5 ? '#22c55e' : C.stam > 0.25 ? '#facc15' : '#ef4444';
-  st.children[1].style.display = 'none';
-  cd.children[0].style.bottom = `${(idealCad() - 0.2 - 1) / 5 * 100}%`; cd.children[0].style.height = `${0.4 / 5 * 100}%`; cd.children[0].style.background = '#22c55e';
-  cd.children[1].style.bottom = `${Math.max(0, C.cad - 1) / 5 * 100}%`;
-  if (!cd.num) { cd.num = document.createElement('span'); cd.num.style.cssText = 'position:absolute;right:-2px;top:100%;margin-top:4px;color:#fff;font:900 14px sans-serif;text-shadow:0 1px 3px #000'; cd.appendChild(cd.num); }
-  cd.num.textContent = C.cad ? C.cad.toFixed(1) : '';
+  if (window.drawMeter) drawMeter();
 };
 // トルソー (指導資料の lean → dip → windmill): ゴール1歩前から腰で折って胸を出し、
 // 両腕を後ろへ振り抜く。ラインを越えたら腕を前に回してバランスを取りながら起きる
@@ -5944,8 +5929,8 @@ helpPanel.style.zIndex = 75;
 const HELP = [
   ['操作', [
     ['走る', '画面のどこでもタップ。1回のタップが1歩。タップが止まると減速する'],
-    ['ピッチ', '1秒あたりのタップ数（右のメーター）。型ごとの適正に合わせるのが一番速い<br>バランス5.0／前半5.1／後半4.9／ピッチ型5.5／ストライド型4.5'],
-    ['体力', '左のメーター。適正より速く刻むと早く減り、少なくなると失速する'],
+    ['ピッチ', '1秒あたりのタップ数（右下のメーター。線の高さが適正）。型ごとの適正に合わせるのが一番速い<br>バランス5.0／前半5.1／後半4.9／ピッチ型5.5／ストライド型4.5'],
+    ['体力', '左下のメーター。適正より速く刻むと早く減り、少なくなると失速する'],
     ['トルソー', '100mとリレー4走のゴール直前に、指2本で長押し'],
     ['上スライド', 'ハードルの踏切、走幅跳の踏切、バトンパス'],
     ['重いとき', '重い・カクつくときは、省電力モード（iPhoneは低電力モード）をオフにしてください']
@@ -6007,6 +5992,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 44, date: '12/28', title: 'ナイトゲーム追加', items: ['種目えらびの画面で昼と夜を切り替え', '体力とピッチのメーターを新しく'] },
   { id: 43, date: '12/28', title: 'ピッチのメーターを修正', items: ['緑の適正ゾーンを選手の型に合わせた'] },
   { id: 42, date: '12/28', title: 'やり込み要素を追加', items: ['下の「チャレンジ」からゴースト対戦', '大会に参加標準記録', '記録ノート'] },
   { id: 41, date: '12/28', title: '読み込みを高速化', items: ['ゲーム本体を約9分の1の大きさに', '音楽はメニュー画面から流れるように'] },
@@ -6515,7 +6501,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1228-5600';
+const UI_VER = '1228-5700';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8420,7 +8406,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-5600';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-5700';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== やり込み: ゴースト対戦・参加標準記録・記録ノート =====
@@ -8633,6 +8619,122 @@ const yariBtn = document.createElement('button');
 yariBtn.innerHTML = `<span class="big-ic"><svg viewBox="2 1 20 22" width="36" height="36"><g><path d="M5 2h2v20H5zM8 3h12l-3 4.5 3 4.5H8z"/></g></svg></span>チャレンジ`;
 yariBtn.onclick = showYari;
 document.getElementById('home-sub').appendChild(yariBtn);
+
+// ===== タップのリズムの波メーター (左下に体力、右下にピッチ) =====
+let kmeter = null, kHist = [], kLast = 0, kStam = -1, kShown = '';
+const kSetup = setupEntities;
+setupEntities = function () { kHist = []; kLast = 0; kShown = ''; kSetup(); };
+function drawMeter() {
+  if (!kmeter) {
+    kmeter = document.createElement('div');
+    kmeter.id = 'kmeter';
+    kmeter.innerHTML = `<div class="ks"><span>体力</span><div><i></i></div></div><div class="kp"><div class="kw">${'<i></i>'.repeat(8)}<b></b></div><div class="kn"><em></em><span>PITCH</span></div></div>`;
+    document.getElementById('screen-match').appendChild(kmeter);
+  }
+  const ideal = idealCad(), tap = C.taps[C.taps.length - 1];
+  if (C.taps.length > 1 && tap !== kLast) { kLast = tap; kHist.push(1000 / (tap - C.taps[C.taps.length - 2])); if (kHist.length > 8) kHist.shift(); }
+  const stam = Math.round(C.stam * 100);
+  const bar = kmeter.querySelector('.ks i');
+  bar.style.width = stam + '%';
+  bar.style.background = C.stam > 0.5 ? '#7dff8a' : C.stam > 0.25 ? '#ffd23a' : '#ff5a4a';
+  const key = `${kLast}|${C.cad.toFixed(1)}|${kHist.length}`;
+  if (key === kShown) return;
+  kShown = key;
+  // 線の高さが適正ピッチ。緑=適正、黄=遅い、赤=速すぎ
+  const color = v => Math.abs(v - ideal) <= 0.2 ? '#7dff8a' : v > ideal ? '#ff5a4a' : '#ffb52e';
+  const bars = kmeter.querySelectorAll('.kw i');
+  bars.forEach((el, i) => {
+    const v = kHist[i - (8 - kHist.length)];
+    el.style.height = v ? `${Math.max(4, Math.min(100, 50 + (v - ideal) * 34 + 28))}%` : '4px';
+    el.style.background = v ? color(v) : '#2a3040';
+    el.style.opacity = 0.45 + 0.55 * i / 7;
+  });
+  const n = kmeter.querySelector('.kn em');
+  n.textContent = C.cad ? C.cad.toFixed(1) : '—';
+  n.style.color = C.cad ? color(C.cad) : '#ffb52e';
+}
+document.head.insertAdjacentHTML('beforeend', `<style>
+#kmeter{position:absolute;inset:0;z-index:24;pointer-events:none;font-family:var(--gf)}
+#kmeter .ks{position:absolute;left:max(10px,var(--sal,0px));bottom:50px;width:176px;color:#fff;font-size:13px;text-shadow:0 1px 3px #000}
+#kmeter .ks div{height:16px;background:#000c;border:2px solid #555d66;border-radius:3px;padding:2px;box-sizing:border-box}
+#kmeter .ks i{display:block;height:100%}
+#kmeter .kp{position:absolute;right:max(10px,var(--sar,0px));bottom:10px;width:232px;height:70px;box-sizing:border-box;display:flex;gap:8px;padding:8px 10px;background:#05080ae0;border:3px solid #555d66;border-radius:6px}
+#kmeter .kw{position:relative;flex:1;display:flex;align-items:flex-end;gap:7px}
+#kmeter .kw i{flex:1;height:4px;background:#2a3040}
+#kmeter .kw b{position:absolute;left:-3px;right:-3px;bottom:78%;height:2px;background:#ffffffaa}
+#kmeter .kn{width:52px;text-align:center}
+#kmeter .kn em{display:block;font-style:normal;font-size:30px;line-height:1.1;color:#ffb52e}
+#kmeter .kn span{display:block;font-size:10px;line-height:1;color:#9ab}
+</style>`);
+
+// ===== ナイトゲーム =====
+let night = false;
+try { night = localStorage.getItem('tfgp_night') === '1'; } catch (e) {}
+const lightList = [];
+scene.traverse(o => { if (o.isLight) lightList.push({ o, color: o.color.getHex(), ground: o.groundColor && o.groundColor.getHex(), power: o.intensity }); });
+const nightGroup = new THREE.Group(); scene.add(nightGroup);
+(function () {
+  const pole = new THREE.MeshLambertMaterial({ color: 0x3a4250 }), lamp = new THREE.MeshBasicMaterial({ color: 0xfffbe8, fog: false });
+  const glowTex = canvasTex(128, x => { const g = x.createRadialGradient(64, 64, 2, 64, 64, 64); g.addColorStop(0, 'rgba(255,250,225,1)'); g.addColorStop(0.25, 'rgba(230,240,255,.45)'); g.addColorStop(1, 'rgba(200,220,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); }, 1, 1);
+  const glow = new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+  const boxGeo = new THREE.BoxGeometry(1.5, 1.1, 0.5);
+  // 客席の外側に照明塔を8本
+  for (let i = 0; i < 8; i++) {
+    const [x, z] = ovalPoint(62, (i + 0.5) / 8), tower = new THREE.Group();
+    tower.position.set(x, 0, z);
+    place3(tower, new THREE.CylinderGeometry(0.5, 0.9, 42, 6), pole, 0, 21, 0);
+    const head = new THREE.Group(); head.position.y = 44; tower.add(head);
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++) place3(head, boxGeo, lamp, (c - 2) * 1.8, (r - 1) * 1.45, 0);
+    const s = new THREE.Sprite(glow); s.scale.set(30, 22, 1); head.add(s);
+    head.lookAt(new THREE.Vector3(0, 0, 0));
+    nightGroup.add(tower);
+  }
+  // 星
+  const stars = new Float32Array(600);
+  for (let i = 0; i < 600; i += 3) { const a = Math.random() * Math.PI * 2, h = 0.08 + Math.random() * 0.9, r = 380; stars.set([Math.cos(a) * r * (1 - h * 0.5), h * r * 0.7, Math.sin(a) * r * (1 - h * 0.5)], i); }
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(stars, 3));
+  nightGroup.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false, fog: false })));
+})();
+// 客席のカメラのフラッシュ
+const flashPos = new Float32Array(36 * 3), flashGeo = new THREE.BufferGeometry();
+flashGeo.setAttribute('position', new THREE.BufferAttribute(flashPos, 3));
+const flashes = new THREE.Points(flashGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 4, sizeAttenuation: false, fog: false }));
+flashes.frustumCulled = false; nightGroup.add(flashes);
+setInterval(() => {
+  if (!night || game.screen !== 'match') return;
+  for (let n = 0; n < 6; n++) {
+    const k = Math.floor(Math.random() * 36), row = Math.floor(Math.random() * 9), [x, z] = ovalPoint(28 + row * 2.2, Math.random());
+    flashPos.set(Math.random() < 0.6 ? [x, 2.4 + row * 1.45, z] : [0, -50, 0], k * 3);
+  }
+  flashGeo.attributes.position.needsUpdate = true;
+}, 130);
+function applyNight() {
+  nightGroup.visible = night;
+  lightList.forEach(({ o, color, ground, power }) => {
+    o.color.setHex(color); o.intensity = power; if (o.groundColor) o.groundColor.setHex(ground);
+    if (!night) return;
+    // 照明の白い光。トラックは明るく、まわりは暗く
+    if (o.isHemisphereLight) { o.color.setHex(0x9db4e8); o.groundColor.setHex(0x1a2030); o.intensity = power * 0.78; }
+    else { o.color.setHex(0xf2f6ff); o.intensity = power * 1.05; }
+  });
+  if (!night) return;
+  const g = skyCtx.createLinearGradient(0, 0, 0, 256);
+  g.addColorStop(0, '#02040d'); g.addColorStop(0.35, '#0a1230'); g.addColorStop(0.55, '#1d2a50');
+  skyCtx.fillStyle = g; skyCtx.fillRect(0, 0, 64, 256); skyTex.needsUpdate = true;
+  scene.fog = new THREE.FogExp2(0x131c36, 0.0022);
+}
+const dayStadium = setStadium;
+setStadium = function (id) { dayStadium(id); applyNight(); };
+setStadium(stadiumId);
+const nightBtn = document.createElement('button');
+const nightLabel = () => nightBtn.textContent = night ? '時間：ナイトゲーム' : '時間：デイゲーム';
+nightBtn.onclick = () => {
+  night = !night; nightLabel();
+  try { localStorage.setItem('tfgp_night', night ? '1' : '0'); } catch (e) {}
+  setStadium(stadiumId);
+};
+nightLabel();
+document.getElementById('home-main').prepend(nightBtn);
 
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
 (function () {
