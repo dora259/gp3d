@@ -140,7 +140,7 @@
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-1220</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-1235</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -1339,7 +1339,7 @@ el.addEventListener('click',function(e){e.stopPropagation();
           const row = (cells, cls) => `<div class="grid ${cls}" style="grid-template-columns:2em 2em 1fr 4em 4.5em">${cells.map(c => `<span>${c}</span>`).join('')}</div>`;
           sbDetails.innerHTML = '<div class="led-white">公式結果 OFFICIAL RESULTS</div>'
             + row(['順', 'ﾚｰﾝ', '選手', '反応', '記録'], 'text-slate-500')
-            + payload.standings.map((r, i) => row([i + 1, r.laneNum, r.name,
+            + payload.standings.map((r, i) => row([i + 1, r.laneNum, r.name + typeTag(r),
               (r.isPlayer ? game.reactionTime ?? 0 : r.rt).toFixed(3),
               r.finishTime.toFixed(2) + (r.isPlayer && payload.isNewPB ? ' <small class="led-green">PB</small>' : '')],
               r.isPlayer ? 'led-amber font-black' : 'led-white')).join('');
@@ -1503,7 +1503,7 @@ el.addEventListener('click',function(e){e.stopPropagation();
                 if (r.peer) remoteStep(r, dt);
                 else {
                   if (!r.kicked && game.time >= (r.delay || 0.15)) { r.kicked = true; r.vx = Math.max(r.vx, r.kick || 3.6); }
-                  const target = game.time < (r.delay || 0) ? 0 : (r.topSpeed + game.wind * 0.14) * (r.x - TRACK_START_X > 60 ? 1 - (r.fade || 0) : 1);
+                  const target = game.time < (r.delay || 0) ? 0 : (r.topSpeed + game.wind * 0.14) * (r.x - TRACK_START_X > 60 ? 1 - (r.fade || 0) : 1) * paceCPU(r, r.x - TRACK_START_X);
                   r.vx += (target - r.vx) * dt * r.accelFactor * 1.18;
                 }
               }
@@ -1727,7 +1727,7 @@ openScoreboard = function (isAfterMatch, payload = {}) {
     (payload.standings || []).filter(r => !r.finishTime).forEach(r => {
       let x = r.x, v = r.vx, t = game.time;
       while (x < TRACK_FINISH_X && t < 60) {
-        v += (r.topSpeed + game.wind * 0.14 - v) / 60 * r.accelFactor * 1.18;
+        v += ((r.topSpeed + game.wind * 0.14) * paceCPU(r, x - TRACK_START_X) - v) / 60 * r.accelFactor * 1.18;
         x += v / 60; t += 1 / 60;
       }
       r.finishTime = t;
@@ -2371,7 +2371,7 @@ control = function (p, dt) {
   }
   if (started) {
     const eff = getBlockEfficiency();
-    const vmax = p.topSpeed * PACE * (gone < 30 ? eff.accel : eff.drive);
+    const vmax = p.topSpeed * PACE * (gone < 30 ? eff.accel : eff.drive) * playerPace(gone);
     const tired = 1 - Math.max(0, 0.65 - C.stam) * 0.2;
     if (cad) {
       const goal = vmax * cadSpeed(C.cad) * abilityBoost(gone) * (has('guts') ? (1 + tired) / 2 : tired);
@@ -3858,12 +3858,14 @@ const toneSkin = m => {
 const setupKind = setupEntities;
 setupEntities = function () {
   setupKind();
+  const deck = ['early', 'late', 'early', 'late', 'stride', 'pitch', 'all'].sort(() => Math.random() - 0.5);
+  let dealt = 0;
   game.runners.forEach(r => {
     [r, ...(r.queue || [])].forEach((m, i) => {
       if (r.isPlayer) {
         const c = relay ? legMember(i) : active();
         m.kind = c.type; m.form = hashForm(c.id);
-      } else { m.kind = pick(TYPES).id; m.form = FORMS[Math.random() * FORMS.length | 0]; }
+      } else { m.kind = deck[dealt++ % deck.length]; m.form = FORMS[Math.random() * FORMS.length | 0]; }
       toneSkin(m);
     });
   });
@@ -4433,7 +4435,7 @@ function kick(p) {
   gait.last = now;
   const T = Math.max(1 / 6, Math.min(0.5, gap)), cad = Math.max(1, Math.min(6, 1 / Math.max(gap, 1 / 6)));
   const sp = currentSpike(), ty = currentType(), gone = p.x - TRACK_START_X, eff = getBlockEfficiency();
-  const vmax = p.topSpeed * PACE * (gone < 30 ? eff.accel : eff.drive);
+  const vmax = p.topSpeed * PACE * (gone < 30 ? eff.accel : eff.drive) * playerPace(gone);
   const tired = 1 - Math.max(0, 0.65 - C.stam) * 0.2;
   const goal = limitTop(1.012 * vmax * cadSpeed(cad) * abilityBoost(gone) * (has('guts') ? (1 + tired) / 2 : tired));
   const push = sp.acc * ty.acc * (0.9 + stat('加速') * 0.2);
@@ -5021,6 +5023,193 @@ setupEntities = function () {
 };
 setupEntities();
 
+// ===== 型ごとのレース展開 =====
+// [レースの進み具合, その地点で出せる速さの倍率]
+const PACES = {
+  all: [[0, 1], [0.55, 1.008], [1, 0.99]],
+  early: [[0, 1.07], [0.25, 1.05], [0.5, 1.01], [0.75, 0.965], [1, 0.92]],
+  late: [[0, 0.925], [0.3, 0.95], [0.55, 1], [0.75, 1.055], [1, 1.05]],
+  pitch: [[0, 1.03], [0.5, 1.012], [1, 0.97]],
+  stride: [[0, 0.955], [0.35, 0.985], [0.65, 1.04], [1, 1.01]]
+};
+const PACE_ACC = { all: 1, early: 1.1, late: 0.92, pitch: 1.04, stride: 0.96 };
+const sprintRace = () => game.mode === '100m' && !relay && !hur;
+function paceAt(kind, u) {
+  const k = PACES[kind] || PACES.all;
+  if (u <= k[0][0]) return k[0][1];
+  for (let i = 1; i < k.length; i++) if (u <= k[i][0]) return k[i - 1][1] + (k[i][1] - k[i - 1][1]) * (u - k[i - 1][0]) / (k[i][0] - k[i - 1][0]);
+  return k[k.length - 1][1];
+}
+const paceCPU = (r, gone) => sprintRace() && r.paced ? 1 + (paceAt(r.kind, gone / (TRACK_FINISH_X - TRACK_START_X)) - 1) * r.paced : 1;
+const playerPace = gone => sprintRace() ? paceAt(currentType().id, gone / (TRACK_FINISH_X - TRACK_START_X)) : 1;
+const typeTag = r => { const t = sprintRace() && TYPES.find(o => o.id === (r.isPlayer ? currentType().id : r.kind)); return t ? ` <small style="color:#94a3b8">${t.name}</small>` : ''; };
+// 型を入れてもゴールタイムの実力は変えず、展開だけが変わるように最高速を合わせる
+function goalTime(r) {
+  const D = TRACK_FINISH_X - TRACK_START_X;
+  let x = 0, v = 0, t = 0, kicked = false;
+  while (x < D && t < 60) {
+    t += 1 / 60;
+    if (!kicked && t >= (r.delay || 0.15)) { kicked = true; v = Math.max(v, r.kick || 3.6); }
+    const target = t < (r.delay || 0) ? 0 : (r.topSpeed + game.wind * 0.14) * (x > 60 ? 1 - (r.fade || 0) : 1) * paceCPU(r, x);
+    v += (target - v) / 60 * r.accelFactor * 1.18;
+    const nx = x + v / 60;
+    if (nx >= D) return t - (nx - D) / v;
+    x = nx;
+  }
+  return t;
+}
+const setupPace = setupEntities;
+setupEntities = function () {
+  setupPace();
+  if (!sprintRace()) return;
+  game.runners.forEach(r => {
+    if (r.isPlayer || r.peer || !r.topSpeed) return;
+    r.paced = 0;
+    const want = goalTime(r);
+    r.paced = 0.55 + Math.random() * 0.3;
+    r.accelFactor *= PACE_ACC[r.kind] || 1;
+    let lo = r.topSpeed * 0.85, hi = r.topSpeed * 1.18;
+    for (let i = 0; i < 16; i++) { r.topSpeed = (lo + hi) / 2; if (goalTime(r) > want) lo = r.topSpeed; else hi = r.topSpeed; }
+  });
+};
+
+// ===== リプレイ =====
+const rp = { on: false, frames: [], nodes: null, roots: [], last: 0, t: 0, speed: 1, view: 0, lead: false, paused: false, prev: 0 };
+const RP_VIEWS = ['自動', '横', '前', '後ろ', '上から', 'ゴール'];
+function rpNodes() {
+  const members = game.runners.flatMap(r => [r, ...(r.queue || []), ...(r.retired || [])]).filter(Boolean);
+  rp.roots = [...new Set(members.map(m => m.root))];
+  const batons = new Set(members.map(m => m.baton).filter(Boolean));
+  const list = [];
+  rp.roots.forEach(root => root.traverse(o => { if (!o.isMesh || batons.has(o)) list.push(o); }));
+  hurdles.children.forEach(o => list.push(o));
+  list.push(finishTape);
+  return list;
+}
+function rpRecord(now) {
+  if (game.screen !== 'match' || !['set', 'running', 'jumping', 'finished', 'foul'].includes(game.phase) || now - rp.last < 30) return;
+  rp.last = now;
+  if (!rp.nodes) rp.nodes = rpNodes();
+  const d = new Float32Array(rp.nodes.length * 8);
+  rp.nodes.forEach((o, i) => d.set([o.position.x, o.position.y, o.position.z, o.quaternion.x, o.quaternion.y, o.quaternion.z, o.quaternion.w,
+    // 走者はカメラの都合で隠していることがあるので、必ず表示で残す
+    o.visible || rp.roots.includes(o) ? 1 : 0], i * 8));
+  const best = game.runners.reduce((a, b) => b.x > a.x ? b : a);
+  rp.frames.push({ time: now, d, me: rp.roots.indexOf(game.player.root), top: rp.roots.indexOf(best.root), far: (best.x - TRACK_START_X) / (TRACK_FINISH_X - TRACK_START_X) });
+  if (rp.frames.length > 2400) rp.frames.shift();
+}
+const rpQ = new THREE.Quaternion();
+function rpApply(i, k) {
+  const a = rp.frames[i].d, b = rp.frames[Math.min(rp.frames.length - 1, i + 1)].d;
+  rp.nodes.forEach((o, n) => {
+    const j = n * 8, mix = c => a[j + c] + (b[j + c] - a[j + c]) * k;
+    o.position.set(mix(0), mix(1), mix(2));
+    o.quaternion.set(a[j + 3], a[j + 4], a[j + 5], a[j + 6]).slerp(rpQ.set(b[j + 3], b[j + 4], b[j + 5], b[j + 6]), k);
+    o.visible = a[j + 7] > 0.5;
+  });
+}
+const rpZoom = v => { if (camera.fov !== v) { camera.fov = v; camera.updateProjectionMatrix(); } };
+function rpCamera(f) {
+  const root = rp.roots[rp.lead ? f.top : f.me] || game.player.root, o = root.position;
+  const fwd = new THREE.Vector3(1, 0, 0).applyQuaternion(root.quaternion), side = new THREE.Vector3(0, 0, 1).applyQuaternion(root.quaternion);
+  let view = RP_VIEWS[rp.view];
+  if (view === '自動') view = f.far < 0.28 ? '横' : f.far < 0.52 ? '前' : f.far < 0.74 ? '上から' : 'ゴール';
+  const at = (s, up, ahead) => camera.position.set(o.x + side.x * s + fwd.x * ahead, up, o.z + side.z * s + fwd.z * ahead);
+  if (view === '横') { at(7, 2.7, 0); camera.lookAt(o.x, 1.45, o.z); }
+  else if (view === '前') { at(1.6, 1.7, 8); camera.lookAt(o.x, 1.05, o.z); }
+  else if (view === '後ろ') { at(0.6, 2.7, -5.5); camera.lookAt(o.x + fwd.x * 5, 0.9, o.z + fwd.z * 5); }
+  else if (view === '上から') { at(9, 13, -5); camera.lookAt(o.x + fwd.x * 2, 0.5, o.z + fwd.z * 2); }
+  else {
+    // ゴール脇の固定カメラが、走ってくる選手を追いかける
+    camera.position.set(TRACK_FINISH_X + 7, 2.4, getLaneZ(8) + 5);
+    camera.lookAt(o.x, 1, o.z);
+    rpZoom(Math.max(11, Math.min(rp.fov, 2 * Math.atan(3.2 / camera.position.distanceTo(o)) * 180 / Math.PI)));
+  }
+  if (view !== 'ゴール') rpZoom(rp.fov);
+  // 横からのときは、手前を横切る選手を隠す
+  if (view === '横') rp.roots.forEach(r => { if (r !== root && (r.position.x - o.x) * side.x + (r.position.z - o.z) * side.z > 3.1) r.visible = false; });
+}
+const rpBar = document.createElement('div');
+rpBar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:50;display:none;padding:6px max(10px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-bottom));background:linear-gradient(transparent, #000c);color:#fff;font:800 12px sans-serif';
+const rpBtn = (id, label) => `<button data-rp="${id}" style="padding:7px 10px;border-radius:8px;border:2px solid #ffffff33;background:#0f172acc;color:#fff">${label}</button>`;
+rpBar.innerHTML = '<input data-rp="seek" type="range" min="0" max="1000" value="0" style="width:100%">'
+  + '<div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center">' + RP_VIEWS.map((v, i) => rpBtn('v' + i, v)).join('')
+  + rpBtn('lead', '追う: 自分') + rpBtn('speed', '速さ ×1') + rpBtn('pause', '一時停止') + rpBtn('close', '閉じる') + '</div>';
+document.body.appendChild(rpBar);
+const rpEl = id => rpBar.querySelector(`[data-rp="${id}"]`);
+const rpMarks = () => {
+  RP_VIEWS.forEach((v, i) => rpEl('v' + i).style.borderColor = i === rp.view ? '#fbbf24' : '#ffffff33');
+  rpEl('lead').textContent = rp.lead ? '追う: 先頭' : '追う: 自分';
+  rpEl('speed').textContent = `速さ ×${rp.speed}`;
+  rpEl('pause').textContent = rp.paused ? '再生' : '一時停止';
+};
+const rpLength = () => rp.frames[rp.frames.length - 1].time - rp.frames[0].time;
+function rpStart() {
+  if (rp.frames.length < 30) return;
+  Object.assign(rp, { on: true, t: 0, speed: 1, view: 0, lead: false, paused: false, prev: 0 });
+  rp.fov = camera.fov;
+  showScreen('replay');
+  rpBar.style.display = 'block';
+  rpMarks();
+}
+function rpStop() {
+  rp.on = false; rpBar.style.display = 'none';
+  rpZoom(rp.fov);
+  rpApply(rp.frames.length - 1, 0);
+  showScreen('scoreboard');
+}
+rpBar.addEventListener('pointerdown', e => e.stopPropagation());
+rpBar.addEventListener('touchstart', e => e.stopPropagation());
+rpBar.addEventListener('click', e => {
+  const id = e.target.dataset.rp;
+  if (!id) return;
+  if (id[0] === 'v') rp.view = +id.slice(1);
+  else if (id === 'lead') rp.lead = !rp.lead;
+  else if (id === 'speed') rp.speed = rp.speed === 1 ? 0.5 : rp.speed === 0.5 ? 0.25 : 1;
+  else if (id === 'pause') rp.paused = !rp.paused;
+  else if (id === 'close') return rpStop();
+  rpMarks();
+});
+rpEl('seek').oninput = e => { rp.t = e.target.value / 1000 * rpLength(); };
+function rpDraw(now) {
+  const dt = rp.prev ? Math.min(60, now - rp.prev) : 0, len = rpLength();
+  rp.prev = now;
+  if (!rp.paused) rp.t += dt * rp.speed;
+  if (rp.t > len + 800) rp.t = 0;
+  const want = rp.frames[0].time + Math.min(len, rp.t);
+  let lo = 0, hi = rp.frames.length - 1;
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (rp.frames[m].time <= want) lo = m; else hi = m - 1; }
+  const f = rp.frames[lo], g = rp.frames[lo + 1];
+  rpApply(lo, g ? Math.max(0, Math.min(1, (want - f.time) / (g.time - f.time))) : 0);
+  rpCamera(f);
+  rpEl('seek').value = Math.min(1000, rp.t / len * 1000);
+  renderer.render(scene, camera);
+}
+const animateLive = animate;
+animate = function (now) {
+  if (rp.on) { requestAnimationFrame(animate); prevTime = now; rpDraw(now); return; }
+  animateLive(now);
+  rpRecord(now);
+};
+const rpOpen = document.createElement('button');
+rpOpen.id = 'sb-btn-replay';
+rpOpen.textContent = 'リプレイ';
+rpOpen.className = 'flex-1 py-3 rounded-xl bg-amber-500 border border-amber-300 font-black text-sm text-black active:scale-95 transition';
+rpOpen.onclick = rpStart;
+document.getElementById('sb-btn-retry').after(rpOpen);
+const boardReplay = openScoreboard;
+openScoreboard = function (after, payload) {
+  boardReplay(after, payload);
+  rpOpen.style.display = game.screen === 'scoreboard' && after !== false && rp.frames.length >= 30 ? '' : 'none';
+};
+const setupReplay = setupEntities;
+setupEntities = function () {
+  if (rp.on) { rp.on = false; rpBar.style.display = 'none'; rpZoom(rp.fov); }
+  rp.frames = []; rp.nodes = null;
+  setupReplay();
+};
+setupEntities();
+
     window.onload = function() {
       loadBlockConfig();
       refreshMenuPB();
@@ -5035,7 +5224,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-1220';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-1235';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 </body>
 </html>
