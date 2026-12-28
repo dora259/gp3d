@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-8300</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-8400</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -6170,6 +6170,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 68, date: '12/28', title: 'チャレンジは段位戦から', items: ['チャレンジを開くと最初に段位戦を表示'] },
   { id: 67, date: '12/28', title: '風がタイムに影響するように', items: ['追い風で速く、向かい風で遅くなる（タイムと身長で差が出る）', '追い風2.0m超えは参考記録で、自己ベストにしない', 'ランキングはタイム（風）の形で表示'] },
   { id: 66, date: '12/28', title: 'アイコンと写真', items: ['バナーの名前の横にアイコン（18種類）', '写真も登録できる（表示はフレンドだけ）', 'プロフィールの「アイコンを変える」から'] },
   { id: 65, date: '12/28', title: '全国新記録のお知らせ', items: ['全国1位の記録が更新されると、みんなの画面に表示'] },
@@ -6709,7 +6710,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1228-8300';
+const UI_VER = '1228-8400';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8613,7 +8614,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-8300';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-8400';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== やり込み: ゴースト対戦・参加標準記録・記録ノート =====
@@ -9166,7 +9167,7 @@ danHtml = () => danPlain() + danBoardHtml();
 // 開いたときと段位戦のタブを押したときに読み込む
 const boardShow = showYari;
 showYari = function () { boardShow(); if (yariView === 'dan') danLoad(); };
-yariBtn.onclick = () => showYari();
+yariBtn.onclick = () => { yariView = 'dan'; yariMsg = ''; showYari(); yari.scrollTop = 0; };
 const boardTab = yari.onclick;
 yari.onclick = e => { const b = e.target.closest('button'); boardTab(e); if (b && b.dataset.t === 'dan') danLoad(); };
 const boardApply = danApply;
