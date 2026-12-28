@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-5500</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-5600</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -2554,7 +2554,7 @@ control = function (p, dt) {
   st.children[0].style.height = `${C.stam * 100}%`;
   st.children[0].style.background = C.stam > 0.5 ? '#22c55e' : C.stam > 0.25 ? '#facc15' : '#ef4444';
   st.children[1].style.display = 'none';
-  cd.children[0].style.bottom = `${(4.8 - 1) / 5 * 100}%`; cd.children[0].style.height = `${0.4 / 5 * 100}%`; cd.children[0].style.background = '#22c55e';
+  cd.children[0].style.bottom = `${(idealCad() - 0.2 - 1) / 5 * 100}%`; cd.children[0].style.height = `${0.4 / 5 * 100}%`; cd.children[0].style.background = '#22c55e';
   cd.children[1].style.bottom = `${Math.max(0, C.cad - 1) / 5 * 100}%`;
   if (!cd.num) { cd.num = document.createElement('span'); cd.num.style.cssText = 'position:absolute;right:-2px;top:100%;margin-top:4px;color:#fff;font:900 14px sans-serif;text-shadow:0 1px 3px #000'; cd.appendChild(cd.num); }
   cd.num.textContent = C.cad ? C.cad.toFixed(1) : '';
@@ -6007,6 +6007,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 43, date: '12/28', title: 'ピッチのメーターを修正', items: ['緑の適正ゾーンを選手の型に合わせた'] },
   { id: 42, date: '12/28', title: 'やり込み要素を追加', items: ['下の「チャレンジ」からゴースト対戦', '大会に参加標準記録', '記録ノート'] },
   { id: 41, date: '12/28', title: '読み込みを高速化', items: ['ゲーム本体を約9分の1の大きさに', '音楽はメニュー画面から流れるように'] },
   { id: 40, date: '12/28', title: '起動の不具合を修正', items: ['開いた時に古いメニューが出て固まることがあるのを修正'] },
@@ -6514,7 +6515,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1228-5500';
+const UI_VER = '1228-5600';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8419,7 +8420,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-5500';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-5600';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== やり込み: ゴースト対戦・参加標準記録・記録ノート =====
