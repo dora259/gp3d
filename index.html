@@ -178,7 +178,7 @@ window.addEventListener('orientationchange',function(){setTimeout(nudge,400);});
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-2100</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-2200</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -5961,6 +5961,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 10, date: '12/28', title: 'ガチャと選択画面', items: ['ガチャで出たものを大きく表示', 'バナー装飾のランクを色で表示', '選択画面を専用のものに', '下のメニューに絵を追加', '閉じる・戻るの音を削除'] },
   { id: 9, date: '12/28', title: '画面と音と県総体', items: ['画面を電光掲示板のデザインに一新', '種目えらびの画面', '効果音（設定でオン・オフ）', '総体4継は県総体から', '名前に地域の傾向', '実績を50個追加'] },
   { id: 8, date: '12/28', title: 'ランキングの不具合を修正', items: ['はじめて遊ぶ人の記録がランキングに送られない不具合を修正', '画面の端が時計に隠れる不具合を修正'] },
   { id: 7, date: '12/28', title: 'メニューの作り直しとガチャ欄', items: ['画面を競技場の掲示板ふうに', 'ガチャ欄を追加（提供割合つき）', 'バナーの背景と枠を追加', '絞り込みをボタンに', 'ランキングに通信チェックを追加'] },
@@ -6319,7 +6320,7 @@ function drawFriends() {
       + others.filter(id => !P.friends.includes(id)).slice(0, 50).map(id => banner(id, cards[id], small('pick', id, '追加'))).join('');
   } else {
     const have = BADGES.filter(b => b[5]()).map(b => b[0]), sel = myCard().badges;
-    const chips = (list, key) => list.filter(x => P.own.includes(x[0])).map(x => `<button data-a="${key}" data-id="${x[0]}" style="margin:3px;padding:8px 10px;border-radius:10px;border:2px solid ${P.deco[key] === x[0] ? '#4ade80' : '#334155'};background:#0f172a;color:${RARE[x[2]][0]};font:800 12px sans-serif">${x[1]}</button>`).join('');
+    const chips = (list, key) => list.filter(x => P.own.includes(x[0])).map(x => `<button data-a="${key}" data-id="${x[0]}" style="margin:3px;padding:8px 10px;border-radius:10px;border:2px solid ${P.deco[key] === x[0] ? '#4ade80' : '#334155'};background:#0f172a;color:${RARE[x[2]][0]};font:800 12px sans-serif">${x[2]}　${x[1]}</button>`).join('');
     body = `<div style="margin:8px"><button ${BTN} data-a="shop">装飾をガチャで集める</button></div>
 <div>背景<br>${chips(BGS, 'bg')}</div><div style="margin-top:6px">枠<br>${chips(BFRAMES, 'fr')}</div>
 <div style="margin-top:8px">バッジ（3つまで）</div>${BADGES.map(b => { const ok = have.includes(b[0]); return `<button data-a="${ok ? 'badge' : ''}" data-id="${b[0]}" style="width:104px;margin:3px;padding:6px 2px;border-radius:10px;border:2px solid ${sel.includes(b[0]) ? '#4ade80' : '#334155'};background:#0f172a;color:#fff;font:700 10px sans-serif;opacity:${ok ? 1 : 0.4}">${badgeHex(b)}<br>${b[2]}<br><span style="color:#94a3b8">${ok ? (sel.includes(b[0]) ? '表示中' : '獲得済み') : b[4]}</span></button>`; }).join('')}`;
@@ -6435,7 +6436,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1228-2100';
+const UI_VER = '1228-2200';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -6553,7 +6554,8 @@ h1, h1 ~ p, .w-2\\.5.h-9{display:none !important}
 /* ---- 各画面 ---- */
 .pnl{background:var(--led) !important;font-family:var(--gf) !important;box-sizing:border-box;padding-left:max(14px,var(--sal,0px)) !important;padding-right:max(14px,var(--sar,0px)) !important}
 .pnl *{font-family:var(--gf) !important}
-.pnl button{border:2px solid #555d66 !important;border-radius:6px !important;background:#151a15 !important;box-shadow:none !important;margin:3px !important;color:var(--amb) !important}
+.pnl button{border:2px solid #555d66 !important;border-radius:6px !important;background:#151a15 !important;box-shadow:none !important;margin:3px !important}
+.pnl button:not([data-a="bg"]):not([data-a="fr"]):not([style*="#b91c1c"]):not(.on):not(.pull){color:var(--amb) !important}
 .pnl button:active{filter:brightness(1.8)}
 .pnl button[style*="background:#b91c1c"],.pnl .fchip.on,.pnl .pull{background:var(--amb) !important;border-color:var(--amb) !important;color:#111 !important;text-shadow:none}
 .pnl .fchip.on *{color:#111 !important}
@@ -6691,7 +6693,7 @@ document.addEventListener('click', e => {
   if (b.matches('#home-main > button:last-of-type')) se('start');
   else if (a === 'run' && shopPanel.contains(b) || a === 'deco') se(P.coin >= 100 ? 'gacha' : 'error');
   else if (b.id === 'go-btn') se('ok');
-  else if (a === 'close' || b.id === 'quest-back' || /閉じる|戻る|メニュー/.test(text)) se('back');
+  else if (a === 'close' || b.id === 'quest-back' || /閉じる|戻る|メニュー/.test(text)) {}
   else if (b.closest('#home-sub') || b.closest('#coinbar')) se('open');
   else if (/^(take|all)$/.test(a)) se('coin');
   else if (b.classList.contains('fchip') || b.closest('#home-events') || b.dataset.t) se('select');
@@ -6752,6 +6754,90 @@ refreshChip();
 // 学校えらびと待ち画面も掲示板にそろえる
 soPanel.className = 'pnl';
 if (typeof lobby !== 'undefined') lobby.className = 'pnl';
+// ===== ガチャの結果・独自の選択画面・下のバーの絵 =====
+document.head.insertAdjacentHTML('beforeend', `<style>
+*:has(> select){cursor:pointer}
+select{pointer-events:none}
+#pickw,#got{display:none;position:fixed;inset:0;z-index:200;background:#000b;align-items:center;justify-content:center;font-family:var(--gf);padding:10px max(14px,var(--sar,0px)) 10px max(14px,var(--sal,0px));box-sizing:border-box}
+#pickw .box,#got .box{background:var(--led);border:4px solid #555d66;border-radius:10px;box-shadow:0 8px 24px #000;max-height:100%;overflow:auto;box-sizing:border-box;text-align:center;color:#fff}
+#pickw .box{width:min(640px,100%);padding:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:6px}
+#pickw button,#got button{border:2px solid #555d66;border-radius:6px;background:#151a15;color:var(--amb);font:400 16px var(--gf);padding:11px 6px}
+#pickw button.on,#got button.main{background:var(--amb);border-color:var(--amb);color:#111}
+#pickw button.x{grid-column:1/-1;color:#fff}
+#got .box{width:min(440px,100%);padding:12px 18px;border-color:var(--c);box-shadow:0 0 28px var(--c);animation:gotIn .35s ease-out}
+@keyframes gotIn{from{transform:scale(.4);opacity:0}}
+#got .rk{font-size:54px;line-height:1.1;color:var(--c);text-shadow:0 0 14px var(--c)}
+#got .nm{font-size:26px}
+#got .sub{font-size:13px;color:var(--grn);margin:4px 0}
+#got .sts{display:flex;justify-content:center;gap:14px;margin:6px 0;font-size:13px}
+#got .sts b{display:block;font-weight:400;font-size:24px}
+#got .swatch{width:240px;height:56px;margin:8px auto;border-radius:12px;box-sizing:border-box}
+#got button{margin:8px 4px 0;min-width:130px}
+#home-sub{height:66px !important}
+#home-sub > button{flex-direction:column !important;gap:3px;font-size:12px !important}
+#home-sub .big-ic{display:block !important;font-size:30px !important;line-height:1 !important;margin:0 !important;filter:drop-shadow(0 0 4px #ffb52e99)}
+#home-sub .big-ic svg{display:block}
+#home-sub .big-ic svg g{fill:var(--amb) !important;stroke:none !important}
+#home-sub > button:active .big-ic svg g{fill:#111 !important}
+#go-btn{bottom:82px !important}
+</style>`);
+
+const pickW = document.createElement('div'), gotW = document.createElement('div');
+pickW.id = 'pickw'; gotW.id = 'got';
+document.body.append(pickW, gotW);
+['pointerdown', 'touchstart'].forEach(t => { pickW.addEventListener(t, e => e.stopPropagation()); gotW.addEventListener(t, e => e.stopPropagation()); });
+function openPick(sel) {
+  pickW.innerHTML = '<div class="box">' + [...sel.options].map((o, i) => `<button data-i="${i}" class="${i === sel.selectedIndex ? 'on' : ''}">${esc(o.text)}</button>`).join('') + '<button class="x" data-i="-1">とじる</button></div>';
+  pickW.style.display = 'flex';
+  pickW.onclick = e => {
+    const b = e.target.closest('button');
+    if (!b && e.target !== pickW) return;
+    pickW.style.display = 'none';
+    const i = b ? +b.dataset.i : -1;
+    if (i < 0 || i === sel.selectedIndex) return;
+    sel.selectedIndex = i;
+    sel.dispatchEvent(new Event('input', { bubbles: true }));
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+}
+// iPhoneの選択画面を出さないように、選択欄はさわれなくして、その位置のタップを受け取る
+window.addEventListener('click', e => {
+  if (!e.target || !e.target.querySelectorAll || pickW.contains(e.target)) return;
+  const hit = [...e.target.querySelectorAll('select')].find(s => { const r = s.getBoundingClientRect(); return !s.disabled && r.width && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; });
+  if (!hit) return;
+  e.preventDefault(); e.stopPropagation();
+  se('select'); openPick(hit);
+}, true);
+
+// ガチャで何が出たかを大きく出す
+function showGot(color, html, buttons) {
+  gotW.style.setProperty('--c', color);
+  gotW.innerHTML = `<div class="box">${html}<div>${buttons}</div></div>`;
+  gotW.style.display = 'flex';
+}
+const gachaPress = shopPanel.onclick;
+shopPanel.onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const a = b.dataset.a, was = drawn, coins = P.coin;
+  gachaPress(e);
+  if (a === 'run' && drawn && drawn !== was) {
+    const c = drawn, rank = overall(c);
+    showGot(LCOL[rank], `<div class="rk">${rank}</div><div class="nm">${clean(c.name)}</div><div class="sub">${(TYPES.find(t => t.id === c.type) || TYPES[0]).name}　${+c.cm}cm</div><div class="sts">${STATS.map(k => `<div>${k}<b style="color:${LCOL[letter(c.iv[k])]}">${letter(c.iv[k])}</b>${+c.iv[k]}</div>`).join('')}</div><div>${c.ab.map(chip).join('')}</div>`,
+      (locker.length < 30 ? '<button class="main" data-g="keep">ロッカーに入れる</button>' : '') + '<button data-g="ok">とじる</button>');
+    if (rank === 'S' || rank === 'A') se('rare');
+  }
+  if (a === 'deco' && P.coin < coins && pulled) {
+    const isBg = !!BGS.find(x => x[1] === pulled.name), item = (isBg ? BGS : BFRAMES).find(x => x[1] === pulled.name);
+    showGot(RARE[pulled.r][0], `<div class="rk">${pulled.r}</div><div class="swatch" style="${isBg ? 'background:' + item[3] : item[3]}"></div><div class="nm">${isBg ? '背景' : '枠'}「${pulled.name}」</div><div class="sub">${pulled.dup ? '持っている装飾なので、ピン30本が戻りました' : 'NEW！ 手に入れました'}</div>`, '<button class="main" data-g="ok">OK</button>');
+    if (/SR/.test(pulled.r)) se('rare');
+  }
+};
+gotW.onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  gotW.style.display = 'none';
+  if (b.dataset.g === 'keep') { lockerPress('keep'); drawShop(); }
+};
+
     window.onload = function() {
       loadBlockConfig();
       refreshMenuPB();
@@ -6766,7 +6852,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-2100';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-2200';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
