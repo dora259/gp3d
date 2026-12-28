@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-6800</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-6900</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -4133,6 +4133,7 @@ animateRunnerPose = function (r, dt) {
 
 const MENU_GAIN = 2.5;
 let menuBuf = null, menuPos = 0, bgmIsMenu = false, menuLoading = false;
+let chalBuf = null, chalPos = 0, chalLoading = false, bgmKind = '';
 let bgmOn = true, bgmSrc = null, bgmBuf = null, bgmLoading = false, bgmGain = null, bgmPos = 0, bgmAt = 0, bgmVol = 70;
 try { const v = localStorage.getItem('tfgp_vol'); if (v !== null) bgmVol = +v; } catch (e) {}
 try { bgmOn = localStorage.getItem('tfgp_bgm') !== '0'; } catch (e) {}
@@ -4164,19 +4165,30 @@ function bgmTick() {
   }
   const menu = game.screen === 'menu' || game.screen === 'blocks';
   const want = bgmOn && !(game.screen === 'match' && (game.phase === 'marks' || game.phase === 'set'));
-  const buf = menu ? menuBuf : bgmBuf;
+  // チャレンジを開いている間は専用の曲 (開いたときに読み込み、レースが始まったら手放す)
+  const chal = menu && !!document.querySelector('#yari[style*="display: block"]');
+  if (chal && !chalBuf && !chalLoading) {
+    chalLoading = true;
+    let dec = c;
+    try { dec = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 1, 32000); } catch (e) {}
+    loadAudio('challenge.mp3', dec, b => { chalBuf = b; chalLoading = false; }, () => { chalLoading = false; });
+  }
+  if (game.screen === 'match' && chalBuf) chalBuf = null;
+  const kind = chal ? 'c' : menu ? 'm' : 'r';
+  const buf = chal ? chalBuf : menu ? menuBuf : bgmBuf;
   // 画面が変わって曲が違うときは、いったん止めて続きの位置を覚える
-  if (bgmSrc && (!want || bgmIsMenu !== menu)) {
+  if (bgmSrc && (!want || bgmKind !== kind)) {
     const played = c.currentTime - bgmAt;
-    if (bgmIsMenu) menuPos += played; else bgmPos += played;
+    if (bgmKind === 'c') chalPos += played; else if (bgmKind === 'm') menuPos += played; else bgmPos += played;
     bgmSrc.stop(); bgmSrc = null;
   }
   if (want && !bgmSrc && buf) {
     if (!bgmGain) { bgmGain = c.createGain(); bgmGain.connect(c.destination); }
     bgmIsMenu = menu;
+    bgmKind = kind;
     applyVol();
     bgmSrc = c.createBufferSource(); bgmSrc.buffer = buf; bgmSrc.loop = true; bgmSrc.connect(bgmGain);
-    bgmAt = c.currentTime; bgmSrc.start(0, (menu ? menuPos : bgmPos) % buf.duration);
+    bgmAt = c.currentTime; bgmSrc.start(0, (chal ? chalPos : menu ? menuPos : bgmPos) % buf.duration);
   }
 }
 function applyVol() { if (bgmGain) bgmGain.gain.value = 0.6 * bgmVol / 100 * (bgmIsMenu ? MENU_GAIN : 1); }
@@ -5999,6 +6011,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 55, date: '12/28', title: 'スパイクの並び替えとチャレンジの曲', items: ['スパイクをレア度順に', 'チャレンジ中は専用の曲'] },
   { id: 54, date: '12/28', title: '60mの速さを調整', items: ['理論値を世界記録6.34前後に', '速すぎた60mの記録はリセット'] },
   { id: 53, date: '12/28', title: '段位ランキング', items: ['「チャレンジ」の段位戦で順位を確認'] },
   { id: 52, date: '12/28', title: '60mを追加', items: ['種目えらびに60m'] },
@@ -6518,7 +6531,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1228-6800';
+const UI_VER = '1228-6900';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8423,7 +8436,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-6800';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-6900';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== やり込み: ゴースト対戦・参加標準記録・記録ノート =====
@@ -8985,6 +8998,29 @@ const boardApply = danApply;
 danApply = function (rank) { const text = boardApply(rank); setTimeout(() => danPublish().catch(() => {}), 500); return text; };
 setTimeout(() => danPublish().catch(() => {}), 10000);
 document.head.insertAdjacentHTML('beforeend', '<style>#yari .yr em.no{font-style:normal;width:2em;color:var(--amb)}#yari .yr.me{border-color:var(--grn)}#yari .yr small{color:#9ab}</style>');
+
+// ===== スパイクをレア度順に並び替え =====
+let spSort = false;
+try { spSort = localStorage.getItem('tfgp_spsort') === '1'; } catch (e) {}
+const SP_RANK = { UR: 4, SSR: 3, SR: 2, R: 1 };
+const sortBtn = document.createElement('button');
+sortBtn.id = 'sp-sort';
+sortBtn.onclick = () => {
+  spSort = !spSort;
+  try { localStorage.setItem('tfgp_spsort', spSort ? '1' : '0'); } catch (e) {}
+  refreshShop();
+};
+const sortList = refreshShop;
+refreshShop = function () {
+  sortList();
+  const box = el('spikes');
+  if (sortBtn.nextSibling !== box) box.parentNode.insertBefore(sortBtn, box);
+  sortBtn.textContent = spSort ? '並び順：レア度順' : '並び順：もとの順';
+  if (!spSort) return;
+  const rank = d => { const s = SPIKES.find(o => o.id === d.dataset.id); return (s && SP_RANK[s.tier]) || 0; };
+  [...box.querySelectorAll(':scope > [data-id]')].sort((a, b) => rank(b) - rank(a)).forEach(d => box.appendChild(d));
+};
+document.head.insertAdjacentHTML('beforeend', '<style>#sp-sort{display:block;margin:4px 0 8px;padding:8px 14px;background:#151a15;color:var(--amb);border:2px solid #555d66;border-radius:6px;font:400 15px var(--gf)}</style>');
 
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
 (function () {
