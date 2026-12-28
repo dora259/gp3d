@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-7200</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-7300</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -4983,7 +4983,6 @@ scene.add(side);
   // 低い看板 (流れて見えるので速さが分かる)
   const boards = [0x1d4ed8, 0xf8fafc, 0xdc2626, 0xfacc15].map(mat);
   const half = STRAIGHT_LEN / 2 - 1.5;
-  for (let d = -10, i = 0; d < 130; d += 3, i++) if (Math.abs(TRACK_START_X + d) <= half) box(side, 2.4, 0.42, 0.08, boards[i % 4], TRACK_START_X + d, 0.23, z);
 }
 // 競技場で撮った歓声 (ループ)
 
@@ -6033,6 +6032,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 59, date: '12/28', title: '段位バッジを追加', items: ['バナーの名前の横に段位バッジ', 'バナーのレア度の文字を削除', 'タイマーの向きを調整して、奥の低い看板を撤去'] },
   { id: 58, date: '12/28', title: '段位の一覧と曲を追加', items: ['段位戦に全ランクの一覧', 'ランキングと実績に専用の曲'] },
   { id: 57, date: '12/28', title: 'ゴール手前にタイマー', items: ['ゴール4m手前に黄色い電光タイマーを設置', 'ガチャとロッカーに専用の曲'] },
   { id: 56, date: '12/28', title: 'スタブロ設定の画面を更新', items: ['ほかの画面と同じ見た目に'] },
@@ -6396,13 +6396,20 @@ function myCard() {
   return row;
 }
 // 他の人のデータは、決まった値だけを使う
+// 段位のバッジ (掲示板パネル)。一度も段位戦を走っていない人には出さない
+function danBadge(r, size) {
+  if (!Number.isInteger(r) || r < 0 || r > 6) return '';
+  const code = ['BR', 'SV', 'GD', 'PT', 'DM', 'MS', 'LG'][r], col = ['#d08a5a', '#cbd5e1', '#fbbf24', '#7ee8d0', '#7cc8ff', '#d9a2ff', '#ff5a48'][r];
+  return `<dbx class="dbd" style="font-size:${size}px;color:${col}"><dbc>${code}</dbc><dbs>${[0, 1, 2, 3, 4, 5, 6].map(k => `<dbp class="${k <= r ? 'lit' : ''}"></dbp>`).join('')}</dbs></dbx>`;
+}
+document.head.insertAdjacentHTML('beforeend', '<style>.dbd{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;vertical-align:middle;box-sizing:border-box;width:2.3em;height:2.1em;border:.13em solid #555d66;border-radius:.25em;background:#05080a radial-gradient(#1b2229 1px,transparent 1.4px) 0 0/5px 5px;line-height:1;flex:none}.dbd dbc{font-family:var(--gf);font-weight:400;font-size:1.15em;text-shadow:0 0 .4em currentColor}.dbd dbs{display:flex;gap:.07em;margin-top:.18em}.dbd dbp{display:block;width:.17em;height:.24em;background:#1b2229}.dbd dbp.lit{background:currentColor}</style>');
 function banner(id, c, buttons = '') {
   const bg = BGS.find(x => x[0] === c.bg) || BGS[0], fr = BFRAMES.find(x => x[0] === c.fr) || BFRAMES[0];
   const dev = id && DEV_CODES.includes(codeOf(id));
   const list = (Array.isArray(c.badges) ? c.badges : []).slice(0, 3).map(k => BADGES.find(b => b[0] === k)).filter(b => b && (b[0] !== 'dev' || dev));
   if (dev && !list.some(b => b[0] === 'dev')) list.unshift(BADGES[0]);
   return `<div style="max-width:560px;margin:8px auto;padding:10px 14px;border-radius:14px;background:${bg[3]};${fr[3]};display:flex;align-items:center;gap:10px;text-align:left;text-shadow:0 1px 4px #000">
-<div style="flex:1;min-width:0"><div style="font-size:20px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(String(c.name || '').slice(0, 10))} <small style="font-size:12px;color:#fde68a">Lv.${Number(c.lv) || 1}</small></div>
+<div style="flex:1;min-width:0"><div style="font-size:20px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(String(c.name || '').slice(0, 10))} <small style="font-size:12px;color:#fde68a">Lv.${Number(c.lv) || 1}</small> ${danBadge(c.dan, 17)}</div>
 <div style="font-size:12px">${esc(PREFS.includes(c.pref) ? c.pref : '?')}　${esc(String(c.club || '').slice(0, 12))}${Number(c.t100) > 0 ? `　100m ${Number(c.t100).toFixed(2)}` : ''}</div></div>
 <div style="display:flex;gap:2px">${list.map(b => badgeHex(b)).join('')}</div>${buttons}</div>`;
 }
@@ -6556,7 +6563,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1228-7200';
+const UI_VER = '1228-7300';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8270,8 +8277,7 @@ return module; };
   banner = function (id, c2, buttons) {
     const bg = BGS.find(x => x[0] === c2.bg) || BGS[0], col = RARE[bg[2]][0];
     return bannerPlain(id, c2, buttons)
-      .replace('max-width:560px;', `box-shadow:inset 0 0 0 2px ${bg[2] === 'N' ? '#0000' : col};max-width:560px;`)
-      .replace('<small style="font-size:12px;color:#fde68a">Lv.', `<small style="font-size:10px;background:#000c;color:${col};border:1px solid ${col};border-radius:4px;padding:0 4px;vertical-align:middle">${bg[2]}</small> <small style="font-size:12px;color:#fde68a">Lv.`);
+      .replace('max-width:560px;', `box-shadow:inset 0 0 0 2px ${bg[2] === 'N' ? '#0000' : col};max-width:560px;`);
   };
 
   // 新しく取れたバッジを知らせる (前から持っている分は知らせない)
@@ -8461,7 +8467,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-7200';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-7300';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== やり込み: ゴースト対戦・参加標準記録・記録ノート =====
@@ -9110,6 +9116,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
     tex.needsUpdate = true;
   };
   paint('0.00');
+  g.rotation.y = -Math.PI / 3; // 左側を奥に60°
   scene.add(g);
   const drawTimer = renderer.render;
   renderer.render = (s, cam) => {
@@ -9131,6 +9138,19 @@ danHtml = () => {
   const steps = DAN.map(([name, lo, hi, , col], i) => `<div class="${i === now ? 'now' : ''}" style="color:${col}"><b>${name}</b><small>${lo.toFixed(2)}〜${hi.toFixed(2)}</small><small>${i < DAN_NEED.length ? DAN_NEED[i] + 'pt' : '最高位'}</small></div>`).join('');
   return danNoLadder().replace('<div class="ys">', `<div class="ladder">${steps}</div><div class="ys">上の秒数は相手のタイム、下は次の段位に上がるのに必要なpt</div><div class="ys">`);
 };
+
+// ===== バナーと段位戦の画面に段位バッジ =====
+const rankCard = myCard;
+myCard = function () { const card = rankCard(); if (P.dan && P.dan.n > 0) card.dan = P.dan.r; return card; };
+const danNoBadge = danHtml;
+danHtml = () => {
+  let i = 0;
+  return danNoBadge()
+    .replace(/(<div class="yr" style="border-color:[^"]*">)/, `$1${danBadge(danData().r, 30)}`)
+    .replace(/(<div class="(?:now)?" style="color:#[0-9a-f]+">)/g, m => m + danBadge(i++, 22) + '');
+};
+document.head.insertAdjacentHTML('beforeend', '<style>#yari .yr dbx + span{flex:1;margin-left:12px;text-align:left}#yari .ladder .dbd{margin-bottom:3px}</style>');
+saveP(); // 次の生存確認でバナーに反映される
 
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
 (function () {
