@@ -178,7 +178,7 @@ window.addEventListener('orientationchange',function(){setTimeout(nudge,400);});
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-3300</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-3400</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -1926,7 +1926,7 @@ window.addEventListener('pointerdown', () => sfx.init(), { once: true });
       rows.forEach((r, i) => {
         const y = 147 + i * 31, col = AMB;
         if (r[5]) { c.fillStyle = '#6b4808'; c.fillRect(128, y - 24, 624, 30); }
-        text(r[0], 140, y, '#fff'); text(r[1], 210, y, col, 28, 'right'); text(r[2], 235, y, col);
+        text(r[0], 140, y, '#fff'); text(r[1], 210, y, col, 28, 'right'); text(r[2], 235, y, '#fff');
         text(r[3], 480, y, GRN); text(r[4], 740, y, '#fff', 28, 'right');
       });
       c.fillStyle = '#555d66'; c.fillRect(10, 388, 748, 3);
@@ -5361,9 +5361,20 @@ rpBar.innerHTML = '<input data-rp="seek" type="range" min="0" max="1000" value="
   + '<div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center">' + RP_VIEWS.map((v, i) => rpBtn('v' + i, v)).join('')
   + rpBtn('lead', '追う: 自分') + rpBtn('speed', '速さ ×1') + rpBtn('pause', '一時停止') + rpBtn('close', '閉じる') + '</div>';
 document.body.appendChild(rpBar);
+rpBar.id = 'rp-bar';
+document.head.insertAdjacentHTML('beforeend', `<style>
+#rp-bar{background:linear-gradient(transparent,#000d) !important;font-family:var(--gf) !important}
+#rp-bar button:not(.xbtn){font:400 15px var(--gf) !important;min-width:58px;padding:7px 9px !important;border:3px solid #555d66 !important;border-radius:8px !important;background:var(--led) !important;color:var(--amb) !important;text-shadow:0 0 6px currentColor;box-shadow:0 5px 12px #000a}
+#rp-bar button.on{background:var(--amb) !important;border-color:var(--amb) !important;color:#111 !important;text-shadow:none}
+#rp-bar button.xbtn{background-color:#14171b}
+#rp-bar button:active{filter:brightness(1.8)}
+#rp-bar input{-webkit-appearance:none;appearance:none;display:block;height:10px;margin:0 0 8px;background:#0a0d0a;border:2px solid #555d66;border-radius:3px}
+#rp-bar input::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:22px;background:var(--amb);border-radius:3px;box-shadow:0 0 8px var(--amb)}
+#rp-bar input::-moz-range-thumb{width:14px;height:22px;background:var(--amb);border:0;border-radius:3px}
+</style>`);
 const rpEl = id => rpBar.querySelector(`[data-rp="${id}"]`);
 const rpMarks = () => {
-  RP_VIEWS.forEach((v, i) => rpEl('v' + i).style.borderColor = i === rp.view ? '#fbbf24' : '#ffffff33');
+  RP_VIEWS.forEach((v, i) => rpEl('v' + i).classList.toggle('on', i === rp.view));
   rpEl('lead').textContent = rp.lead ? '追う: 先頭' : '追う: 自分';
   rpEl('speed').textContent = `速さ ×${rp.speed}`;
   rpEl('pause').textContent = rp.paused ? '再生' : '一時停止';
@@ -5927,6 +5938,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 22, date: '12/28', title: '見た目の調整', items: ['結果画面の名前を白に', 'リプレイのボタンを新しいデザインに', 'プロフィールの掲示板ボタンを削除'] },
   { id: 21, date: '12/28', title: '結果画面とヘルプ', items: ['結果画面の文字色を調整', 'ヘルプに重いときの対処を追加'] },
   { id: 20, date: '12/28', title: 'リレメン画面', items: ['リレメン専用の画面を追加', '足の左右の連動は元に戻した', '選手を選ぶときの画面のちらつきを修正'] },
   { id: 19, date: '12/28', title: 'プロフィールと結果画面', items: ['結果画面を電光掲示板風に', 'プレイ時間を表示', 'バナーをタップするとプロフィールが見られる', 'プロフィールが開かない不具合を修正'] },
@@ -6413,7 +6425,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1228-3300';
+const UI_VER = '1228-3400';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -7651,7 +7663,7 @@ showProfile = function () {
   profPanel.innerHTML = `${pfHead('プロフィール')}<div id="pf-bn">${banner(online.id, myCard())}</div>${pfStats(myCard())}
 <div class="pfn">次のレベルまで経験値 ${Math.ceil(to - P.exp)}　実績 ${Object.keys(P.done).length}/${ACH.length}</div>
 <div><input ${FIELD} data-f="name" maxlength="10" placeholder="名前" value="${esc(PF.name)}"><input ${FIELD} data-f="club" maxlength="12" placeholder="所属（学校・クラブ）" value="${esc(PF.club)}"><select ${FIELD} data-f="pref">${PREFS.map(p => `<option${p === myPref ? ' selected' : ''}>${p}</option>`).join('')}</select></div>
-<div><button ${BTN} data-go="deco">バナーを変える</button><button ${BTN} data-a="board">電光掲示板で記録を見る</button></div>
+<div><button ${BTN} data-go="deco">バナーを変える</button></div>
 <div class="pfn">プレイ時間はこのアップデートから数えています</div>`;
 };
 function showPlayer(id) {
@@ -7715,7 +7727,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-3300';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-3400';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
