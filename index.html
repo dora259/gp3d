@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-6500</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-6600</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -1938,7 +1938,7 @@ window.addEventListener('pointerdown', () => sfx.init(), { once: true });
       text('男子', 135, 45, '#fff'); text(event, 135, 77, '#fff'); text(gp ? ROUNDS[gpRound] : sotai && soRound === 1 ? '予選' : '決勝', 135, 109, '#fff');
       text('OFFICIAL', 380, 45, '#ff3b3b', 30);
       if (!relay) text(`${game.wind >= 0 ? '+' : ''}${game.wind.toFixed(1)}`, 580, 80, '#fff');
-      const rec = getRecords(), pb = relay ? rec.pbR : event === '200m' ? rec.pb200 : event === '110mH' ? rec.pb110h : event === '100m' ? rec.pb100m : rec.pbLJ;
+      const rec = getRecords(), pb = relay ? rec.pbR : event === '200m' ? rec.pb200 : event === '110mH' ? rec.pb110h : event === '60m' ? rec.pb60 : event === '100m' ? rec.pb100m : rec.pbLJ;
       text(`PB ${pb ? pb.toFixed(2) : '--'}`, 745, 45, '#fff', 24, 'right');
       c.fillStyle = '#555d66'; c.fillRect(130, 118, 628, 3);
       rows.forEach((r, i) => {
@@ -1960,7 +1960,7 @@ window.addEventListener('pointerdown', () => sfx.init(), { once: true });
       }).catch(() => {});
     }
     function raceBoard() {
-      drawVision(relay ? '4×100mR' : hur ? '110mH' : m200 ? '200m' : '100m', game.runners.filter(r => r.finishTime).sort((a, b) => a.finishTime - b.finishTime)
+      drawVision(relay ? '4×100mR' : hur ? '110mH' : m200 ? '200m' : m60 ? '60m' : '100m', game.runners.filter(r => r.finishTime).sort((a, b) => a.finishTime - b.finishTime)
         .map((r, i) => relay ? [i + 1, '', r.pref, '', r.finishTime.toFixed(2) + markOf(r), r.isPlayer] : [i + 1, r.bib, r.name, r.pref, r.finishTime.toFixed(2) + markOf(r), r.isPlayer]));
     }
     update3DScreen = function (title, value) {
@@ -2465,7 +2465,7 @@ createRunner = function (d) {
 
 // ===== 操作: 左右交互タップ (ピッチと体力) =====
 var C = { cad: 0, side: '', taps: [], q: 0.7, stam: 1, dipped: false, msg: '', msgAt: 0, pts: new Map() }, hud2 = null;
-var m200 = false, PACE = 0.942, hur = false;
+var m200 = false, PACE = 0.942, hur = false, m60 = false;
 const say = m => { C.msg = m; C.msgAt = performance.now(); };
 function falseStart() {
   game.phase = 'foul'; sfx.playFoul(); showCall('FALSE START', 'border-red-500');
@@ -2707,6 +2707,13 @@ selectMode = function (m) {
   if (m200) document.getElementById('menu-mode-100m').className = offCls;
 };
 btn200.onclick = () => selectMode('200');
+const save60 = saveRecord;
+saveRecord = function (mode, v) {
+  if (!m60) return save60(mode, v);
+  const rec = getRecords(), best = !rec.pb60 || v < rec.pb60;
+  if (best) { rec.pb60 = v; try { localStorage.setItem(REC_KEY, JSON.stringify(rec)); } catch (e) {} }
+  return best;
+};
 const save200 = saveRecord;
 saveRecord = function (mode, v) {
   if (!m200) return save200(mode, v);
@@ -3212,7 +3219,7 @@ function cadSpeed(cad) {
   return Math.max(0.45, 1.01 - d * slope * soft);
 }
 function abilityBoost(gone) {
-  const rem = (relay ? 400 : m200 ? 200 : hur ? 110 : 100) - gone, final = gp && gpRound === 2;
+  const rem = (relay ? 400 : m200 ? 200 : hur ? 110 : m60 ? 60 : 100) - gone, final = gp && gpRound === 2;
   let k = 0.965 + stat('最高速') * 0.06;
   if (has('burst') && gone > 30 && gone < 60) k *= 1.018;
   if (game.mode !== 'longjump' && rem < 30) k *= has('kick') ? 1.022 : has('fade') ? 0.975 : 1;
@@ -3659,7 +3666,7 @@ openScoreboard = function (after, payload = {}) {
   add('races');
   if (jump) best('lj', game.jumpDistance);
   else {
-    best(relay ? 'tR' : hur ? 't110h' : m200 ? 't200' : 't100', p.finishTime, true);
+    best(relay ? 'tR' : hur ? 't110h' : m200 ? 't200' : m60 ? 't60' : 't100', p.finishTime, true);
     if (relay) add('relays');
     if (game.reactionTime !== null) best('rt', game.reactionTime, true);
     if (rank === 1) { add('wins'); if (game.wind <= -0.5) add('headwin'); if (gp && gpRound === 2) add('win_' + LEVELS[gpLevel].id); }
@@ -3732,9 +3739,9 @@ function waPoints(k, v) {
 }
 const totalOf = r => { const n = ['t100', 't200', 't110h', 'lj'].reduce((s, k) => s + (typeof r[k] === 'number' ? waPoints(k, r[k]) : 0), 0); return n || null; };
 const fmt = (k, v) => k === 'total' ? v + '点' : v.toFixed(2) + (k === 'lj' ? 'm' : 's');
-const EVENTS = [['total', '総合', '点', false], ['t110h', '110mH', 's', true], ['t100', '100m', 's', true], ['t200', '200m', 's', true], ['tR', 'リレー', 's', true], ['lj', '走幅跳', 'm', false]];
+const EVENTS = [['total', '総合', '点', false], ['t60', '60m', 's', true], ['t110h', '110mH', 's', true], ['t100', '100m', 's', true], ['t200', '200m', 's', true], ['tR', 'リレー', 's', true], ['lj', '走幅跳', 'm', false]];
 function myBest(k) {
-  const r = getRecords(), old = { t100: r.pb100m, t200: r.pb200, lj: r.pbLJ, tR: r.pbR, t110h: r.pb110h }[k];
+  const r = getRecords(), old = { t60: r.pb60, t100: r.pb100m, t200: r.pb200, lj: r.pbLJ, tR: r.pbR, t110h: r.pb110h }[k];
   if (k === 'total') return totalOf({ t100: myBest('t100'), t200: myBest('t200'), t110h: myBest('t110h'), lj: myBest('lj') });
   const v = [P.n[k], old].filter(x => typeof x === 'number' && x > 0);
   return v.length ? (k === 'lj' ? Math.max(...v) : Math.min(...v)) : null;
@@ -3750,7 +3757,7 @@ function cpuBoard(k) {
     const r = { t100: 11.9 - 1.9 * near(), t200: 24 - 3.9 * near(), t110h: 15.8 - 2.7 * near(), lj: 6.1 + 2.1 * near() };
     return { name: `${sei[Math.floor(rand() * sei.length)]} ${mei[Math.floor(rand() * mei.length)]}`, pref: PREFS[Math.floor(rand() * PREFS.length)], v: totalOf(r), cpu: true };
   });
-  const [lo, hi] = { t110h: [13.1, 15.8], t100: [9.92, 11.9], t200: [19.95, 24], tR: [37.6, 43.5], lj: [6.1, 8.35] }[k];
+  const [lo, hi] = { t60: [6.35, 7.4], t110h: [13.1, 15.8], t100: [9.92, 11.9], t200: [19.95, 24], tR: [37.6, 43.5], lj: [6.1, 8.35] }[k];
   return Array.from({ length: k === 'tR' ? PREFS.length : 60 }, (_, i) => {
     const q = Math.pow(rand(), 0.7), pref = k === 'tR' ? PREFS[i] : PREFS[Math.floor(rand() * PREFS.length)];
     const name = k === 'tR' ? `${pref}チーム` : `${sei[Math.floor(rand() * sei.length)]} ${mei[Math.floor(rand() * mei.length)]}`;
@@ -3982,7 +3989,7 @@ openScoreboard = function (after, payload = {}) {
   boardPB(after, payload);
   if (after && before === 'match' && game.screen === 'scoreboard' && payload.scoreText !== 'FS' && !relay) {
     const jump = game.mode === 'longjump';
-    const k = jump ? 'lj' : hur ? 't110h' : m200 ? 't200' : 't100';
+    const k = jump ? 'lj' : hur ? 't110h' : m200 ? 't200' : m60 ? 't60' : 't100';
     const v = jump ? (game.phase === 'finished' ? game.jumpDistance : 0) : game.player.finishTime;
     if (v > 0) {
       const c = active(); c.pb = c.pb || {};
@@ -4857,7 +4864,7 @@ animateRunnerPose = function (r, dt) {
 // ===== APEX風のプレイヤーバナー (称号・バッジ・トラッカー) =====
 const ICONS = ['👟','👟','🔥','🦾','⏱️','⚡','⚡','🚀','👑','🌏','🌀','🌀','👑','🤝','🤝','💎','🦘','🦘','🕊️','🐉','🥇','🥇','🏆','💨','⚡','🙈','🎯','🎯','🎵','📈','🍃','🌪️','🏫','🗾','🗾','🔥','🇯🇵','🌍','🏟️','🏟️','🎲','🎰','👥','✨','🪪','⚔️','📊','👑','🫂','🎖️'];
 const FRAMES = [['ブルー', 1, '#1d4ed8', '#0ea5e9'], ['レッド', 2, '#991b1b', '#f97316'], ['グリーン', 3, '#065f46', '#84cc16'], ['パープル', 5, '#581c87', '#ec4899'], ['ゴールド', 8, '#854d0e', '#fde047'], ['プレデター', 12, '#09090b', '#dc2626']];
-const TRACKERS = [['t100', '100m PB'], ['t200', '200m PB'], ['t110h', '110mH PB'], ['lj', '走幅跳 PB'], ['tR', 'リレー PB'], ['total', '総合得点'], ['races', '完走'], ['wins', '1着'], ['done', '実績']];
+const TRACKERS = [['t60', '60m PB'], ['t100', '100m PB'], ['t200', '200m PB'], ['t110h', '110mH PB'], ['lj', '走幅跳 PB'], ['tR', 'リレー PB'], ['total', '総合得点'], ['races', '完走'], ['wins', '1着'], ['done', '実績']];
 const trackValue = k => k === 'races' || k === 'wins' ? num(k) : k === 'done' ? `${Object.keys(P.done).length}/${ACH.length}` : myBest(k) === null ? '—' : fmt(k, myBest(k));
 const frameNow = () => FRAMES.find(f => f[0] === PF.frame && level() >= f[1]) || FRAMES[0];
 const titleNow = () => ACH.some((a, i) => a[0] === PF.title && P.done[i]) ? PF.title : 'ルーキー';
@@ -4973,7 +4980,7 @@ function atmosphere() {
   const running = inMatch && p && game.phase === 'running';
   let want = 0;
   if (running) {
-    const k = Math.max(0, Math.min(1, (p.x - TRACK_START_X) / (relay ? 400 : m200 ? 200 : 100)));
+    const k = Math.max(0, Math.min(1, (p.x - TRACK_START_X) / (relay ? 400 : m200 ? 200 : m60 ? 60 : 100)));
     const close = k > 0.55 && game.runners.some(o => o !== p && Math.abs(o.x - p.x) < 1.5);
     want = 0.1 + 0.3 * k * k + (close ? 0.18 : 0);
     const now = performance.now();
@@ -5295,7 +5302,7 @@ function paceAt(kind, u) {
   for (let i = 1; i < k.length; i++) if (u <= k[i][0]) return k[i - 1][1] + (k[i][1] - k[i - 1][1]) * (u - k[i - 1][0]) / (k[i][0] - k[i - 1][0]);
   return k[k.length - 1][1];
 }
-const paceCPU = (r, gone) => sprintRace() && r.paced ? 1 + (paceAt(r.kind, gone / (TRACK_FINISH_X - TRACK_START_X)) - 1) * r.paced : 1;
+const paceCPU = (r, gone) => sprintRace() && r.paced ? 1 + (paceAt(r.kind, gone / (m60 ? 100 : TRACK_FINISH_X - TRACK_START_X)) - 1) * r.paced : 1;
 const playerPace = gone => sprintRace() ? paceAt(currentType().id, gone / (TRACK_FINISH_X - TRACK_START_X)) : 1;
 const typeTag = r => { const t = sprintRace() && TYPES.find(o => o.id === (r.isPlayer ? currentType().id : r.kind)); return t ? ` <small style="color:#94a3b8">${t.name}</small>` : ''; };
 // 型を入れてもゴールタイムの実力は変えず、展開だけが変わるように最高速を合わせる
@@ -5992,6 +5999,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 52, date: '12/28', title: '60mを追加', items: ['種目えらびに60m'] },
   { id: 51, date: '12/28', title: '段位戦を厳しく', items: ['昇格に必要なポイントを引き上げ'] },
   { id: 50, date: '12/28', title: '段位戦のポイント', items: ['上の段位ほど昇格に必要なポイントが増加', '降格すると30%から再スタート'] },
   { id: 49, date: '12/28', title: 'レジェンドの相手を調整', items: ['9.5を切る相手はまれに'] },
@@ -6508,7 +6516,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1228-6500';
+const UI_VER = '1228-6600';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8239,7 +8247,7 @@ return module; };
     if (jump) { if (game.phase !== 'finished' || !(game.jumpDistance > 0)) return; best('b_lj', game.jumpDistance); }
     else {
       if (!p.finishTime) return;
-      best('b_' + (relay ? 'tR' : hur ? 't110h' : m200 ? 't200' : 't100'), +p.finishTime.toFixed(2), true);
+      best('b_' + (relay ? 'tR' : hur ? 't110h' : m200 ? 't200' : m60 ? 't60' : 't100'), +p.finishTime.toFixed(2), true);
       if (game.reactionTime !== null) best('b_rt', game.reactionTime, true);
       const rank = payload && payload.standings ? payload.standings.findIndex(r => r.isPlayer) + 1 : 0;
       if (rank) { P.n.streak = rank === 1 ? num('streak') + 1 : 0; best('streakMax', P.n.streak); }
@@ -8413,12 +8421,12 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-6500';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-6600';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== やり込み: ゴースト対戦・参加標準記録・記録ノート =====
-const GH_EV = { t100: '100m', t200: '200m', t110h: '110mH' };
-const ghEvent = () => relay || game.mode !== '100m' ? null : hur ? 't110h' : m200 ? 't200' : 't100';
+const GH_EV = { t60: '60m', t100: '100m', t200: '200m', t110h: '110mH' };
+const ghEvent = () => relay || game.mode !== '100m' ? null : hur ? 't110h' : m200 ? 't200' : m60 ? 't60' : 't100';
 // ゴーストは端末に保存 (引き継ぎコードが長くならないように tfgp で始めない名前にする)
 const ghLoad = () => { try { return JSON.parse(localStorage.getItem('gp3d_ghost')) || {}; } catch (e) { return {}; } };
 let ghStore = ghLoad(), ghPick = 'me';
@@ -8542,7 +8550,7 @@ document.addEventListener('pointerdown', () => { if (game.screen === 'menu') lab
 // ----- 記録ノート -----
 const noteSave = saveRecord;
 saveRecord = function (mode, v) {
-  const k = relay ? 'tR' : mode === 'longjump' ? 'lj' : hur ? 't110h' : m200 ? 't200' : 't100';
+  const k = relay ? 'tR' : mode === 'longjump' ? 'lj' : hur ? 't110h' : m200 ? 't200' : m60 ? 't60' : 't100';
   const note = P.note || (P.note = {}), e = note[k] || (note[k] = { n: 0, st: {}, last: [] });
   const better = (a, b) => b === undefined || (k === 'lj' ? a > b : a < b), x = +(+v).toFixed(2);
   if (x > 0) {
@@ -8558,7 +8566,7 @@ saveRecord = function (mode, v) {
 const yari = panel();
 yari.id = 'yari';
 let yariView = 'ghost', yariMsg = '';
-const NOTE_EV = [['t100', '100m'], ['t200', '200m'], ['t110h', '110mH'], ['tR', '4×100mR'], ['lj', '走幅跳']];
+const NOTE_EV = [['t60', '60m'], ['t100', '100m'], ['t200', '200m'], ['t110h', '110mH'], ['tR', '4×100mR'], ['lj', '走幅跳']];
 const secs = (k, v) => v === undefined || v === null ? '—' : v.toFixed(2) + (k === 'lj' ? 'm' : '');
 const row = (l, r, extra) => `<div class="yr"><span>${l}</span><b>${r}</b>${extra || ''}</div>`;
 function drawYari() {
@@ -8870,6 +8878,52 @@ yari.onclick = e => {
   roadClick(e);
 };
 document.head.insertAdjacentHTML('beforeend', '<style>#yari .yr em.lv{font-style:normal;color:var(--grn)}#yari .yr{align-items:center}</style>');
+
+// ===== 60m =====
+const line60 = new THREE.Mesh(new THREE.PlaneGeometry(0.26, LANE_WIDTH * 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+line60.rotation.x = -Math.PI / 2; line60.position.set(-57.8 + 60, 0.035, getLaneZ(4.5)); line60.visible = false; scene.add(line60);
+const setup60 = setupEntities;
+setupEntities = function () {
+  setup60(); // 相手の速さは100mの感覚で決めてから、ゴールだけ60mにする
+  line60.visible = m60;
+  PACE = 0.942 * (m60 ? 0.92 : 1); // 理想の走りで世界記録(6.34)前後になるように
+  if (!m60) return;
+  TRACK_FINISH_X = TRACK_START_X + 60;
+  finishTape.position.x = TRACK_FINISH_X;
+};
+const tape60 = setupEntities;
+setupEntities = function () { finishTape.position.x = 42.2; tape60(); };
+const btn60 = document.createElement('button');
+btn60.id = 'menu-mode-60m';
+btn60.className = offCls;
+document.getElementById('home-events').prepend(btn60);
+const select60 = selectMode;
+selectMode = function (m) {
+  m60 = m === '60';
+  select60(m60 ? '100m' : m);
+  if (m60) document.querySelectorAll('#home-events > button').forEach(b => b.dataset.on = b === btn60 ? '1' : '');
+  else btn60.dataset.on = '';
+};
+btn60.onclick = () => selectMode('60');
+const tile60 = tilePB;
+tilePB = function () {
+  tile60();
+  const v = myBest('t60');
+  btn60.innerHTML = `<div></div><div>60m</div><div class="font-mono-num text-amber-300">PB ${v === null ? '--.--' : v.toFixed(2)}s</div>`;
+};
+refreshMenuPB = tilePB;
+tilePB();
+const start60 = startMatch;
+startMatch = function () { start60(); if (m60) document.getElementById('hud-event-name').textContent = '60M'; };
+const board60 = openScoreboard;
+openScoreboard = function (after, payload) {
+  board60(after, payload);
+  if (!m60 || !after) return;
+  document.getElementById('sb-title').textContent = "MEN'S 60M FINAL";
+  const v = getRecords().pb60;
+  document.getElementById('sb-pb-value').textContent = v ? `${v.toFixed(2)}s` : '--.--s';
+};
+document.head.insertAdjacentHTML('beforeend', '<style>#home-events { grid-template-columns: repeat(8, 1fr) !important; }</style>');
 
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
 (function () {
