@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1229-9400</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1229-9700</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -1434,7 +1434,7 @@ function windMul(r, v = r.vx) {
             + row(['順', 'ﾚｰﾝ', '選手', '反応', '記録'], 'text-slate-500')
             + payload.standings.map((r, i) => row([i + 1, r.laneNum, r.name + typeTag(r),
               (r.isPlayer ? game.reactionTime ?? 0 : r.rt).toFixed(3),
-              r.finishTime.toFixed(2) + (r.isPlayer && payload.isNewPB ? ' <small class="led-green">PB</small>' : '')],
+              r.finishTime.toFixed(2) + (r.isPlayer && payload.isNewPB ? ' <small class="led-green">PB</small>' : '') + (r.isPlayer && typeof mrNew !== 'undefined' && mrNew ? ' <small style="color:#ff3b3b">GR</small>' : '')],
               r.isPlayer ? 'led-amber font-black' : 'led-white')).join('');
         } else {
           sbDetails.innerHTML = `<div class="text-center text-slate-400">OFFICIAL MEASUREMENT COMPLETE</div>`;
@@ -1981,7 +1981,12 @@ window.addEventListener('pointerdown', () => sfx.init(), { once: true });
         const y = 147 + i * 31, col = AMB;
         if (r[5]) { c.fillStyle = '#6b4808'; c.fillRect(128, y - 24, 624, 30); }
         text(r[0], 140, y, '#fff'); text(r[1], 210, y, col, 28, 'right'); text(r[2], 235, y, '#fff');
-        text(r[3], 480, y, GRN); text(r[4], 740, y, '#fff', 28, 'right');
+        text(r[3], 480, y, GRN);
+        // タイムは右端をそろえ、記号はその右に書く (GRは赤)
+        const [, num, tail] = /^([\d.]*\d(?:m)?)?(.*)$/.exec(String(r[4]));
+        text(num || '', 668, y, '#fff', 28, 'right');
+        let mx = 676;
+        tail.split(' ').filter(Boolean).forEach(m => { text(m, mx, y, m === 'GR' ? '#ff3b3b' : '#fff', 24); mx += c.measureText(m).width + 8; });
       });
       c.fillStyle = '#555d66'; c.fillRect(10, 388, 748, 3);
       text(footer(), 30, 418, GRN, 24);
@@ -2771,10 +2776,10 @@ animateRunnerPose = function (r, dt) {
 var ROUNDS = ['予選', '準決勝', '決勝'], gp = false, gpLevel = 0, gpRound = 0, gpNext = null;
 var gpLevelNext = null;
 var LEVELS = [
-  { id: 'jhs', name: '全中', skill: 0.916, t: [[10.95, 11.35], [10.9, 11.15], [10.8, 10.96]] },
-  { id: 'pref', name: '県総体', up: true, skill: 0.931, t: [[10.95, 11.45], [10.8, 11.2], [10.6, 11.1]] },
-  { id: 'area', name: '地区総体', up: true, skill: 0.946, t: [[10.7, 11.1], [10.6, 10.9], [10.5, 10.85]] },
-  { id: 'ih', name: 'インターハイ', skill: 0.962, t: [[10.38, 10.85], [10.35, 10.65], [10.27, 10.45]] },
+  { id: 'jhs', name: '全国中学選手権', skill: 0.916, t: [[10.95, 11.35], [10.9, 11.15], [10.8, 10.96]] },
+  { id: 'pref', name: '県予選', up: true, skill: 0.931, t: [[10.95, 11.45], [10.8, 11.2], [10.6, 11.1]] },
+  { id: 'area', name: '地区予選', up: true, skill: 0.946, t: [[10.7, 11.1], [10.6, 10.9], [10.5, 10.85]] },
+  { id: 'ih', name: '全国高校選手権', skill: 0.962, t: [[10.38, 10.85], [10.35, 10.65], [10.27, 10.45]] },
   { id: 'jc', name: '日本選手権', skill: 0.976, t: [[10.16, 10.6], [10.2, 10.45], [10.17, 10.4]] },
   { id: 'world', name: '世界大会', world: true, skill: 1, t: [[10.0, 10.3], [9.92, 10.12], [9.85, 10.05]] }
 ];
@@ -3192,18 +3197,12 @@ stride = function (m, phase, amt, st) {
 const BLOCK_AREAS = [['北海道', '北海道'], ['東北', '青森 岩手 宮城 秋田 山形 福島'], ['北関東', '茨城 栃木 群馬 埼玉'], ['南関東', '千葉 東京 神奈川 山梨'], ['北信越', '新潟 富山 石川 福井 長野'], ['東海', '静岡 愛知 岐阜 三重'], ['近畿', '滋賀 京都 大阪 兵庫 奈良 和歌山'], ['中国', '鳥取 島根 岡山 広島 山口'], ['四国', '徳島 香川 愛媛 高知'], ['北九州', '福岡 佐賀 長崎 大分'], ['南九州', '熊本 宮崎 鹿児島 沖縄']].map(([name, l]) => ({ name, prefs: l.split(' ') }));
 const myArea = () => BLOCK_AREAS.find(a => a.prefs.includes(myPref)) || BLOCK_AREAS[0];
 function levelName(L) {
-  if (L.id === 'pref') return myPref === '北海道' ? '北海道 道総体' : myPref === '東京' ? '東京 都総体' : ['京都', '大阪'].includes(myPref) ? `${myPref} 府総体` : `${myPref} 県総体`;
-  if (L.id === 'area') return `${myArea().name}地区総体`;
+  if (L.id === 'pref') return myPref === '北海道' ? '北海道 道予選' : myPref === '東京' ? '東京 都予選' : ['京都', '大阪'].includes(myPref) ? `${myPref} 府予選` : `${myPref} 県予選`;
+  if (L.id === 'area') return `${myArea().name}地区予選`;
   return L.name;
 }
-// 2026年の実際の決勝タイム (ある大会はそのまま使う)
-const REAL = {
-  jhs: [null, null, [10.80, 10.82, 10.87, 10.87, 10.87, 10.88, 10.91, 10.96]],
-  ih: [null, null, [10.27, 10.34, 10.35, 10.36, 10.40, 10.41, 10.44, 10.45]],
-  jc: [null, [10.13, 10.14, 10.14, 10.20, 10.20, 10.25, 10.28, 10.32], [10.17, 10.20, 10.24, 10.25, 10.26, 10.26, 10.32, 10.35]],
-  '近畿': [null, null, [10.39, 10.42, 10.44, 10.46, 10.57, 10.61, 10.63, 10.67]],
-  '南関東': [null, null, [10.67, 10.71, 10.72, 10.76, 10.78, 10.83, 10.84, 10.87]]
-};
+// 決勝タイムの固定表 (今は使わず、大会ごとの幅から作る)
+const REAL = {};
 function cpuTimes(L, round) {
   const real = REAL[L.id === 'area' ? myArea().name : L.id];
   if (real && real[round]) return [...real[round]].sort(() => Math.random() - 0.5).slice(0, 7);
@@ -3596,11 +3595,11 @@ setupEntities();
 
     // ===== 5つの競技場 =====
 const STADIUMS = [
-  { id: 'miyagi', name: '宮城スタジアム', sky: ['#3f87d9', '#8cc4f0', '#e8f4ff'], track: 0x9f3528, seats: [0x2f6fb5, 0x3b82f6, 0xe2e8f0, 0x1d4e89] },
-  { id: 'kokuritsu', name: '国立競技場', sky: ['#4a7fc1', '#a9cdee', '#f7efe2'], track: 0xa8432f, seats: [0xf1f5f9, 0x6b8e23, 0x8b6b4a, 0x9ca3af, 0x4d7c0f] },
-  { id: 'berlin', name: 'ベルリン五輪競技場', sky: ['#5b7ea8', '#a8c0d8', '#e5e9ee'], track: 0x1f5fbf, seats: [0x6b7280, 0x9ca3af, 0xd1d5db, 0x4b5563] },
-  { id: 'nest', name: '北京 鳥の巣', sky: ['#1b2455', '#6d5a8c', '#f2a65a'], track: 0xb83a2b, seats: [0xdc2626, 0xb91c1c, 0xef4444, 0xf8fafc] },
-  { id: 'hayward', name: 'ヘイワード・フィールド', sky: ['#2f8fd0', '#9fd4f2', '#f2fbff'], track: 0x8e3b30, seats: [0x14532d, 0x166534, 0xfacc15, 0x15803d] }
+  { id: 'miyagi', name: '青葉の杜スタジアム', sky: ['#3f87d9', '#8cc4f0', '#e8f4ff'], track: 0x9f3528, seats: [0x2f6fb5, 0x3b82f6, 0xe2e8f0, 0x1d4e89] },
+  { id: 'kokuritsu', name: '中央スタジアム', sky: ['#4a7fc1', '#a9cdee', '#f7efe2'], track: 0xa8432f, seats: [0xf1f5f9, 0x6b8e23, 0x8b6b4a, 0x9ca3af, 0x4d7c0f] },
+  { id: 'berlin', name: 'ブルートラック欧州', sky: ['#5b7ea8', '#a8c0d8', '#e5e9ee'], track: 0x1f5fbf, seats: [0x6b7280, 0x9ca3af, 0xd1d5db, 0x4b5563] },
+  { id: 'nest', name: '龍の巣スタジアム', sky: ['#1b2455', '#6d5a8c', '#f2a65a'], track: 0xb83a2b, seats: [0xdc2626, 0xb91c1c, 0xef4444, 0xf8fafc] },
+  { id: 'hayward', name: '西海岸フィールド', sky: ['#2f8fd0', '#9fd4f2', '#f2fbff'], track: 0x8e3b30, seats: [0x14532d, 0x166534, 0xfacc15, 0x15803d] }
 ];
 let stadiumId = 'miyagi';
 try { stadiumId = localStorage.getItem('tfgp_stadium') || 'miyagi'; } catch (e) {}
@@ -3767,7 +3766,7 @@ const under = (k, t) => () => P.n[k] !== undefined && P.n[k] < t, over = (k, t) 
 // [名前, 条件の説明, 経験値, 判定]
 const ACH = [
   ['はじめの一歩', 'はじめて完走する', 50, over('races', 1)], ['走りなれた', '10回完走する', 100, over('races', 10)], ['走り込み', '50回完走する', 300, over('races', 50)], ['鉄人', '100回完走する', 500, over('races', 100)],
-  ['12秒の壁', '100mで12秒を切る', 60, under('t100', 12)], ['10秒台', '100mで11秒を切る', 100, under('t100', 11)], ['インハイ級', '100mで10秒50を切る', 150, under('t100', 10.5)], ['サブテン', '100mで10秒を切る', 300, under('t100', 10)], ['超人', '100mで9秒80を切る', 400, under('t100', 9.8)], ['世界記録タイ', '100mで9秒58を出す', 800, under('t100', 9.58)],
+  ['12秒の壁', '100mで12秒を切る', 60, under('t100', 12)], ['10秒台', '100mで11秒を切る', 100, under('t100', 11)], ['高校トップ級', '100mで10秒50を切る', 150, under('t100', 10.5)], ['サブテン', '100mで10秒を切る', 300, under('t100', 10)], ['超人', '100mで9秒80を切る', 400, under('t100', 9.8)], ['世界記録タイ', '100mで9秒58を出す', 800, under('t100', 9.58)],
   ['200m 21秒切り', '200mで21秒を切る', 100, under('t200', 21)], ['200m 20秒切り', '200mで20秒を切る', 250, under('t200', 20)], ['200mの王', '200mで19秒19を出す', 600, under('t200', 19.19)],
   ['つないだバトン', 'リレーを完走する', 80, over('relays', 1)], ['40秒切り', 'リレーで40秒を切る', 150, under('tR', 40)], ['最強の4人', 'リレーで37秒50を切る', 400, under('tR', 37.5)],
   ['6mジャンパー', '走幅跳で6m', 60, over('lj', 6)], ['7mジャンパー', '走幅跳で7m', 120, over('lj', 7)], ['8mの空', '走幅跳で8m', 300, over('lj', 8)], ['伝説の跳躍', '走幅跳で8m96', 800, over('lj', 8.96)],
@@ -3776,7 +3775,7 @@ const ACH = [
   ['胸ひとつ', 'ナイストルソーを決める', 60, over('dips', 1)], ['胸差し職人', 'ナイストルソー10回', 200, over('dips', 10)],
   ['ピッチの鬼', '1レースの7割を適正ピッチで走る', 250, over('rhythm', 0.7)], ['自己新', '自己ベストを更新する', 50, over('pbs', 1)],
   ['風に乗る', '追い風1.5m以上で完走', 60, over('tailrun', 1)], ['逆風上等', '向かい風0.5m以上で1着', 150, over('headwin', 1)],
-  ['全中王者', '大会「全中」で優勝', 150, over('win_jhs', 1)], ['県の頂点', '県総体で優勝', 150, over('win_pref', 1)], ['地区王者', '地区総体で優勝', 200, over('win_area', 1)], ['インハイ王者', 'インターハイで優勝', 300, over('win_ih', 1)], ['日本一', '日本選手権で優勝', 500, over('win_jc', 1)], ['世界一', '世界大会で優勝', 1000, over('win_world', 1)],
+  ['中学王者', '大会「全国中学選手権」で優勝', 150, over('win_jhs', 1)], ['県の頂点', '県予選で優勝', 150, over('win_pref', 1)], ['地区王者', '地区予選で優勝', 200, over('win_area', 1)], ['高校王者', '全国高校選手権で優勝', 300, over('win_ih', 1)], ['日本一', '日本選手権で優勝', 500, over('win_jc', 1)], ['世界一', '世界大会で優勝', 1000, over('win_world', 1)],
   ['旅するスプリンター', '3つの競技場で走る', 100, () => P.stadiums.length >= 3], ['全競技場制覇', '5つの競技場で走る', 250, () => P.stadiums.length >= 5],
   ['運だめし', 'ガチャを引く', 30, over('rolls', 1)], ['厳選の鬼', 'ガチャを30回引く', 200, over('rolls', 30)], ['大所帯', 'ロッカーに10人', 150, () => locker.length >= 10], ['逸材', '能力Sを持つ選手がいる', 100, () => locker.some(c => STATS.some(k => c.iv[k] >= 90))],
   ['名乗り', 'プロフィールの名前を決める', 30, () => !!PF.name], ['二刀流', '100mと200mの両方で記録を残す', 80, () => myBest('t100') !== null && myBest('t200') !== null], ['ランカー', '100mの全国ランキングで10位以内', 200, () => rankAt() <= 10], ['全国1位', '100mの全国ランキングで1位', 800, () => rankAt() === 1],
@@ -4583,58 +4582,58 @@ refreshMenuPB = tilePB;
 document.head.insertAdjacentHTML('beforeend', '<style>#home-events { grid-template-columns: repeat(6, 1fr) !important; }</style>');
 tilePB();
 
-// ===== 総体 4×100mR (2026年の高校総体・地区大会・県大会で確認できた学校と記録) =====
-const SOTAI_DATA = `北海道:立命館慶祥40.33,北海道栄40.39,札幌大谷41.27,北海41.30,札幌北陵41.46,東海大札幌41.77
-青森:弘前実40.18,三沢41.03
-岩手:黒沢尻北42.09,花巻東42.29
-宮城:日本ウェルネス宮城40.63,柴田41.18,仙台育英41.19
-秋田:秋田令和41.54,秋田41.67
-山形:米沢中央40.93,米沢鶴城43.13
-福島:日大東北42.28,帝京安積42.66
-茨城:明秀学園日立40.95,茨城キリスト40.96
-栃木:作新学院41.17,佐野41.78
-群馬:共愛学園41.01,東京農大二41.58
-埼玉:立教新座40.13,伊奈学園総合40.58,埼玉栄40.61
-千葉:市立船橋39.60,木更津総合41.05
-東京:明星学園40.50,明大中野40.58,早稲田実40.73
-神奈川:相洋40.58,法政二40.60
-新潟:日本文理40.57,新潟明訓40.58,東京学館新潟40.66
-富山:龍谷富山42.34,富山商42.49
-石川:星稜41.63,小松42.08
-福井:北陸41.00
-山梨:甲府南42.50
-長野:長野日大41.43,市立長野42.07
-岐阜:県岐阜商40.94,岐阜聖徳41.13
-静岡:東海大静岡翔洋40.20,富士見40.77
-愛知:名古屋大谷40.25,三好40.36,中京大中京40.50
-三重:近大高専40.54
-滋賀:草津東41.09
-京都:洛南39.68,乙訓40.31
-大阪:関大北陽40.28,東海大大阪仰星40.68
-兵庫:関西学院40.40
-奈良:奈良41.70
-和歌山:初芝橋本41.77
-鳥取:鳥取中央育英41.56
-島根:大社40.25,開星41.51
-岡山:玉野光南41.12,金光学園41.74
-広島:沼田40.78,広島皆実41.16
-山口:西京41.70
-徳島:鳴門渦潮40.35,鳴門40.95,城南41.23
-香川:四学香川西41.36,英明41.39
-愛媛:済美41.07,松山北41.45
-高知:高知農41.27
-福岡:九州産40.31,自由ケ丘40.47
-佐賀:龍谷40.41
-長崎:長崎南山41.13,長崎日大41.77
-熊本:熊本中央40.84,熊本工41.60
-大分:大分東明40.79
-宮崎:宮崎工41.06
-鹿児島:鹿児島南40.80
-沖縄:那覇西41.03`;
+// ===== 高校 4×100mR (学校名と記録は架空) =====
+const SOTAI_DATA = `北海道:石狩湾学館40.17,大雪嶺高校40.53,時計台高校41.09,流氷台高校41.23,白樺原北高校41.68,富良野丘学園41.93
+青森:ねぶた高校40.13,奥入瀬高校40.90
+岩手:北上川高校41.86,南部鉄学園42.37
+宮城:青葉城高校40.55,独眼竜学院40.95,松島湾高校41.26
+秋田:なまはげ学園41.43,竿燈高校41.45
+山形:最上川高校40.71,さくらんぼ高校43.24
+福島:磐梯嶺高校42.12,猪苗代学館42.57
+茨城:偕楽梅高校40.71,筑波嶺高校41.07
+栃木:日光杉高校41.30,いろは坂学園41.68
+群馬:赤城颪高校41.12,草津湯学院41.41
+埼玉:秩父嶺高校40.19,彩の国翔学園40.79,長瀞高校40.80
+千葉:湾岸船橋高校39.45,房総潮学館40.99
+東京:隅田川高校40.26,高尾嶺高校40.57,雷門学館40.80
+神奈川:江の島学園40.46,湘南波高校40.70
+新潟:越後雪高校40.40,稲穂米山学院40.42,佐渡朱鷺高校40.51
+富山:立山嶺高校42.46,蜃気楼商業高校42.72
+石川:加賀友禅学院41.84,能登潮高校41.91
+福井:恐竜丘高校41.22
+山梨:甲斐葡萄学園42.36
+長野:信濃嶺高校41.34,安曇野学館42.30
+岐阜:白川郷高校41.02,長良鵜商業高校41.05
+静岡:駿河湾高校40.31,茶畑台学園40.59
+愛知:三河湾高校40.17,熱田の杜高校40.25,金鯱学園40.50
+三重:伊勢志摩高専40.60
+滋賀:琵琶湖高校41.31
+京都:鴨川高校39.86,嵐山学館40.25
+大阪:浪速橋高校40.07,通天閣学院40.90
+兵庫:六甲颪高校40.15
+奈良:大仏の杜学園41.52
+和歌山:熊野路高校41.84
+鳥取:大砂丘高校41.68
+島根:出雲結学館40.03,宍道湖高校41.59
+岡山:桃太郎学園40.87,晴れの国高校41.98
+広島:厳島高校40.93,瀬戸もみじ学館41.30
+山口:萩維新高校41.63
+徳島:阿波踊学園40.17,眉山高校41.16,大渦潮高校41.17
+香川:小豆島オリーブ学園41.45,讃岐富士高校41.51
+愛媛:道後湯学館41.25,みかん丘高校41.26
+高知:黒潮龍馬農業高校41.43
+福岡:博多山笠高校40.53,玄界灘学院40.67
+佐賀:有田白磁高校40.65
+長崎:出島学館41.31,眼鏡橋高校41.63
+熊本:阿蘇嶺高校40.96,火の国工業高校41.74
+大分:湯けむり高校40.91
+宮崎:日向灘工業高校41.26
+鹿児島:桜島高校40.92
+沖縄:美ら海高校40.81`;
 const SCHOOLS = SOTAI_DATA.split('\n').flatMap(l => { const [pref, list] = l.split(':'); return list.split(',').map(s => { const m = s.match(/^(.+?)([\d.]+)$/); return { pref, name: m[1], t: +m[2] }; }); });
 var sotai = false, soRound = 0, soNext = null, soSchool = null;
 try { soSchool = localStorage.getItem('tfgp_school'); } catch (e) {}
-const SO_ROUNDS = ['地区大会 決勝', 'インターハイ 予選', 'インターハイ 決勝'];
+const SO_ROUNDS = ['地区大会 決勝', '全国高校選手権 予選', '全国高校選手権 決勝'];
 const mySchool = () => { const list = SCHOOLS.filter(s => s.pref === myPref); return list.find(s => s.name === soSchool) || list[0]; };
 function soRivals() {
   const me0 = mySchool(), others = SCHOOLS.filter(s => s.name !== me0.name), shuffle = a => a.sort(() => Math.random() - 0.5);
@@ -4648,9 +4647,9 @@ function soRivals() {
 }
 // 実際の配色がわかった学校はここに書く: '学校名': [地の色, 線の色, 柄(0〜6), パンツの色]
 const SCHOOL_KITS = {
-  '日本ウェルネス宮城': [0xf8fafc, 0xf8fafc, -1, 0xdc2626],
-  '柴田': [0x7dd3fc, 0x111827, 7, 0x7dd3fc, [0x111827, 0xffffff]],
-  '仙台育英': [0xf97316, 0xf97316, -1, 0x1d4ed8]
+  '青葉城高校': [0x14532d, 0x14532d, -1, 0xfacc15],
+  '松島湾高校': [0x0f766e, 0x111827, 7, 0x0f766e, [0x111827, 0xffffff]],
+  '独眼竜学院': [0x1e1b4b, 0x1e1b4b, -1, 0xfacc15]
 };
 function schoolKit(name) {
   if (SCHOOL_KITS[name]) return SCHOOL_KITS[name];
@@ -4707,7 +4706,7 @@ raceBoard = function () {
     .map((r, i) => [i + 1, '', r.name, r.pref, r.finishTime.toFixed(2), r.isPlayer]));
 };
 const footerSotai = footer;
-footer = function () { return sotai ? `全国高校総体 ${boardTitle()}` + ['  上位6校がインターハイへ', '  3着＋2が決勝へ(Q/q)', ''][soRound] : footerSotai(); };
+footer = function () { return sotai ? `全国高校選手権 ${boardTitle()}` + ['  上位6校が全国へ', '  3着＋2が決勝へ(Q/q)', ''][soRound] : footerSotai(); };
 const startSotai = startMatch;
 startMatch = function () {
   if (sotai && soNext !== null) { soRound = soNext; soNext = null; }
@@ -4715,7 +4714,7 @@ startMatch = function () {
   if (!sotai) return;
   document.getElementById('hud-event-name').textContent = `${mySchool().name}　${boardTitle()}`;
   lobby.innerHTML = `<div style="font-size:20px;color:#fbbf24">男子4×100mR　${boardTitle()}</div>`
-    + game.runners.slice().sort((a, b) => a.laneNum - b.laneNum).map(r => `<div style="color:${r.isPlayer ? '#4ade80' : '#fff'}">${r.laneNum}　${r.name}（${r.pref}）　<small style="color:#94a3b8">2026年 ${r.school.t.toFixed(2)}</small></div>`).join('');
+    + game.runners.slice().sort((a, b) => a.laneNum - b.laneNum).map(r => `<div style="color:${r.isPlayer ? '#4ade80' : '#fff'}">${r.laneNum}　${r.name}（${r.pref}）　<small style="color:#94a3b8">自己記録 ${r.school.t.toFixed(2)}</small></div>`).join('');
   lobby.style.display = 'flex';
   setTimeout(() => lobby.style.display = 'none', 2800);
 };
@@ -4729,22 +4728,22 @@ openScoreboard = function (after, payload = {}) {
   const rank = payload.standings ? payload.standings.findIndex(r => r.isPlayer) + 1 : 0;
   const through = rank > 0 && (soRound === 0 ? rank <= 6 : soRound === 1 && rank <= 3);
   soNext = through ? soRound + 1 : 0;
-  document.getElementById('sb-title').textContent = `全国高校総体 4×100mR ${boardTitle()}`;
-  document.getElementById('sb-sub-status').textContent = !rank ? '失格' : through ? `${rank}着 ${soRound ? '決勝進出！' : 'インターハイ出場！'}` : soRound < 2 ? `${rank}着 敗退` : rank === 1 ? 'インターハイ優勝！ 日本一' : `${rank}着${rank <= 8 ? ' 入賞' : ''}`;
+  document.getElementById('sb-title').textContent = `全国高校選手権 4×100mR ${boardTitle()}`;
+  document.getElementById('sb-sub-status').textContent = !rank ? '失格' : through ? `${rank}着 ${soRound ? '決勝進出！' : '全国高校選手権出場！'}` : soRound < 2 ? `${rank}着 敗退` : rank === 1 ? '全国高校選手権優勝！ 日本一' : `${rank}着${rank <= 8 ? ' 入賞' : ''}`;
   retry.textContent = through ? `${SO_ROUNDS[soRound + 1]}へ` : '地区大会から挑戦';
 };
 // 種目ボタンと学校えらび
 const soBtn = document.createElement('button');
 soBtn.id = 'menu-mode-sotai';
-soBtn.innerHTML = '<div></div><div>総体4継</div><div class="font-mono-num text-amber-300">高校対抗</div>';
+soBtn.innerHTML = '<div></div><div>高校4継</div><div class="font-mono-num text-amber-300">高校対抗</div>';
 relayBtn.after(soBtn);
 const soPanel = panel();
 function showSchools() {
   soPanel.style.display = 'block';
-  soPanel.innerHTML = `<div style="font-size:17px">全国高校総体 4×100mR <button ${BTN} data-a="close">決定</button></div>
+  soPanel.innerHTML = `<div style="font-size:17px">全国高校選手権 4×100mR <button ${BTN} data-a="close">決定</button></div>
 <select id="so-pref" style="padding:8px;margin:6px;border-radius:10px;background:#0f172a;color:#fff;border:1px solid #fbbf24;font-size:16px">${PREFS.map(p => `<option${p === myPref ? ' selected' : ''}>${p}</option>`).join('')}</select>
 <div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center">${SCHOOLS.filter(s => s.pref === myPref).map(s => `<button data-s="${s.name}" style="background:#0f172a;border:2px solid ${s.name === mySchool().name ? '#4ade80' : '#334155'};border-radius:10px;padding:8px 12px;color:#fff;font:700 14px sans-serif">${s.name}<br><small style="color:#fbbf24">${s.t.toFixed(2)}</small></button>`).join('')}</div>
-<small style="color:#94a3b8">記録は2026年の公式大会結果</small>`;
+<small style="color:#94a3b8">学校名と記録は架空です</small>`;
   soPanel.querySelector('#so-pref').onchange = e => { picker.value = e.target.value; picker.onchange(); showSchools(); };
 }
 soPanel.addEventListener('click', e => {
@@ -4949,7 +4948,7 @@ animateRunnerPose = function (r, dt) {
   poseTap(r, dt);
 };
 
-// ===== 宮城スタジアム (グランディ・21) =====
+// ===== 青葉の杜スタジアム =====
 // 2層のメインスタンドと1層のバックスタンドに三日月型の大屋根、両ゴール裏は屋根のない低いスタンドと芝の土手
 BUILD.miyagi = function (g) {
   const N = 240, R = CURVE_RADIUS, box = new THREE.BoxGeometry(1, 1, 1);
@@ -5492,7 +5491,7 @@ levelSel.after(rivalSel);
 const setupRival = setupEntities;
 setupEntities = function () {
   setupRival();
-  // 大会・総体・走幅跳では使わない
+  // 大会・高校リレー・走幅跳では使わない
   rivalSel.style.display = gp || sotai || game.mode === 'longjump' ? 'none' : '';
   if (gp || sotai || game.mode === 'longjump') return;
   const k = RIVALS[rivalNo][1][relay ? 'relay' : m200 ? '200' : hur ? '110h' : '100m'];
@@ -5763,7 +5762,7 @@ setupEntities = function () {
       const chest = m.torso.children[0];
       // 体格
       if (m.kit) chest.scale.set(0.72 * m.kit.wide, 1, 1.14 * m.kit.wide);
-      // 総体は学校のユニフォームのまま
+      // 高校リレーは学校のユニフォームのまま
       if (sotai) return;
       const old = chest.material;
       chest.material = new THREE.MeshStandardMaterial({ map: kit(main, sub, patterns[i % patterns.length], r.pref || '', r.bib), transparent: old.transparent, opacity: old.opacity });
@@ -6218,6 +6217,8 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 79, date: '12/29', title: '大会記録を追加', items: ['大会モードの大会ごとに大会記録', '記録はみんなで共有', '抜くと赤い「GR」(追い風2.0超は対象外)'] },
+  { id: 78, date: '12/29', title: '学校・競技場・大会の名前を変更', items: ['すべて架空の名前に', '高校リレーの学校は都道府県がわかる名前'] },
   { id: 77, date: '12/29', title: '難易度を現実に近づけた', items: ['どの種目も世界記録が限界', '世界記録の近くは、調子と風がそろわないと出ない', '能力とスパイクの差、リズムのずれがタイムに響く', 'これまでの記録はそのまま'] },
   { id: 76, date: '12/29', title: 'SSRバッジの条件を変更', items: ['世界王者は世界大会で1000回優勝', 'グランドスラムはすべての大会で100回ずつ優勝'] },
   { id: 75, date: '12/29', title: 'ゲームの名前が BEAM OF LIGHT に', items: ['タイトル画面を新しく'] },
@@ -6284,9 +6285,9 @@ const NEWS = [
   { id: 14, date: '12/28', title: 'ガチャ・選手えらび・レース画面を一新', items: ['ガチャは看板2枚（割合は「？」）', '選手は左で選んで右で能力を確認', '絞り込みはボタンで開く', 'レース中は右上の三本線メニュー', 'レース中の描画を軽量化'] },
   { id: 13, date: '12/28', title: 'フレンド申請と招待', items: ['ランキングからフレンド申請', '届いた申請はフレンド欄で承認', 'フレンドを試合に招待'] },
   { id: 12, date: '12/28', title: 'ガチャのボタン', items: ['ガチャを引くボタンを新しい見た目に'] },
-  { id: 11, date: '12/28', title: '総体と閉じるボタン', items: ['総体4継を前の形（地区大会から）に戻しました', '閉じるボタンを画面の上端に'] },
+  { id: 11, date: '12/28', title: '高校リレーと閉じるボタン', items: ['高校4継を前の形（地区大会から）に戻しました', '閉じるボタンを画面の上端に'] },
   { id: 10, date: '12/28', title: 'ガチャと選択画面', items: ['ガチャで出たものを大きく表示', 'バナー装飾のランクを色で表示', '選択画面を専用のものに', '下のメニューに絵を追加', '閉じる・戻るの音を削除'] },
-  { id: 9, date: '12/28', title: '画面と音と県総体', items: ['画面を電光掲示板のデザインに一新', '種目えらびの画面', '効果音（設定でオン・オフ）', '総体4継は県総体から', '名前に地域の傾向', '実績を50個追加'] },
+  { id: 9, date: '12/28', title: '画面と音と県予選', items: ['画面を電光掲示板のデザインに一新', '種目えらびの画面', '効果音（設定でオン・オフ）', '高校4継は県予選から', '名前に地域の傾向', '実績を50個追加'] },
   { id: 8, date: '12/28', title: 'ランキングの不具合を修正', items: ['はじめて遊ぶ人の記録がランキングに送られない不具合を修正', '画面の端が時計に隠れる不具合を修正'] },
   { id: 7, date: '12/28', title: 'メニューの作り直しとガチャ欄', items: ['画面を競技場の掲示板ふうに', 'ガチャ欄を追加（提供割合つき）', 'バナーの背景と枠を追加', '絞り込みをボタンに', 'ランキングに通信チェックを追加'] },
   { id: 6, date: '12/28', title: 'フレンドとバナー', items: ['硬貨は「スパイクピン」に（押すと説明が出る）', 'フレンドを追加してバナーを見せ合える', 'バッジと装飾ガチャ', '選手の並び替えと絞り込み', '下のボタンもアイコンに'] },
@@ -6568,7 +6569,7 @@ const BADGES = [
   ['wrr', 'WR', 'リレー 世界記録タイ', 'gold', 'リレーで36秒84を出す', () => pbv('tR') !== null && pbv('tR') <= 36.84],
   ['sub10', '9"', '9秒台', 'red', '100mで10秒を切る', () => pbv('t100') !== null && pbv('t100') < 10],
   ['jump8', '8m', '8mジャンパー', 'blue', '走幅跳で8m', () => pbv('lj') !== null && pbv('lj') >= 8],
-  ['ih', 'IH', 'インハイ王者', 'red', 'インターハイで優勝', () => num('win_ih') > 0],
+  ['ih', 'IH', '高校王者', 'red', '全国高校選手権で優勝', () => num('win_ih') > 0],
   ['iron', '100', '鉄人', 'silver', '100回完走する', () => num('races') >= 100],
   ['win10', '勝', '勝ち癖', 'bronze', '10回1着になる', () => num('wins') >= 10],
   ['ach25', '★', '実績ハンター', 'green', '実績を25個達成', () => Object.keys(P.done).length >= 25],
@@ -6767,7 +6768,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1229-9400';
+const UI_VER = '1229-9700';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -7068,9 +7069,9 @@ ACH.push(
   ['号砲を読む', 'リアクションタイム0秒102以内', 500, under('rt', 0.1021)],
   ['胸の達人', 'ナイストルソー50回', 700, over('dips', 50)], ['胸の神', 'ナイストルソー100回', 1200, over('dips', 100)],
   ['限界突破', '自己ベストを30回更新する', 800, over('pbs', 30)],
-  ['夏の常連', 'インターハイで3回優勝', 800, over('win_ih', 3)], ['絶対王者', 'インターハイで10回優勝', 2000, over('win_ih', 10)],
+  ['夏の常連', '全国高校選手権で3回優勝', 800, over('win_ih', 3)], ['絶対王者', '全国高校選手権で10回優勝', 2000, over('win_ih', 10)],
   ['世界の顔', '世界大会で3回優勝', 2000, over('win_world', 3)], ['史上最強', '世界大会で10回優勝', 4000, over('win_world', 10)], ['国内無双', '日本選手権で5回優勝', 1500, over('win_jc', 5)],
-  ['全大会制覇', '全中・県・地区・インハイ・日本選手権・世界のすべてで優勝', 2000, () => ['jhs', 'pref', 'area', 'ih', 'jc', 'world'].every(k => num('win_' + k) > 0)],
+  ['全大会制覇', '中学・県・地区・全国高校・日本選手権・世界のすべてで優勝', 2000, () => ['jhs', 'pref', 'area', 'ih', 'jc', 'world'].every(k => num('win_' + k) > 0)],
   ['ベテラン', 'レベル30になる', 500, () => level() >= 30], ['熟練者', 'レベル50になる', 1000, () => level() >= 50], ['頂点の先', 'レベル100になる', 3000, () => level() >= 100],
   ['引きの鬼', 'ガチャを100回引く', 800, over('rolls', 100)],
   ['S級の逸材', '総合Sの選手を手に入れる', 1500, () => locker.some(c => overall(c) === 'S')], ['満員御礼', 'ロッカーを30人にする', 600, () => locker.length >= 30],
@@ -8379,7 +8380,7 @@ const Rr=[
 ['入道雲',art(`<g fill='#fff'><circle cx='330' cy='80' r='34'/><circle cx='372' cy='62' r='42'/><circle cx='416' cy='82' r='38'/><circle cx='358' cy='96' r='40'/></g>`)+','+L(180,'#0369a1','#38bdf8')],['夕立',art(R(90,()=>{const x=rnd()*500,y=rnd()*96;return`<path d='M${x} ${y}l-7 18' stroke='#bae6fd' opacity='.6'/>`}))+','+L(180,'#111827','#475569')],['桜吹雪',petals(70,'#fbcfe8')+','+L(120,'#831843','#db2777')],['紅葉',art(R(46,()=>{const x=rnd()*480,y=rnd()*96;return`<path transform='translate(${x} ${y}) rotate(${rnd()*360}) scale(${.6+rnd()*.7})' d='M0 -12L3 -4L10 -8L7 0L13 3L4 4L5 11L0 6L-5 11L-4 4L-13 3L-7 0L-10 -8L-3 -4Z' fill='${['#fb923c','#f59e0b','#fca5a5'][rnd()*3|0]}'/>`}))+','+L(120,'#450a0a','#b91c1c')],['雪の朝',flakes(70,'#fff','❄')+','+L(180,'#475569','#94a3b8')],
 ['蛍',art(R(40,()=>{const x=rnd()*480,y=rnd()*96;return`<circle cx='${x}' cy='${y}' r='6' fill='#d9f99d' opacity='.25'/><circle cx='${x}' cy='${y}' r='2' fill='#fef08a'/>`}))+','+L(180,'#022c22','#064e3b')],['七夕',art(R(9,i=>`<path d='M${190+i*32} 0V${24+(i%3)*14}' stroke='#fff8'/><circle cx='${190+i*32}' cy='${34+(i%3)*14}' r='12' fill='${['#f472b6','#facc15','#34d399','#60a5fa'][i%4]}'/>`+R(4,k=>`<path d='M${181+i*32+k*6} ${44+(i%3)*14}v28' stroke='${['#f472b6','#facc15','#34d399','#60a5fa'][(i+k)%4]}' stroke-width='3'/>`)))+',#1e1b4b'],['夏祭りの提灯',art(R(8,i=>`<ellipse cx='${200+i*38}' cy='${30+Math.sin(i)*6}' rx='14' ry='18' fill='#ef4444'/><path d='M${190+i*38} ${30+Math.sin(i)*6}h20' stroke='#fecaca'/>`)+`<path d='M180 8Q330 24 480 8' stroke='#111' fill='none'/>`)+','+L(180,'#1c1917','#431407')],['ハードル',hurdles(L(120,'#0f172a','#334155'),'#f8fafc')],['スタートライン',art(`<path d='M300 -5L240 101' stroke='#fff' stroke-width='14'/>`+R(4,i=>`<text x='${318+i*40}' y='70' font-size='44' font-weight='900' fill='#fff9' font-family='sans-serif'>${i+1}</text>`))+',#b4372a'],
 ['バトン',art(R(4,i=>`<g transform='rotate(-24 ${230+i*65} 48)'><rect x='${192+i*65}' y='40' width='78' height='15' rx='7' fill='${['#facc15','#ef4444','#38bdf8','#f8fafc'][i]}'/></g>`))+',#111827'],['スパイクの足跡',art(R(7,i=>{const x=180+i*44,y=i%2?58:30;return`<ellipse cx='${x}' cy='${y}' rx='19' ry='9' fill='#0005'/>`+R(5,k=>`<circle cx='${x-10+k*5}' cy='${y+(k%2?4:-4)}' r='1.6' fill='#fff'/>`)}))+',#9a3412'],['ゴールテープ',art(`<path d='M160 40Q320 70 480 34' stroke='#fff' stroke-width='10' fill='none'/><path d='M160 40Q320 70 480 34' stroke='#dc2626' stroke-width='2' stroke-dasharray='18 14' fill='none'/>`)+','+L(120,'#082f49','#0369a1')],['ストップウォッチ',art(`<g stroke='#e5e7eb' stroke-width='6' fill='none'><circle cx='400' cy='56' r='34'/><path d='M400 56V32M400 56l16 10M400 22V12M388 10h24'/></g>`)+','+L(120,'#18181b','#3f3f46')],['リアクション波形',wavebar('#4ade80')+','+tile(`<path d='M20 0H0V20' fill='none' stroke='#14532d'/>`,20,20)+',#02120a'],
-['風向計',art(R(9,i=>`<path d='M${190+i*14} ${14+(i%3)*30}h${90+(i*37)%120}' stroke='#fff' opacity='.5' stroke-width='3' stroke-linecap='round'/>`))+','+L(100,'#134e4a','#2dd4bf')],['レーンナンバー',big('1 2 3 4','#fff',70)+','+L(120,'#7f1d1d','#b91c1c')],['県総体',big('県総体','#fff',64)+','+L(120,'#14532d','#16a34a')],['地区総体',big('地区総体','#fff',58)+','+L(120,'#1e3a8a','#2563eb')],['自主練の夜',art(`<path d='M392 96V22' stroke='#94a3b8' stroke-width='5'/><path d='M392 22L250 96H480Z' fill='#fef08a' opacity='.18'/><rect x='372' y='14' width='40' height='10' fill='#fef9c3'/>`)+','+L(180,'#020617','#172554')]];
+['風向計',art(R(9,i=>`<path d='M${190+i*14} ${14+(i%3)*30}h${90+(i*37)%120}' stroke='#fff' opacity='.5' stroke-width='3' stroke-linecap='round'/>`))+','+L(100,'#134e4a','#2dd4bf')],['レーンナンバー',big('1 2 3 4','#fff',70)+','+L(120,'#7f1d1d','#b91c1c')],['県予選',big('県予選','#fff',64)+','+L(120,'#14532d','#16a34a')],['地区予選',big('地区予選','#fff',58)+','+L(120,'#1e3a8a','#2563eb')],['自主練の夜',art(`<path d='M392 96V22' stroke='#94a3b8' stroke-width='5'/><path d='M392 22L250 96H480Z' fill='#fef08a' opacity='.18'/><rect x='372' y='14' width='40' height='10' fill='#fef9c3'/>`)+','+L(180,'#020617','#172554')]];
 
 const SR=[
 ['仙台の七夕飾り',art(R(12,i=>{const x=175+i*27,c=['#f472b6','#facc15','#34d399','#60a5fa','#fb923c'][i%5];return`<circle cx='${x}' cy='22' r='15' fill='${c}'/><circle cx='${x}' cy='22' r='7' fill='#fff8'/>`+R(5,k=>`<path d='M${x-10+k*5} 34q${k-2} 30 ${(k-2)*3} 62' stroke='${c}' stroke-width='3' fill='none'/>`)}))+','+L(180,'#0f0a2e','#3b0764')],
@@ -8420,13 +8421,13 @@ return module; };
     ['200mの入口', '200mで23秒以内', tm('t200', 23)], ['ハードラー', '110mHで16秒以内', tm('t110h', 16)], ['6mジャンプ', '走幅跳で6m', lj(6)], ['バトン見習い', 'リレーを10回完走', c('relays', 10)], ['看板選手', '名前を決めて30回1着', () => !!PF.name && n('wins') >= 30],
     ['はじめての友達', 'フレンドが1人', at(fr, 1)], ['部屋レース', '部屋レースを3回完走', c('rooms', 3)], ['遠征', '3つの競技場で走る', () => P.stadiums.length >= 3], ['ガチャ常連', 'ガチャを10回引く', c('rolls', 10)], ['マイスパイク', 'ガチャのスパイクを2足持つ', at(sp, 2)],
     ['衣装持ち', '背景と枠を10個持つ', at(own, 10)], ['貯金', 'スパイクピン3000本を持つ', at(coin, 3000)], ['新入部員', 'レベル10になる', at(lv, 10)], ['二年生', 'レベル20になる', at(lv, 20)], ['練習の日々', 'プレイ時間3時間', at(hr, 3)],
-    ['追い風参考', '追い風1.5m以上で10回完走', c('tailrun', 10)], ['向かい風', '向かい風で5回1着', c('headwin', 5)], ['反省中', 'フライング10回', c('dq', 10)], ['県の壁を越えて', '大会の準決勝に進む', c('passQ', 1)], ['全中の舞台', '全中で1勝する', () => n('win_jhs') > 0],
+    ['追い風参考', '追い風1.5m以上で10回完走', c('tailrun', 10)], ['向かい風', '向かい風で5回1着', c('headwin', 5)], ['反省中', 'フライング10回', c('dq', 10)], ['県の壁を越えて', '大会の準決勝に進む', c('passQ', 1)], ['中学の舞台', '全国中学選手権で1勝する', () => n('win_jhs') > 0],
     ['二刀流', '100m 12秒と200m 24秒を切る', all([tm('t100', 12), tm('t200', 24)])], ['三種目', '3つの種目で記録を残す', () => ['t100', 't200', 't110h', 'tR', 'lj'].filter(k => got(P.n['b_' + k])).length >= 3], ['実績20', '実績を20個達成', at(ach, 20)], ['実績40', '実績を40個達成', at(ach, 40)], ['仲間集め', 'ロッカーに15人', () => locker.length >= 15],
     ['逸材発見', '総合AかSの選手を持つ', () => locker.some(x => /[AS]/.test(overall(x)))], ['予選突破', '大会の準決勝に5回進む', c('passQ', 5)], ['準決勝突破', '大会の決勝に3回進む', c('passS', 3)], ['百五十本', '150回完走する', c('races', 150)], ['皆勤の芽', '7日遊ぶ', () => (P.dayN || 0) >= 7]];
   const R = [
     ['300本', '300回完走する', c('races', 300)], ['500本', '500回完走する', c('races', 500)], ['100勝', '100回1着になる', c('wins', 100)], ['150勝', '150回1着になる', c('wins', 150)], ['鋭い反応', '反応0秒115以内', () => got(P.n.b_rt) && P.n.b_rt <= 0.115],
     ['胸差し職人', 'ナイストルソー50回', c('dips', 50)], ['ピッチ職人', '1レースの75%を適正ピッチ', () => n('rhythm') >= 0.75], ['10秒50', '100mで10秒50以内', tm('t100', 10.5)], ['21秒の世界', '200mで21秒以内', tm('t200', 21)], ['14秒の壁', '110mHで14秒以内', tm('t110h', 14)],
-    ['7m50ジャンプ', '走幅跳で7m50', lj(7.5)], ['40秒切り', 'リレーで40秒以内', tm('tR', 40)], ['全中王者', '全中で5回優勝', c('win_jhs', 5)], ['県の頂点', '県総体で優勝', () => n('win_pref') > 0], ['地区王者', '地区総体で優勝', () => n('win_area') > 0],
+    ['7m50ジャンプ', '走幅跳で7m50', lj(7.5)], ['40秒切り', 'リレーで40秒以内', tm('tR', 40)], ['中学王者', '全国中学選手権で5回優勝', c('win_jhs', 5)], ['県の頂点', '県予選で優勝', () => n('win_pref') > 0], ['地区王者', '地区予選で優勝', () => n('win_area') > 0],
     ['友達の輪', 'フレンドが5人', at(fr, 5)], ['部屋の常連', '部屋レースを20回完走', c('rooms', 20)], ['4場制覇', '4つの競技場で走る', () => P.stadiums.length >= 4], ['ガチャ好き', 'ガチャを100回引く', c('rolls', 100)], ['大所帯', 'ロッカーに25人', () => locker.length >= 25],
     ['スパイク集め', 'ガチャのスパイクを5足持つ', at(sp, 5)], ['おしゃれ', '背景と枠を40個持つ', at(own, 40)], ['小金持ち', 'スパイクピン1万本を持つ', at(coin, 10000)], ['三年生', 'レベル30になる', at(lv, 30)], ['10時間', 'プレイ時間10時間', at(hr, 10)],
     ['逆風上等', '向かい風で20回1着', c('headwin', 20)], ['成長中', '自己ベストを20回更新', c('pbs', 20)], ['実績60', '実績を60個達成', at(ach, 60)], ['四種目', '100m 11秒50・200m 23秒・110mH 16秒・走幅跳6m', all([tm('t100', 11.5), tm('t200', 23), tm('t110h', 16), lj(6)])], ['5連勝', '5回続けて1着', c('streakMax', 5)]];
@@ -8677,7 +8678,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1229-9400';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1229-9700';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== やり込み: ゴースト対戦・参加標準記録・記録ノート =====
@@ -9503,21 +9504,21 @@ applyQuality();
 // 走り方の個性: 選手ごとに16タイプ。仕上がったポーズに少し足す
 // 実在の速い選手の走りの特徴を参考にした16種類 (計測値ではなく特徴を寄せたもの)
 const HABIT = [
-  { stride: 0.22, knee: 1.12, roll: 0.09, twist: 0.9 },     // ボルト: 大きいストライドと肩の揺れ
+  { stride: 0.22, knee: 1.12, roll: 0.09, twist: 0.9 },
   { knee: 0.82, swing: 1.3, elbow: 0.25, lean: 0.06 },      // コールマン: 低いもも上げと力強い腕
   { lean: 0.1, swing: 0.85, elbow: 0.35, paw: 0.15 },       // 蘇炳添: 前傾ぎみで小さく速く
-  { swing: 1.3, front: 1.15, spring: 0.05, knee: 1.1 },     // ライルズ: 大きな腕振りと弾み
-  { back: 1.45, front: 1.2, lean: 0.04 },                   // ガトリン: 腕を前後に強く振る
-  { paw: 0.4, knee: 1.05 },                                 // ゲイ: なめらかな脚さばき
+  { swing: 1.3, front: 1.15, spring: 0.05, knee: 1.1 },
+  { back: 1.45, front: 1.2, lean: 0.04 },
+  { paw: 0.4, knee: 1.05 },
   { swing: 1.3, open: 0.18, lean: 0.05 },                   // ブレーク: 荒々しい腕振り
   { knee: 1.24, paw: 0.2, swing: 0.95 },                    // パウエル: 高いもも上げ
   { square: true, swing: 1.2, knee: 1.22 },                 // ルイス: 直角の腕と高い膝
   { knee: 0.66, stride: -0.14, swing: 0.8, lean: -0.05 },   // ジョンソン: 直立で小刻み
   { swing: 1.15, elbow: 0.15, fold: 0.2, lean: 0.03 },      // ジェイコブス: 力強くたたむ
   { stride: 0.18, swing: 0.85, fold: 0.1 },                 // テボゴ: ゆったり伸びる
-  { stride: 0.26, front: 1.45, elbow: 0.1 },                // サニブラウン: 大股で手が顔の高さ
-  { fold: 0.26, knee: 0.95, lean: 0.07 },                   // 桐生: 回転が速く脚をたたむ
-  { paw: 0.28, swing: 0.95 },                               // 山縣: くせのないきれいな走り
+  { stride: 0.26, front: 1.45, elbow: 0.1 },
+  { fold: 0.26, knee: 0.95, lean: 0.07 },
+  { paw: 0.28, swing: 0.95 },
   { lean: 0.1, fold: 0.15, knee: 0.85, swing: 1.12 }        // 多田: 前傾で鋭く回す
 ];
 const habitOf = r => HABIT[r.runKind ?? (r.runKind = [...String(r.name || r.laneNum) + (r.bib || '')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 3) % HABIT.length)];
@@ -9650,7 +9651,7 @@ rankPanel.addEventListener('click', async e => {
 }, true);
 
 // ===== 手のグー・パー: 走りのタイプで変わる。スタートの構えと走り終わりは指を開く =====
-[2, 3, 5, 7, 8, 12, 14].forEach(i => { HABIT[i].flat = true; }); // 蘇炳添・ライルズ・ゲイ・パウエル・ルイス・サニブラウン・山縣
+[2, 3, 5, 7, 8, 12, 14].forEach(i => { HABIT[i].flat = true; }); // 接地の平たい走り方
 const poseHands = animateRunnerPose;
 animateRunnerPose = function (r, dt) {
   poseHands(r, dt);
@@ -9827,7 +9828,7 @@ function actNow() {
   if (race) return inGame ? '友達対戦中' : '友達対戦の部屋';
   if (!inGame) return game.screen === 'blocks' ? 'スタブロ調整中' : '';
   const ev = game.mode === 'longjump' ? '走幅跳' : relay ? '4×100mR' : hur ? '110mH' : m200 ? '200m' : m60 ? '60m' : '100m';
-  return `${dan ? '段位戦 ' : gp ? '大会 ' : sotai ? '総体 ' : ''}${ev}中`;
+  return `${dan ? '段位戦 ' : gp ? '大会 ' : sotai ? '高校リレー ' : ''}${ev}中`;
 }
 const actCard = myCard;
 myCard = function () { return { ...actCard(), act: actNow() }; };
@@ -10212,6 +10213,62 @@ function windTag(r, k) {
 }
 const windCard = myCard;
 myCard = function () { return P.bw ? { ...windCard(), bw: P.bw } : windCard(); };
+
+// ===== 大会記録 (大会モードの100m。全員で共有) =====
+const MR_BASE = { jhs: 10.72, pref: 10.55, area: 10.45, ih: 10.19, jc: 10.04, world: 9.75 };
+let mrMine = {}, mrAll = [], mrNew = false, mrAt = 0;
+try { mrMine = JSON.parse(localStorage.getItem('tfgp_meetrec')) || {}; } catch (e) {}
+// その大会の記録と持っている人 (ほかの人の値は、ありえる範囲だけ使う)
+function meetRecord(id) {
+  let best = { t: MR_BASE[id], name: '' };
+  const mine = mrMine[id] ? [{ name: PF.name || custom.name, t: { [id]: mrMine[id] } }] : [];
+  [...mrAll, ...mine].forEach(e => {
+    const v = Number(e && e.t && e.t[id]);
+    if (v >= 9.58 && v < best.t) best = { t: v, name: String(e.name || '').slice(0, 10) };
+  });
+  return best;
+}
+const mrUrl = async path => `${online.base}/rooms/meet-rec${path}.json?auth=${await online.auth()}`;
+async function mrSync() {
+  try {
+    if (!(await rankConnect) || !online.auth) return;
+    if (Object.keys(mrMine).length) await fetch(await mrUrl('/' + online.id), { method: 'PUT', body: JSON.stringify({ name: String(PF.name || custom.name).slice(0, 10), t: mrMine, ts: { '.sv': 'timestamp' } }) });
+    const r = await fetch(await mrUrl(''), { cache: 'no-store' });
+    if (r.ok) mrAll = Object.values(await r.json() || {});
+  } catch (e) {}
+}
+const mrStart = startMatch;
+startMatch = function (...a) {
+  mrNew = false;
+  if (gp && Date.now() - mrAt > 20000) { mrAt = Date.now(); mrSync(); }
+  return mrStart.apply(this, a);
+};
+const mrBoard = openScoreboard;
+openScoreboard = function (after, payload = {}) {
+  const p = game.player;
+  if (after && gp && game.screen === 'match' && game.mode === '100m' && p && p.finishTime && !(game.wind > 2) && payload.scoreText !== 'FS') {
+    const id = LEVELS[gpLevel].id, v = Math.round(p.finishTime * 100) / 100;
+    if (v < meetRecord(id).t) {
+      mrNew = true; mrMine[id] = v;
+      try { localStorage.setItem('tfgp_meetrec', JSON.stringify(mrMine)); } catch (e) {}
+      mrSync();
+    }
+  }
+  return mrBoard.call(this, after, payload);
+};
+const mrMarks = marksNow;
+marksNow = function () {
+  const m = mrMarks();
+  if (gp && mrNew && game.player.finishTime) m.set(game.player, (m.has(game.player) ? m.get(game.player) + ' ' : '') + 'GR');
+  return m;
+};
+const mrFooter = footer;
+footer = function () {
+  if (!gp) return mrFooter();
+  const r = meetRecord(LEVELS[gpLevel].id);
+  // 掲示板の下の段は短いので、大会記録を先に書く
+  return `大会記録 ${r.t.toFixed(2)}` + (r.name ? ` ${clean(r.name)}` : '') + (gpRound < 2 ? '  3着＋2が通過' : LEVELS[gpLevel].up ? '  上位6名が通過' : '');
+};
 
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
 (function () {
