@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-7100</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-7200</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -4135,6 +4135,7 @@ const MENU_GAIN = 2.5;
 let menuBuf = null, menuPos = 0, bgmIsMenu = false, menuLoading = false;
 let chalBuf = null, chalPos = 0, chalLoading = false, bgmKind = '';
 let gachaBuf = null, gachaPos = 0, gachaLoading = false;
+let rankBuf = null, rankPos = 0, rankLoading = false;
 let bgmOn = true, bgmSrc = null, bgmBuf = null, bgmLoading = false, bgmGain = null, bgmPos = 0, bgmAt = 0, bgmVol = 70;
 try { const v = localStorage.getItem('tfgp_vol'); if (v !== null) bgmVol = +v; } catch (e) {}
 try { bgmOn = localStorage.getItem('tfgp_bgm') !== '0'; } catch (e) {}
@@ -4182,15 +4183,25 @@ function bgmTick() {
     try { dec = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 1, 24000); } catch (e) {}
     loadAudio('gacha.mp3', dec, b => { gachaBuf = b; gachaLoading = false; }, () => { gachaLoading = false; });
   }
+  // ランキング・実績を開いている間の曲
+  const ksn = menu && !chal && !gsn && [...document.querySelectorAll('[data-ksnd]')].some(e => e.style.display && e.style.display !== 'none');
+  if (ksn && !rankBuf && !rankLoading) {
+    rankLoading = true;
+    let dec = c;
+    try { dec = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 1, 32000); } catch (e) {}
+    loadAudio('rank.mp3', dec, b => { rankBuf = b; rankLoading = false; }, () => { rankLoading = false; });
+  }
+  if (game.screen === 'match' || chal || gsn) rankBuf = null;
+  if (ksn) chalBuf = gachaBuf = null;
   // 長い曲を同時に持たないように、使っていないほうは手放す
   if (game.screen === 'match' || gsn) chalBuf = null;
   if (game.screen === 'match' || chal) gachaBuf = null;
-  const kind = chal ? 'c' : gsn ? 'g' : menu ? 'm' : 'r';
-  const buf = chal ? chalBuf : gsn ? gachaBuf : menu ? menuBuf : bgmBuf;
+  const kind = chal ? 'c' : gsn ? 'g' : ksn ? 'k' : menu ? 'm' : 'r';
+  const buf = chal ? chalBuf : gsn ? gachaBuf : ksn ? rankBuf : menu ? menuBuf : bgmBuf;
   // 画面が変わって曲が違うときは、いったん止めて続きの位置を覚える
   if (bgmSrc && (!want || bgmKind !== kind)) {
     const played = c.currentTime - bgmAt;
-    if (bgmKind === 'c') chalPos += played; else if (bgmKind === 'g') gachaPos += played; else if (bgmKind === 'm') menuPos += played; else bgmPos += played;
+    if (bgmKind === 'c') chalPos += played; else if (bgmKind === 'g') gachaPos += played; else if (bgmKind === 'k') rankPos += played; else if (bgmKind === 'm') menuPos += played; else bgmPos += played;
     bgmSrc.stop(); bgmSrc = null;
   }
   if (want && !bgmSrc && buf) {
@@ -4199,7 +4210,7 @@ function bgmTick() {
     bgmKind = kind;
     applyVol();
     bgmSrc = c.createBufferSource(); bgmSrc.buffer = buf; bgmSrc.loop = true; bgmSrc.connect(bgmGain);
-    bgmAt = c.currentTime; bgmSrc.start(0, (chal ? chalPos : gsn ? gachaPos : menu ? menuPos : bgmPos) % buf.duration);
+    bgmAt = c.currentTime; bgmSrc.start(0, (chal ? chalPos : gsn ? gachaPos : ksn ? rankPos : menu ? menuPos : bgmPos) % buf.duration);
   }
 }
 function applyVol() { if (bgmGain) bgmGain.gain.value = 0.6 * bgmVol / 100 * (bgmIsMenu ? MENU_GAIN : 1); }
@@ -6022,6 +6033,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 58, date: '12/28', title: '段位の一覧と曲を追加', items: ['段位戦に全ランクの一覧', 'ランキングと実績に専用の曲'] },
   { id: 57, date: '12/28', title: 'ゴール手前にタイマー', items: ['ゴール4m手前に黄色い電光タイマーを設置', 'ガチャとロッカーに専用の曲'] },
   { id: 56, date: '12/28', title: 'スタブロ設定の画面を更新', items: ['ほかの画面と同じ見た目に'] },
   { id: 55, date: '12/28', title: 'スパイクの並び替えとチャレンジの曲', items: ['スパイクをレア度順に', 'チャレンジ中は専用の曲'] },
@@ -6544,7 +6556,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1228-7100';
+const UI_VER = '1228-7200';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8449,7 +8461,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-7100';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-7200';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== やり込み: ゴースト対戦・参加標準記録・記録ノート =====
@@ -9109,6 +9121,16 @@ document.head.insertAdjacentHTML('beforeend', `<style>
     drawTimer(s, cam);
   };
 })();
+
+// ===== 段位の一覧 / ランキング・実績の曲 =====
+[rankPanel, trophy].forEach(e => { e.dataset.ksnd = '1'; });
+document.head.insertAdjacentHTML('beforeend', '<style>#yari .ladder{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin:6px 0}#yari .ladder > div{border:2px solid #3a4048;border-radius:5px;padding:4px 0;text-align:center;background:#05080a;line-height:1.35}#yari .ladder b{display:block;font-size:11px;font-weight:400;white-space:nowrap}#yari .ladder small{display:block;font-size:9px;color:#cfd6dd;white-space:nowrap}#yari .ladder .now{border-color:currentColor;box-shadow:0 0 8px currentColor;background:#1a201a}</style>');
+const danNoLadder = danHtml;
+danHtml = () => {
+  const now = danData().r;
+  const steps = DAN.map(([name, lo, hi, , col], i) => `<div class="${i === now ? 'now' : ''}" style="color:${col}"><b>${name}</b><small>${lo.toFixed(2)}〜${hi.toFixed(2)}</small><small>${i < DAN_NEED.length ? DAN_NEED[i] + 'pt' : '最高位'}</small></div>`).join('');
+  return danNoLadder().replace('<div class="ys">', `<div class="ladder">${steps}</div><div class="ys">上の秒数は相手のタイム、下は次の段位に上がるのに必要なpt</div><div class="ys">`);
+};
 
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
 (function () {
