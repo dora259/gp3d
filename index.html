@@ -178,7 +178,7 @@ window.addEventListener('orientationchange',function(){setTimeout(nudge,400);});
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-4000</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-4100</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -2097,6 +2097,7 @@ window.addEventListener('pointerdown', () => sfx.init(), { once: true });
       let gone = r.x - TRACK_START_X;
       place(r, r.laneNum, gone);
       (r.retired || []).forEach(m => {
+        if (m.dead) return;
         // 渡し終えた走者は減速して残る
         m.v = Math.max(0, m.v - dt * 2.8); m.gone += m.v * dt;
         place(m, r.laneNum, m.gone);
@@ -2138,6 +2139,8 @@ window.addEventListener('pointerdown', () => sfx.init(), { once: true });
       const next = r.queue.shift(), old = {}, before = r.root.position.clone();
       PARTS.forEach(k => { old[k] = r[k]; r[k] = next[k]; });
       r.retired.push(Object.assign(old, { gone: r.x - TRACK_START_X, v: r.vx }));
+      // 次の次の走者に渡ったら、前の走者は消す (重くならないように)
+      r.retired.slice(0, -1).forEach(m => { m.dead = true; m.root.visible = false; });
       r.x = TRACK_START_X + at;
       r.legNo++; r.ex = null; r.swiped = false; r.late = 0; r.gap = 99; r.tz = -0.3;
       if (r.isPlayer) { onBaton(r); batonSplit(r.legNo); }
@@ -5033,7 +5036,8 @@ renderer.render = (s, c) => {
     c.lookAt(o.x, 0.95 + 0.7 * k + o.y * 0.6, o.z);
     // カメラのすぐ前を横切る選手は隠して、画面をふさがないようにする
     game.runners.forEach(r => { if (!r.isPlayer) [r, ...(r.queue || []), ...(r.retired || [])].forEach(m => {
-      if (m && m.root && (m.root.position.x - o.x) * Math.sin(h) + (m.root.position.z - o.z) * Math.cos(h) > d * 0.45) m.root.visible = false;
+      if (m && m.dead) m.root.visible = false;
+      else if (m && m.root && (m.root.position.x - o.x) * Math.sin(h) + (m.root.position.z - o.z) * Math.cos(h) > d * 0.45) m.root.visible = false;
       else if (m && m.root) m.root.visible = true;
     }); });
   }
@@ -5949,6 +5953,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 29, date: '12/28', title: 'リレーを軽く', items: ['次の次の走者に渡ったら、前の走者は消えるように'] },
   { id: 28, date: '12/28', title: '音の調整', items: ['開いてすぐ音楽が流れないことがある不具合を修正', '閉じるときのプツンという音を抑えた'] },
   { id: 27, date: '12/28', title: 'カメラと実績', items: ['スタートも横からのカメラに', '自己ベストの実績が解除されない不具合を修正'] },
   { id: 26, date: '12/28', title: 'データの復元', items: ['消えたフレンドを自動で戻す', '途中で切れたコードも読める分を戻せる'] },
@@ -6442,7 +6447,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1228-4000';
+const UI_VER = '1228-4100';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -7959,7 +7964,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-4000';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-4100';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
