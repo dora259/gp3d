@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-7500</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-7700</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -3711,12 +3711,35 @@ const ACH = [
   ['ともだちと勝負', '部屋レースを完走する', 150, over('rooms', 1)], ['実績ハンター', '実績を25個達成する', 500, () => Object.keys(P.done).length >= 25]
 ];
 const toast = document.createElement('div');
-toast.style.cssText = 'position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:90;pointer-events:none;display:none;background:#0f172af2;color:#fff;border:2px solid #fbbf24;border-radius:12px;padding:6px 14px;font:800 13px sans-serif;text-align:center;max-width:92vw';
+toast.id = 'toast';
+toast.style.display = 'none';
 document.body.appendChild(toast);
+document.head.insertAdjacentHTML('beforeend', `<style>
+#toast{position:fixed;bottom:calc(8px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:90;pointer-events:none;box-sizing:border-box;width:min(330px,92vw);background:#0a0d0af5;border:3px solid #555d66;border-radius:8px;padding:0 8px 6px;font:400 13px var(--gf,'DotGothic16'),monospace;color:#fff;animation:toast-in .25s ease-out}
+#toast .th{color:#ffb52e;text-align:center;border-bottom:2px solid #555d66;padding:4px 0 3px;margin-bottom:2px;letter-spacing:2px;text-shadow:0 0 6px #ffb52e99}
+#toast .tr{display:flex;justify-content:space-between;gap:8px;padding:2px 2px;border-bottom:1px solid #2b322b}
+#toast .tr:last-child{border-bottom:0}
+#toast .tr span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#toast .tr b{font-weight:400;color:#7dff8a;white-space:nowrap}
+@keyframes toast-in{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translate(-50%,0)}}
+</style>`);
 let toastTimer;
 function notify(lines) {
   if (!lines.length) return;
-  toast.textContent = lines.slice(0, 4).join('　／　') + (lines.length > 4 ? `　ほか${lines.length - 4}件` : '');
+  const rows = lines.map(line => {
+    let m;
+    if ((m = line.match(/^🏆(.*) \+(\d+)$/))) return ['実績解除', m[1], '+' + m[2]];
+    if ((m = line.match(/^📋 (.*) 達成/))) return ['ミッション達成', m[1], ''];
+    if ((m = line.match(/^バッジ獲得 (.*)/))) return ['バッジ獲得', m[1], 'NEW'];
+    if ((m = line.match(/^経験値 \+(\d+)/))) return ['', '完走ボーナス', '+' + m[1]];
+    return ['', line, ''];
+  });
+  const kinds = [...new Set(rows.map(r => r[0]).filter(Boolean))];
+  const head = kinds.length === 1 ? kinds[0] : kinds.length ? '達成' : 'お知らせ';
+  const shown = rows.length > 4 ? [...rows.slice(0, 3), ['', `ほか${rows.length - 3}件`, '']] : rows;
+  const safe = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  toast.innerHTML = `<div class="th">${head}</div>` + shown.map(([, t, v]) => `<div class="tr"><span>${safe(t)}</span><b>${v}</b></div>`).join('');
+  toast.style.display = 'none'; void toast.offsetWidth;
   toast.style.display = 'block';
   clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.style.display = 'none', 4000);
 }
@@ -6120,6 +6143,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 62, date: '12/28', title: 'フレンド表示とスパイクピン', items: ['フレンドの人数と名前が見られる', '完走するたびにスパイクピン（上位はさらに追加）', 'ログインボーナスを300本に', 'デイリーミッションの報酬を2倍に', '段位に初めて昇格すると300本', '実績解除の表示を新しく'] },
   { id: 61, date: '12/28', title: '走り方と見た目を追加', items: ['段位戦は選手を選んでから走る', 'スパイクをレア度ごとに表示', 'レース画面の画質を向上', '選手ごとに走り方が変わる (16種類)', '段位戦のポイント変動中は音楽を小さく', '調整前の世界記録超えは参考記録に移動', 'ランキングの名前からプロフィールを表示', '手のグー・パー'] },
   { id: 60, date: '12/28', title: '段位ポイントの演出を追加', items: ['段位戦のあと、ポイントの増減と昇格・降格を表示', 'ゴール手前のタイマーがレーンにはみ出る不具合を修正', 'プラチナ以上の相手のタイムを調整'] },
   { id: 59, date: '12/28', title: '段位バッジを追加', items: ['バナーの名前の横に段位バッジ', 'バナーのレア度の文字を削除', 'タイマーの向きを調整して、奥の低い看板を撤去'] },
@@ -6186,7 +6210,7 @@ const give = (title, coin) => { if (coin > 0) P.box.push({ t: title, c: coin, at
 const today = () => new Date().toDateString();
 function rewards() {
   if (!P.gift) { P.gift = 1; give('はじめてのプレゼント', 500); }
-  if (P.day !== today()) { P.day = today(); P.miss = {}; P.got = {}; give('ログインボーナス', 100); }
+  if (P.day !== today()) { P.day = today(); P.miss = {}; P.got = {}; give('ログインボーナス', 300); }
   let lv = 0;
   while (level() > P.lvPaid) { P.lvPaid++; lv++; }
   if (lv) give(`レベルアップ（Lv.${P.lvPaid}）`, 100 * lv);
@@ -6653,7 +6677,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1228-7500';
+const UI_VER = '1228-7700';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8557,7 +8581,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-7500';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-7700';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== やり込み: ゴースト対戦・参加標準記録・記録ノート =====
@@ -9577,6 +9601,80 @@ const updTimer = setInterval(() => {
   upd.style.display = 'flex';
   clearInterval(updTimer);
 }, 700);
+
+// ===== プロフィールにフレンドの人数と名前 =====
+document.head.insertAdjacentHTML('beforeend', `<style>
+#pf-fr{max-width:620px;margin:8px auto;padding:8px 10px;background:#0d110dd9;border:3px solid #555d66;border-radius:8px;text-align:left;font-family:var(--gf)}
+#pf-fr .h{color:var(--amb);font-size:16px;margin-bottom:6px}
+#pf-fr button{margin:3px;padding:6px 12px;font:400 14px var(--gf);background:#151a15;color:#fff;border:2px solid #555d66;border-radius:6px}
+#pf-fr small{color:#9aa59a}
+</style>`);
+function friendBox(id) {
+  const me = !id || id === online.id;
+  const ids = [...new Set(me ? P.friends : idList((cards[id] || {}).friends))].filter(x => x !== id);
+  const named = ids.filter(x => x === online.id || (cards[x] && cards[x].name));
+  const names = named.map(x => `<button type="button" data-pf="${esc(x)}">${esc(String(x === online.id ? PF.name || 'あなた' : cards[x].name).slice(0, 10))}${x === online.id ? ' (あなた)' : ''}</button>`).join('');
+  const rest = ids.length - named.length;
+  return `<div id="pf-fr" data-of="${esc(id || '')}"><div class="h">フレンド ${ids.length}人</div>${names}${rest ? `<small>${named.length ? 'ほか' : ''}${rest}人は名前を読み込めません</small>` : ''}</div>`;
+}
+function putFriends(id) {
+  profPanel.querySelector('#pf-fr')?.remove();
+  const at = profPanel.querySelector('.pfg');
+  if (at) at.insertAdjacentHTML('afterend', friendBox(id));
+}
+// 名前がまだ読めていなければ、読み込んでから出し直す
+async function fillFriends(id) {
+  putFriends(id);
+  try {
+    if (!(await rankConnect) || !online.base) return;
+    const r = await fetch(online.base + '/cards.json', { cache: 'no-store' });
+    if (!r.ok) return;
+    cards = await r.json() || {};
+    const box = profPanel.querySelector('#pf-fr');
+    if (box && box.dataset.of === (id || '')) putFriends(id);
+  } catch (e) {}
+}
+const frOwn = showProfile;
+showProfile = function () { frOwn(); fillFriends(''); };
+const frOther = showPlayer;
+showPlayer = function (id) {
+  if (!id || id === online.id) return showProfile();
+  frOther(id);
+  if (cards[id]) fillFriends(id);
+};
+chipBtn.onclick = () => showProfile();
+profPanel.addEventListener('click', e => {
+  const b = e.target.closest('[data-pf]');
+  if (b) showPlayer(b.dataset.pf);
+});
+
+// ===== スパイクピンをもらえる機会を増やす =====
+// 毎日のミッションは2倍
+MISSIONS.forEach(m => { m[3] *= 2; });
+const pinRace = openScoreboard;
+openScoreboard = function (after, payload) {
+  // 完走のたびにピン。試合後の表示には、増えた分がまとめて出る
+  const done = after && game.screen === 'match' && !(payload && payload.scoreText === 'FS') &&
+    (game.mode === 'longjump' ? game.phase === 'finished' && game.jumpDistance > 0 : !!game.player.finishTime);
+  pinRace(after, payload);
+  if (!done || game.screen !== 'scoreboard') return;
+  const rank = payload && payload.standings ? payload.standings.findIndex(r => r.isPlayer) + 1 : 0;
+  const pins = 10 + (rank === 1 ? 20 : rank === 2 || rank === 3 ? 10 : 0);
+  P.coin += pins;
+  saveP(); badges();
+  // 試合後の表示にも出す
+  gain.rows = [...(gain.rows || []), ['スパイクピン', '+' + pins, '#38bdf8']];
+  drawGain();
+};
+// 段位戦で新しい段位に初めて上がったら300本 (上げ下げを繰り返しても1回だけ)
+const pinDan = danApply;
+danApply = function (rank) {
+  const d = danData();
+  if (P.danPin === undefined) P.danPin = d.top || d.r;
+  const text = pinDan(rank);
+  if (d.r > P.danPin) { P.danPin = d.r; give(`段位昇格（${DAN[d.r][0]}）`, 300); saveP(); badges(); }
+  return text;
+};
 
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
 (function () {
