@@ -140,7 +140,7 @@
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-1140</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-1200</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -4465,7 +4465,7 @@ animateRunnerPose = function (r, dt) {
   if (r.isPlayer && game.phase === 'running' && game.screen !== 'blocks') {
     // 脚の回転はピッチに合わせてなめらかに変える。遅いピッチはゆったり、速いピッチは一気に回る
     const tapped = gait.last && performance.now() - gait.last < 450;
-    const want = C.cad ? 5 * Math.pow(C.cad / 5, 1.2) : tapped ? 3 : 0;
+    const want = Math.max(C.cad ? 5 * Math.pow(C.cad / 5, 1.2) : tapped ? 3 : 0, r.vx > 0.5 ? r.vx / 2.5 : 0);
     gait.vw = (gait.vw || 0) + (want - (gait.vw || 0)) * (1 - Math.exp(-dt * (want ? 5 : 3)));
     gait.pos += gait.vw * dt;
     r.cad = (r.cad ?? 3) + ((C.cad || (tapped ? 3 : 1)) - (r.cad ?? 3)) * (1 - Math.exp(-dt * 4));
@@ -4827,19 +4827,99 @@ renderer.render = (s, c) => {
   drawNear(s, c);
 };
 
-// ===== 足が地面をとらえて、蹴ったら浮く =====
-const poseGround = animateRunnerPose;
+// ===== 物理にもとづく走り =====
+// 関節角度と接地時間は短距離選手79人の測定値が基準:
+// Miyashiro ほか (2019) Frontiers in Sports and Active Living, 10.3389/fspor.2019.00037
+// 接地0.104秒・滞空0.113秒。接地瞬間 もも+33度/膝の曲げ28度、離地 もも-29度、引きつけ最大148度、もも上げ最大70度
+const DEG = Math.PI / 180, THIGH = 0.45, SHANK = 0.43, ANKLE_H = 0.085, HIP_H = 0.89;
+// 足首の位置 (腰から見て) に届く股関節と膝の角度
+function legIK(x, y) {
+  const d = Math.min(THIGH + SHANK - 0.002, Math.max(0.2, Math.hypot(x, y)));
+  const b = -Math.acos(Math.max(-1, Math.min(1, (d * d - THIGH * THIGH - SHANK * SHANK) / (2 * THIGH * SHANK))));
+  return [Math.atan2(x, -y) - Math.atan2(SHANK * Math.sin(b), THIGH + SHANK * Math.cos(b)), b];
+}
+// 浮いている脚: [進み具合, もも, 膝の曲げ] (度)
+const SWING = [[0.12, -30, 68], [0.34, 4, 132], [0.48, 33, 146], [0.66, 70, 112], [0.8, 63, 68], [0.9, 47, 32]];
+function curve(keys, s, j) {
+  let i = 0;
+  while (i < keys.length - 2 && keys[i + 1][0] <= s) i++;
+  const slope = k => { const a = keys[Math.max(0, k - 1)], b = keys[Math.min(keys.length - 1, k + 1)]; return (b[j] - a[j]) / (b[0] - a[0]); };
+  const p = keys[i], q = keys[i + 1], h = q[0] - p[0], u = Math.max(0, Math.min(1, (s - p[0]) / h)), u2 = u * u, u3 = u2 * u;
+  return (2 * u3 - 3 * u2 + 1) * p[j] + (u3 - 2 * u2 + u) * h * slope(i) + (-2 * u3 + 3 * u2) * q[j] + (u3 - u2) * h * slope(i + 1);
+}
+const posePhysics = animateRunnerPose;
 animateRunnerPose = function (r, dt) {
-  poseGround(r, dt);
-  if (game.screen === 'blocks' || !(game.phase === 'running' || game.phase === 'finished') || r.vx < 1 || r.y > 0.08 || r.clear) return;
-  const reachOf = l => { const a = l.hipJoint.rotation.z, b = l.knee.rotation.z; return 0.45 * Math.cos(a) + 0.43 * Math.cos(a + b); };
+  posePhysics(r, dt);
+  const on = game.screen !== 'blocks' && (game.phase === 'running' || game.phase === 'finished') && r.vx > 2 && !(r.y > 0.08) && !r.clear
+    && !(game.mode === '100m' && !relay && (game.phase === 'finished' || r.finished) && r.x >= TRACK_FINISH_X && r.vx < 4.5);
   const f = r.form || (r.style && r.style.form) || BASE_FORM, K = SHAPE[r.kind] || SHAPE.all;
-  const t = r.phase / (Math.PI * 2) * f.freq * K.freq, u = ((t % 0.5) + 0.5) % 0.5;
-  const air = u > 0.22 ? Math.sin(Math.PI * (u - 0.22) / 0.28) : 0;
-  const want = Math.max(reachOf(r.legL), reachOf(r.legR)) + 0.075 + 0.045 * air * Math.min(1, r.vx / 8);
-  // 号砲直後は少しずつ切り替える
-  const w = Math.min(1, r.soft ? r.soft.t / 0.5 : 0) * Math.min(1, (r.vx - 1) / 3);
-  r.hips.position.y += (want - r.hips.position.y) * w;
+  const t = r.phase / (Math.PI * 2) * f.freq * K.freq;
+  if (!on) { r.run = null; return; }
+  const run = r.run || (r.run = { t, rate: 4.4, pw: 0, legs: [{}, {}], x: r.x });
+  if (dt > 0) {
+    const now = Math.max(0, Math.min(7, (t - run.t) * 2 / dt));
+    run.rate += (now - run.rate) * (1 - Math.exp(-dt * 8));
+  }
+  run.t = t; run.pw = Math.min(1, run.pw + dt / 0.25);
+  const v = r.vx, size = r.root.scale.y || 1, rate = Math.max(1.6, run.rate, v / 2.6), period = 2 / rate;
+  // 接地の割合: 足が届く距離を超えないようにする (ピッチが低いほど滞空が長くなる)
+  const duty = Math.min(0.27, 0.86 * size / (v * period));
+  const lean = -r.torso.rotation.z, drive = Math.max(0, Math.min(1, (lean - 0.2) / 0.8));
+  const reach = v * duty * period / size, land = reach * (0.335 - 0.4 * drive), H = HIP_H - 0.07 * drive;
+  const air = (0.5 - duty) * period, rise = Math.min(0.17, 9.8 * air * air / 8) / size;
+  const lift = Math.max(0.5, Math.min(1, v / 9)) * (1 + (f.lift * K.front - 1) * 0.25);
+  const blend = (o, k, want) => { o[k] += (want - o[k]) * run.pw; };
+  let hip = H, arms = [0, 0];
+  [r.legL, r.legR].forEach((leg, i) => {
+    const u = (((t + i * 0.5) % 1) + 1) % 1, st = run.legs[i];
+    let a, b, foot;
+    if (u < duty) {
+      // 接地中: 足は地面の一点に固定され、体がその上を通り過ぎる
+      if (st.plant === undefined) st.plant = r.x + land * size - v * u * period;
+      const x = Math.max(-0.62, Math.min(0.45, (st.plant - r.x) / size)), p = u / duty;
+      const heel = Math.max(0, Math.min(1, (-x - 0.18) / 0.4));
+      hip = H - 0.015 * Math.sin(Math.PI * p);
+      [a, b] = legIK(x, ANKLE_H + 0.16 * heel * heel - hip);
+      // 足の向き: つま先寄りで着き、蹴り出しでかかとが上がる
+      foot = -0.12 - 0.85 * heel - a - b;
+      st.off = [a / DEG, -b / DEG, foot];
+    } else {
+      st.plant = undefined;
+      const s = (u - duty) / (1 - duty), td = legIK(land, ANKLE_H - H), off = st.off || [-28, 25, -0.6];
+      const keys = [[0, off[0], off[1]], ...SWING.map(([k, th, kn]) => [k, th > 0 ? th * lift : th, kn * (0.55 + 0.45 * lift)]), [1, td[0] / DEG, -td[1] / DEG]];
+      a = curve(keys, s, 1) * DEG; b = -Math.max(8, Math.min(150, curve(keys, s, 2))) * DEG;
+      const touch = -0.12 - td[0] - td[1];
+      foot = s < 0.3 ? off[2] + (0.1 - off[2]) * (s / 0.3) : 0.1 + (touch - 0.1) * ((s - 0.3) / 0.7);
+      if (u > 0.5 - 1e-9 && u < 0.5 + duty || (u >= duty && u < 0.5)) {
+        // 両足が地面を離れている間は、重力どおりの放物線で浮いて落ちる
+        const w = u < 0.5 ? (u - duty) / (0.5 - duty) : -1;
+        if (w >= 0) hip = H + 4 * rise * w * (1 - w);
+      } else if (u > 0.5 + duty) {
+        const w = (u - 0.5 - duty) / (0.5 - duty);
+        hip = H + 4 * rise * w * (1 - w);
+      }
+      // 振り下ろす足が地面にめり込まないようにする
+      const low = hip - (THIGH * Math.cos(a) + SHANK * Math.cos(a + b));
+      if (low < ANKLE_H) [a, b] = legIK(THIGH * Math.sin(a) + SHANK * Math.sin(a + b), ANKLE_H - hip);
+    }
+    blend(leg.hipJoint.rotation, 'z', a);
+    blend(leg.knee.rotation, 'z', b);
+    if (leg.ankle) blend(leg.ankle.rotation, 'z', foot);
+    // 腕は反対の脚と逆向きに釣り合う
+    arms[1 - i] = Math.cos(2 * Math.PI * (u - 0.76));
+  });
+  blend(r.hips.position, 'y', hip);
+  blend(r.hips.position, 'x', 0);
+  r.hips.rotation.y = 0;
+  r.torso.rotation.y = 0.08 * Math.cos(2 * Math.PI * (t - 0.26)) * run.pw;
+  if (r.ex) return;
+  const amp = Math.max(0.45, Math.min(1, v / 9)) * (1 + (f.arm * K.arm - 1) * 0.2);
+  [r.armL, r.armR].forEach((arm, i) => {
+    const sw = arms[i];
+    // 肩の振り幅は約130度、肘は前で深く曲がり後ろで開く
+    blend(arm.shoulder.rotation, 'z', lean * 0.9 + (-0.16 + (sw > 0 ? 1.0 : 1.12) * sw) * amp);
+    blend(arm.elbow.rotation, 'z', 1.62 + 0.48 * sw * amp);
+  });
 };
 
 // ===== 軽くする: 同じ関節の同じ色の部品をまとめる =====
@@ -4927,7 +5007,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-1140';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-1200';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 </body>
 </html>
