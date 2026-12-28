@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-8400</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-8600</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -6170,6 +6170,8 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 70, date: '12/28', title: 'ピッチのバーを見やすく', items: ['ピッチのバーの細かい揺れを抑えた'] },
+  { id: 69, date: '12/28', title: '昇格後のスタートpt', items: ['昇格したら、次の昇格に必要なptの30%からスタート'] },
   { id: 68, date: '12/28', title: 'チャレンジは段位戦から', items: ['チャレンジを開くと最初に段位戦を表示'] },
   { id: 67, date: '12/28', title: '風がタイムに影響するように', items: ['追い風で速く、向かい風で遅くなる（タイムと身長で差が出る）', '追い風2.0m超えは参考記録で、自己ベストにしない', 'ランキングはタイム（風）の形で表示'] },
   { id: 66, date: '12/28', title: 'アイコンと写真', items: ['バナーの名前の横にアイコン（18種類）', '写真も登録できる（表示はフレンドだけ）', 'プロフィールの「アイコンを変える」から'] },
@@ -6710,7 +6712,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1228-8400';
+const UI_VER = '1228-8600';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8614,7 +8616,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-8400';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-8600';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== やり込み: ゴースト対戦・参加標準記録・記録ノート =====
@@ -8833,7 +8835,19 @@ yariBtn.onclick = showYari;
 document.getElementById('home-sub').appendChild(yariBtn);
 
 // ===== 体力とピッチのメーター (右上に同じ形で2本) =====
-let kmeter = null;
+let kmeter = null, kcad = 0, kcadAt = 0;
+// メーターに出すピッチ: タップ間の細かいぶれをならす (走りの計算には使わない)
+function meterCad(now) {
+  const n = C.taps.length;
+  let v = C.cad;
+  if (v && n > 1) {
+    const avg = (C.taps[n - 1] - C.taps[0]) / (n - 1);
+    if (now - C.taps[n - 1] < avg * 1.6) v = Math.max(1, Math.min(6, 1000 / avg));
+  }
+  kcad = !v || !kcad || now - kcadAt > 500 ? v : kcad + (v - kcad) * (1 - Math.exp(-(now - kcadAt) / 220));
+  kcadAt = now;
+  return kcad;
+}
 function drawMeter() {
   if (!kmeter) {
     kmeter = document.createElement('div');
@@ -8847,11 +8861,12 @@ function drawMeter() {
   sb.style.background = C.stam > 0.5 ? '#7dff8a' : C.stam > 0.25 ? '#ffd23a' : '#ff5a4a';
   st.querySelector('em').textContent = Math.round(C.stam * 100);
   // 白い枠が適正ピッチ。緑=適正、黄=遅い、赤=速すぎ
-  const color = !C.cad || C.cad < ideal - 0.2 ? '#ffb52e' : C.cad > ideal + 0.2 ? '#ff5a4a' : '#7dff8a';
+  const cad = meterCad(performance.now());
+  const color = !cad || cad < ideal - 0.2 ? '#ffb52e' : cad > ideal + 0.2 ? '#ff5a4a' : '#7dff8a';
   const pb = cd.querySelector('i'), zone = cd.querySelector('b'), num = cd.querySelector('em');
-  pb.style.width = `${pos(C.cad)}%`; pb.style.background = color;
+  pb.style.width = `${pos(cad)}%`; pb.style.background = color;
   zone.style.left = `${pos(ideal - 0.2)}%`; zone.style.width = `${pos(ideal + 0.2) - pos(ideal - 0.2)}%`;
-  num.textContent = C.cad ? C.cad.toFixed(1) : '—'; num.style.color = color;
+  num.textContent = cad ? cad.toFixed(1) : '—'; num.style.color = color;
 }
 document.head.insertAdjacentHTML('beforeend', `<style>
 #kmeter{position:absolute;right:calc(max(10px,var(--sar,0px)) + 56px);top:9px;z-index:24;pointer-events:none;font-family:var(--gf);color:#fff;font-size:12px;text-shadow:0 1px 3px #000}
@@ -8987,7 +9002,7 @@ function danApply(rank) {
   d.pending = false; d.n++; if (k === 0) d.win++;
   d.p += gain;
   let move = '';
-  if (d.p >= DAN_NEED[d.r]) { if (d.r < DAN.length - 1) { d.r++; d.p = 20; move = '　昇格！'; } }
+  if (d.p >= DAN_NEED[d.r]) { if (d.r < DAN.length - 1) { d.r++; d.p = Math.round((DAN_NEED[d.r] || DAN_NEED[d.r - 1]) * 0.3); move = '　昇格！'; } }
   else if (d.p < 0) { if (d.r > 0) { d.r--; d.p = Math.round(DAN_NEED[d.r] * 0.3); move = '　降格'; } else d.p = 0; }
   d.top = Math.max(d.top, d.r);
   saveP();
@@ -9056,7 +9071,7 @@ function danStartRace() {
 function danHtml() {
   const d = danData(), [name, lo, hi, loss, col] = DAN[d.r];
   return `<div class="yr" style="border-color:${col}"><span style="font-size:26px;color:${col}">${name}</span><b style="font-size:22px">${d.p}${d.r === DAN.length - 1 ? 'pt' : ' / ' + DAN_NEED[d.r]}</b></div>
-<div class="ys">相手は ${lo.toFixed(2)}〜${hi.toFixed(2)}。${d.r < DAN.length - 1 ? DAN_NEED[d.r] + 'ptで昇格、' : ''}0ptを下回ると降格（下の段位の30%から）。途中でやめると8着の扱い</div>
+<div class="ys">相手は ${lo.toFixed(2)}〜${hi.toFixed(2)}。${d.r < DAN.length - 1 ? DAN_NEED[d.r] + 'ptで昇格、' : ''}0ptを下回ると降格。昇格・降格したら、その段位の30%から。途中でやめると8着の扱い</div>
 <div class="ys">1着 +40 ／ 2着 +25 ／ 3着 +15 ／ 4着 +5 ／ 5〜8着 −${[5, 10, 15, 20].map(v => Math.round(v * loss)).join('・')}</div>
 <button class="yb on" style="width:100%;font-size:20px;padding:12px" data-dan="1">段位戦を走る</button>
 <div class="yr"><span>出場</span><b>${d.n}回</b></div><div class="yr"><span>1着</span><b>${d.win}回</b></div><div class="yr"><span>最高段位</span><b>${DAN[d.top][0]}</b></div>`;
