@@ -178,7 +178,7 @@ window.addEventListener('orientationchange',function(){setTimeout(nudge,400);});
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-2400</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-2500</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -3796,7 +3796,7 @@ let rankEvent = 'total', rankScope = 'players';
 function rankRows(k) {
   const low = EVENTS.find(e => e[0] === k)[3];
   let rows = rankScope === 'players' ? [] : cpuBoard(k);
-  online.rows.filter(r => r.id !== online.id).map(r => k === 'total' ? { ...r, total: totalOf(r) } : r).filter(r => typeof r[k] === 'number' && r[k] > 0).forEach(r => rows.push({ name: String(r.name || '').slice(0, 10), pref: PREFS.includes(r.pref) ? r.pref : '?', v: r[k] }));
+  online.rows.filter(r => r.id !== online.id).map(r => k === 'total' ? { ...r, total: totalOf(r) } : r).filter(r => typeof r[k] === 'number' && r[k] > 0).forEach(r => rows.push({ id: r.id, name: String(r.name || '').slice(0, 10), pref: PREFS.includes(r.pref) ? r.pref : '?', v: r[k] }));
   const mine = myBest(k);
   if (mine !== null) rows.push({ name: PF.name || 'あなた', pref: myPref, v: +mine.toFixed(2), me: true });
   if (rankScope === 'pref') rows = rows.filter(r => r.pref === myPref);
@@ -5820,7 +5820,7 @@ drawRank = function () {
 <div style="font-size:11px;opacity:.75">${esc(r.pref)}${badge(r)}</div>
 <div style="font:800 ${i ? 14 : 17}px monospace;color:${c}">${fmt(rankEvent, r.v)}</div>
 <div style="height:${h}px;margin-top:2px;border-radius:10px 10px 0 0;background:linear-gradient(${c},${dark});font:900 22px sans-serif;color:#fff;display:flex;align-items:center;justify-content:center">${i + 1}</div></div>`; };
-  const line = (r, i) => `<div style="max-width:620px;margin:3px auto;padding:6px 12px;border-radius:10px;display:flex;align-items:center;gap:10px;text-align:left;background:${r.me ? 'linear-gradient(90deg,#b45309,#7c2d12)' : r.cpu ? '#0f172a' : '#1e293b'};border:1px solid ${r.me ? '#fbbf24' : '#ffffff14'}"><b style="width:30px;color:#94a3b8">${i + 1}</b><span style="flex:1;min-width:0">${esc(r.name)} <small style="opacity:.65">${esc(r.pref)}</small>${badge(r)}</span><small style="color:#f87171;font-family:monospace">${gap(r)}</small><b style="font-family:monospace;min-width:70px;text-align:right">${fmt(rankEvent, r.v)}</b></div>`;
+  const line = (r, i) => `<div style="max-width:620px;margin:3px auto;padding:6px 12px;border-radius:10px;display:flex;align-items:center;gap:10px;text-align:left;background:${r.me ? 'linear-gradient(90deg,#b45309,#7c2d12)' : r.cpu ? '#0f172a' : '#1e293b'};border:1px solid ${r.me ? '#fbbf24' : '#ffffff14'}"><b style="width:30px;color:#94a3b8">${i + 1}</b><span style="flex:1;min-width:0">${esc(r.name)} <small style="opacity:.65">${esc(r.pref)}</small>${badge(r)}</span>${r.id && !r.me ? frTag(r.id) : ''}<small style="color:#f87171;font-family:monospace">${gap(r)}</small><b style="font-family:monospace;min-width:70px;text-align:right">${fmt(rankEvent, r.v)}</b></div>`;
   const note = { loading: '記録を読み込み中…', on: PF.name ? '' : 'プロフィールで名前を決めると、記録が表示されます', off: IN_APP ? 'このアプリ内ではランキングを使えません。SafariかChromeで開いてください' : '今は記録を読めません', readonly: '記録を送れませんでした' }[online.state] || '';
   const others = online.rows.filter(r => r.id !== online.id), seen = new Set(rows.map(r => r.name));
   const empty = rankScope === 'players' ? others.filter(r => !seen.has(String(r.name || '').slice(0, 10))) : [];
@@ -5832,7 +5832,7 @@ drawRank = function () {
 ${rows.length ? `<div style="max-width:520px;margin:4px auto 8px;display:flex;gap:6px;align-items:flex-end">${stand(1)}${stand(0)}${stand(2)}</div>` : '<div style="margin:14px">この種目の記録はまだありません</div>'}
 ${at >= 0 ? `<div style="color:#fbbf24;margin:4px;font-weight:800">あなたは ${rows.length}人中 ${at + 1}位${at > 0 ? `　ひとつ上まで ${total ? Math.round(rows[at - 1].v === rows[at].v ? 0 : Math.abs(rows[at - 1].v - rows[at].v)) + '点' : Math.abs(rows[at - 1].v - rows[at].v).toFixed(2)}` : ''}</div>` : ''}
 ${rest}
-${empty.map(r => `<div style="max-width:620px;margin:3px auto;padding:6px 12px;border-radius:10px;text-align:left;background:#1e293b;opacity:.65">${esc(String(r.name || '').slice(0, 10))} <small>この種目の記録なし</small></div>`).join('')}
+${empty.map(r => `<div style="max-width:620px;margin:3px auto;padding:6px 12px;border-radius:10px;text-align:left;background:#1e293b;opacity:.65">${esc(String(r.name || '').slice(0, 10))} <small>この種目の記録なし</small> ${frTag(r.id)}</div>`).join('')}
 <div style="color:#94a3b8;margin-top:8px;font-size:12px">${online.state === 'on' ? `記録を送っているほかのプレイヤー: ${others.length}人<br>` : ''}${!PF.name ? 'あなた: 名前が未登録のため送っていません' : online.send === 'ok' ? 'あなたの記録: 送信できています' : online.send === 'ng' ? 'あなたの記録: 送れませんでした' : online.state === 'off' ? 'サーバーにつながっていません' : ''}</div>`;
 };
 // 開くたびに最新の記録を取り直す
@@ -5909,6 +5909,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 13, date: '12/28', title: 'フレンド申請と招待', items: ['ランキングからフレンド申請', '届いた申請はフレンド欄で承認', 'フレンドを試合に招待'] },
   { id: 12, date: '12/28', title: 'ガチャのボタン', items: ['ガチャを引くボタンを新しい見た目に'] },
   { id: 11, date: '12/28', title: '総体と閉じるボタン', items: ['総体4継を前の形（地区大会から）に戻しました', '閉じるボタンを画面の上端に'] },
   { id: 10, date: '12/28', title: 'ガチャと選択画面', items: ['ガチャで出たものを大きく表示', 'バナー装飾のランクを色で表示', '選択画面を専用のものに', '下のメニューに絵を追加', '閉じる・戻るの音を削除'] },
@@ -6386,7 +6387,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1228-2400';
+const UI_VER = '1228-2500';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -6816,6 +6817,158 @@ const markClose = root => {
 markClose(document.body);
 if (typeof MutationObserver !== 'undefined') new MutationObserver(list => list.forEach(m => m.addedNodes.forEach(markClose))).observe(document.body, { childList: true, subtree: true });
 
+// ===== フレンド申請と試合への招待 (自分のカードに書いて、相手が読む) =====
+P.sent = P.sent || []; P.declined = P.declined || [];
+const idList = v => (Array.isArray(v) ? v : []).filter(x => typeof x === 'string' && x.length < 129).slice(0, 60);
+const cardOf = id => cards[id] || {};
+const cardName = id => String(cardOf(id).name || (online.rows.find(r => r.id === id) || {}).name || '?').slice(0, 10);
+const plainCard = myCard;
+myCard = function () {
+  const row = plainCard();
+  row.friends = P.friends.slice(-50); row.req = P.sent.slice(-30);
+  if (P.inv) row.inv = P.inv;
+  return row;
+};
+const incoming = () => Object.keys(cards).filter(id => id !== online.id && cards[id] && cards[id].name && idList(cards[id].req).includes(online.id) && !P.friends.includes(id) && !P.declined.includes(id));
+function beFriend(id) {
+  if (!P.friends.includes(id)) P.friends.push(id);
+  P.sent = P.sent.filter(x => x !== id); P.declined = P.declined.filter(x => x !== id);
+}
+function askFriend(id) {
+  if (!PF.name) { frMsg = 'プロフィールで名前を決めると使えます'; return; }
+  if (!id || id === online.id) return;
+  if (idList(cardOf(id).req).includes(online.id)) beFriend(id);
+  else if (!P.sent.includes(id)) P.sent.push(id);
+  P.declined = P.declined.filter(x => x !== id);
+  saveP(); publishCard().catch(() => {});
+}
+// 相手が承認していたら、こちらもフレンドにする
+function syncFriends() {
+  const done = P.sent.filter(id => idList(cardOf(id).friends).includes(online.id) || idList(cardOf(id).req).includes(online.id));
+  if (!done.length) return;
+  done.forEach(beFriend); saveP(); publishCard().catch(() => {});
+}
+function friendBadge() {
+  const n = online.id ? incoming().length : 0;
+  document.querySelectorAll('#home-sub > button').forEach(b => {
+    if (!b.textContent.includes('フレンド')) return;
+    let i = b.querySelector('.frn');
+    if (!n) { if (i) i.remove(); return; }
+    if (!i) { i = document.createElement('i'); i.className = 'frn'; b.appendChild(i); }
+    i.textContent = n;
+  });
+}
+function frTag(id) {
+  if (!window.TFGP_ONLINE || !id || id === online.id) return '';
+  if (P.friends.includes(id)) return '<small class="frs">フレンド</small>';
+  if (P.sent.includes(id)) return '<small class="frs">申請中</small>';
+  return `<button class="fra" data-fr="${esc(id)}">申請</button>`;
+}
+rankPanel.addEventListener('click', e => {
+  const b = e.target.closest('[data-fr]'); if (!b) return;
+  e.stopPropagation();
+  if (!PF.name) { b.textContent = '名前を登録してね'; return; }
+  askFriend(b.dataset.fr); se('ok'); drawRank();
+}, true);
+
+const plainLoad = loadCards;
+loadCards = async function () { await plainLoad(); syncFriends(); drawFriends(); friendBadge(); };
+const plainFriends = drawFriends;
+drawFriends = function () {
+  plainFriends();
+  if (frPanel.style.display !== 'block') return;
+  if (frView === 'find') frPanel.querySelectorAll('[data-a="pick"]').forEach(b => { const sent = P.sent.includes(b.dataset.id); b.textContent = sent ? '申請中' : '申請する'; });
+  const add = frPanel.querySelector('[data-a="add"]'); if (add) add.textContent = '申請する';
+  if (frView !== 'list') return;
+  frPanel.querySelectorAll('[data-a="del"]').forEach(b => {
+    const id = b.dataset.id, both = idList(cardOf(id).friends).includes(online.id) || idList(cardOf(id).req).includes(online.id);
+    b.insertAdjacentHTML('beforebegin', both ? `<button ${BTN} data-a="invite" data-id="${esc(id)}">招待</button>` : P.sent.includes(id) ? '<small class="frs">申請中</small>' : `<button ${BTN} data-a="ask" data-id="${esc(id)}">申請</button>`);
+  });
+  const asks = incoming().map(id => banner(id, cards[id], `<button ${BTN} data-a="ok" data-id="${esc(id)}">承認</button><button ${BTN} data-a="no" data-id="${esc(id)}">断る</button>`)).join('');
+  const waiting = P.sent.filter(id => !P.friends.includes(id));
+  const tail = (asks ? `<div style="margin-top:8px;color:#7dff8a">届いたフレンド申請</div>${asks}` : '') + (waiting.length ? `<div class="frs" style="margin:6px">承認待ち: ${waiting.map(id => esc(cardName(id))).join('、')}</div>` : '');
+  const mine = frPanel.querySelector('[data-a="copy"]');
+  (mine ? mine.parentElement : frPanel.lastElementChild).insertAdjacentHTML('afterend', tail);
+};
+const plainPress = frPanel.onclick;
+frPanel.onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const { a, id } = b.dataset;
+  if (a === 'add') {
+    const code = frPanel.querySelector('#fr-code').value.trim().toUpperCase(), hit = Object.keys(cards).concat(online.rows.map(r => r.id)).find(k => k !== online.id && codeOf(k) === code);
+    frMsg = hit ? '' : 'そのコードの人は見つかりません';
+    if (hit) { askFriend(hit); frView = 'list'; }
+  } else if (a === 'pick' || a === 'ask') askFriend(id);
+  else if (a === 'ok') { beFriend(id); saveP(); publishCard().catch(() => {}); }
+  else if (a === 'no') { P.declined.push(id); saveP(); }
+  else if (a === 'invite') return invite(id);
+  else {
+    if (a === 'del') { P.declined.push(id); P.sent = P.sent.filter(x => x !== id); }
+    plainPress(e);
+    if (a === 'del') publishCard().catch(() => {});
+    return;
+  }
+  drawFriends(); friendBadge();
+};
+async function invite(id) {
+  if (!lobbyRoom) { frMsg = '今はつながりません'; return drawFriends(); }
+  frPanel.style.display = 'none';
+  if (!race) { showRoom(); await enter(String(1000 + Math.floor(Math.random() * 9000))); } else showRoom();
+  if (!race) return;
+  P.inv = { to: id, code: race.name.slice(5), at: Date.now() };
+  roomMsg = `${esc(cardName(id))}さんを招待しました`;
+  saveP(); showRoom(); publishCard().catch(() => {});
+}
+
+const invW = document.createElement('div');
+invW.id = 'invw';
+document.body.appendChild(invW);
+['pointerdown', 'touchstart'].forEach(t => invW.addEventListener(t, e => e.stopPropagation()));
+function checkInvite() {
+  if (race || game.screen !== 'menu' || invW.style.display === 'flex') return;
+  const from = P.friends.find(id => { const v = cardOf(id).inv; return v && v.to === online.id && /^\d{4}$/.test(v.code) && Math.abs(Date.now() - Number(v.at)) < 300000 && P.invSeen !== id + v.at; });
+  if (!from) return;
+  const v = cards[from].inv;
+  invW.innerHTML = `<div class="box"><div style="color:#7dff8a">試合の招待</div><div style="font-size:24px;margin:8px">${esc(cardName(from))} さんから</div><button class="main" data-j="1">参加する</button><button data-j="0">断る</button></div>`;
+  invW.style.display = 'flex'; se('open');
+  invW.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    invW.style.display = 'none'; P.invSeen = from + v.at; saveP();
+    if (b.dataset.j !== '1') return;
+    document.querySelectorAll('.pnl').forEach(x => { x.style.display = 'none'; });
+    showRoom(); if (lobbyRoom) enter(v.code); else { roomMsg = '今はつながりません'; showRoom(); }
+  };
+}
+let pollBusy = false;
+async function pollCards() {
+  if (pollBusy || !window.TFGP_ONLINE || game.screen !== 'menu' || document.hidden || !PF.name) return;
+  pollBusy = true;
+  try {
+    if (await rankConnect && online.auth) {
+      if (P.inv && !race) { P.inv = null; saveP(); await publishCard(); }
+      const r = await fetch(online.base + '/cards.json', { cache: 'no-store' });
+      if (r.ok) {
+        cards = await r.json() || {};
+        if (!cards[online.id]) await publishCard();
+        syncFriends(); friendBadge(); checkInvite();
+      }
+    }
+  } catch (e) {}
+  pollBusy = false;
+}
+if (window.TFGP_ONLINE && typeof setInterval === 'function') { setTimeout(pollCards, 6000); setInterval(pollCards, 15000); }
+
+document.head.insertAdjacentHTML('beforeend', `<style>
+.pnl button.fra{padding:4px 12px !important;margin:0 !important;color:#7dff8a !important;font-size:13px}
+.frs{color:#9aa79a;font-size:12px;white-space:nowrap}
+#home-sub > button{position:relative}
+#home-sub .frn{position:absolute;top:2px;right:18%;min-width:18px;border-radius:9px;background:#ef4444;color:#fff;font:400 12px/18px var(--gf);font-style:normal;text-shadow:none}
+#invw{display:none;position:fixed;inset:0;z-index:210;background:#000b;align-items:center;justify-content:center;font-family:var(--gf)}
+#invw .box{background:var(--led);border:4px solid #555d66;border-radius:10px;padding:14px 22px;text-align:center;color:#fff;min-width:260px}
+#invw button{border:2px solid #555d66;border-radius:6px;background:#151a15;color:var(--amb);font:400 17px var(--gf);padding:11px 22px;margin:6px}
+#invw button.main{background:var(--amb);border-color:var(--amb);color:#111}
+</style>`);
+
     window.onload = function() {
       loadBlockConfig();
       refreshMenuPB();
@@ -6830,7 +6983,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-2400';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-2500';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
