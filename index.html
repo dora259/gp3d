@@ -178,7 +178,7 @@ window.addEventListener('orientationchange',function(){setTimeout(nudge,400);});
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-3700</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-3800</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -5943,6 +5943,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 26, date: '12/28', title: 'データの復元', items: ['消えたフレンドを自動で戻す', '途中で切れたコードも読める分を戻せる'] },
   { id: 25, date: '12/28', title: '引き継ぎの入力欄を改善', items: ['コードの貼り付け欄を新しくした', '読めないときは理由を表示'] },
   { id: 24, date: '12/28', title: '引き継ぎの不具合を修正', items: ['引き継ぐとフレンドや実績が消える不具合を修正'] },
   { id: 23, date: '12/28', title: 'レース画面とアイコン', items: ['光・影・トラックの質感を改善', 'スタートは斜め上からの視点に', '実績の画面を整理', 'フレンドのオンライン表示を追加', 'ホーム画面のアイコンを変更'] },
@@ -6433,7 +6434,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1228-3700';
+const UI_VER = '1228-3800';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -6891,6 +6892,12 @@ function askFriend(id) {
 }
 // 相手が承認していたら、こちらもフレンドにする
 function syncFriends() {
+  // 引き継ぎの不具合で一覧が空になった人は、自分をフレンドにしている相手から戻す (1回だけ)
+  if (!P.refriend && online.id && Object.keys(cards).length) {
+    P.refriend = 1;
+    if (!P.friends.length) Object.keys(cards).filter(id => id !== online.id && idList(cardOf(id).friends).includes(online.id)).forEach(beFriend);
+    saveP(); publishCard().catch(() => {});
+  }
   const done = P.sent.filter(id => idList(cardOf(id).friends).includes(online.id) || idList(cardOf(id).req).includes(online.id));
   if (!done.length) return;
   done.forEach(beFriend); saveP(); publishCard().catch(() => {});
@@ -7887,7 +7894,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-3700';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-3800';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
@@ -7899,6 +7906,42 @@ if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setIte
   // 保存データをまとめたコード (別の保存場所や新しい端末に移すため)
   const mine = () => { const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.indexOf('tfgp') === 0) o[k] = localStorage.getItem(k); } } catch (e) {} return o; };
   const makeCode = () => 'TFGP1.' + btoa(unescape(encodeURIComponent(JSON.stringify(mine()))));
+  // 途中で切れた JSON は、最後まで読めた所で閉じ直す
+  const mend = t => {
+    const open = []; let str = false, cut = 0, close = '';
+    for (let i = 0; i < t.length; i++) {
+      const c = t[i];
+      if (str) { if (c === '\\') i++; else if (c === '"') str = false; continue; }
+      if (c === '"') str = true;
+      else if (c === '{' || c === '[') { open.push(c === '{' ? '}' : ']'); cut = i + 1; close = open.slice().reverse().join(''); }
+      else if (c === '}' || c === ']') { open.pop(); cut = i + 1; close = open.slice().reverse().join(''); }
+      else if (c === ',') { cut = i; close = open.slice().reverse().join(''); }
+    }
+    try { const v = t.slice(0, cut) + close; JSON.parse(v); return v; } catch (e) { return null; }
+  };
+  // 切れたコードから、読める分だけ取り出す
+  const salvage = b64 => {
+    let bin = '', text = null;
+    try { bin = atob(b64.replace(/=+$/, '').slice(0, Math.floor(b64.replace(/=+$/, '').length / 4) * 4)); } catch (e) { return false; }
+    for (let k = 0; k < 4 && text === null; k++) try { text = decodeURIComponent(escape(bin.slice(0, bin.length - k))); } catch (e) {}
+    if (text === null) return false;
+    const got = {}, re = /"(tfgp[\w]*)":"((?:[^"\\]|\\.)*)("?)/g;
+    let m;
+    while ((m = re.exec(text))) {
+      try {
+        const v = JSON.parse('"' + (m[3] ? m[2] : m[2].replace(/\\(u[0-9a-fA-F]{0,3})?$/, '')) + '"');
+        if (m[3]) got[m[1]] = v;
+        else if (m[1] !== 'tfgp_fb') { const w = mend(v); if (w) got[m[1]] = w; }
+      } catch (e) {}
+    }
+    const keys = Object.keys(got);
+    if (!keys.length) return false;
+    const has = (k, name) => `${name}：${got[k] ? '戻せる' : 'コードに入っていない（今のまま）'}`;
+    if (!confirm(['コードが途中で切れています。読める分だけ戻しますか？', has('tfgp_progress', '実績・硬貨'), has('tfgp_locker', 'ロッカー'), has('tfgp3d_records_v2', '自己ベスト'), has('tfgp_profile', 'プロフィール')].join('\n'))) return false;
+    keys.forEach(k => localStorage.setItem(k, got[k]));
+    Storage.prototype.setItem = () => {};
+    return true;
+  };
   // 前後に余分な文字があっても、コードの部分だけを読む。ダメなときは理由を返す
   const readCode = text => {
     const t = String(text).replace(/[\s\u200B-\u200D\u2060\uFEFF]/g, ''), n = t.length;
@@ -7911,7 +7954,7 @@ if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setIte
       // 再読み込みの直前に、今の空のデータで上書きされないようにする
       Storage.prototype.setItem = () => {};
       return '';
-    } catch (e) { return `コードが途中で切れているか、一部が変わっています（${m[0].length}文字）`; }
+    } catch (e) { return salvage(m[1]) ? '' : `コードが途中で切れているか、一部が変わっています（${m[0].length}文字）`; }
   };
   const btn = 'style="background:#fbbf24;border:0;border-radius:12px;padding:10px 22px;color:#111827;font:900 15px sans-serif;margin:4px"';
   const sub = 'style="background:#1e293b;border:1px solid #475569;border-radius:10px;padding:8px 16px;color:#fff;font:800 13px sans-serif;margin:4px"';
