@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-5400</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-5500</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -6007,6 +6007,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 42, date: '12/28', title: 'やり込み要素を追加', items: ['下の「チャレンジ」からゴースト対戦', '大会に参加標準記録', '記録ノート'] },
   { id: 41, date: '12/28', title: '読み込みを高速化', items: ['ゲーム本体を約9分の1の大きさに', '音楽はメニュー画面から流れるように'] },
   { id: 40, date: '12/28', title: '起動の不具合を修正', items: ['開いた時に古いメニューが出て固まることがあるのを修正'] },
   { id: 39, date: '12/28', title: '古参限定バッジ', items: ['前からあったバッジは古参限定に（持っている人はそのまま）'] },
@@ -6513,7 +6514,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1228-5400';
+const UI_VER = '1228-5500';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8418,9 +8419,220 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-5400';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-5500';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
+// ===== やり込み: ゴースト対戦・参加標準記録・記録ノート =====
+const GH_EV = { t100: '100m', t200: '200m', t110h: '110mH' };
+const ghEvent = () => relay || game.mode !== '100m' ? null : hur ? 't110h' : m200 ? 't200' : 't100';
+// ゴーストは端末に保存 (引き継ぎコードが長くならないように tfgp で始めない名前にする)
+const ghLoad = () => { try { return JSON.parse(localStorage.getItem('gp3d_ghost')) || {}; } catch (e) { return {}; } };
+let ghStore = ghLoad(), ghPick = 'me';
+try { ghPick = localStorage.getItem('gp3d_ghost_pick') || 'me'; } catch (e) {}
+const ghList = m => [[m.root.position, 'x', 0], [m.root.position, 'y', 0], [m.root.position, 'z', 0], [m.hips.position, 'x', 0], [m.hips.position, 'y', 0], [m.root.rotation, 'y', 1],
+  ...[m.hips, m.torso, m.legL.hipJoint, m.legR.hipJoint, m.armL.shoulder, m.armR.shoulder].flatMap(o => ['x', 'y', 'z'].map(k => [o.rotation, k, 1])),
+  ...[m.legL.knee, m.legR.knee, m.armL.elbow, m.armR.elbow, ...(m.legL.ankle ? [m.legL.ankle, m.legR.ankle] : [])].map(o => [o.rotation, 'z', 1])];
+const GH_HZ = 15, TAU = Math.PI * 2, wrapA = a => a - TAU * Math.round(a / TAU);
+// 1コマ: 走った距離(cm)2バイト + 残りは1バイトずつ
+function ghFrame(r) {
+  const list = ghList(r), out = [];
+  list.forEach(([o, k, angle], i) => {
+    if (i === 0) { const v = Math.max(0, Math.min(65535, Math.round((o[k] - TRACK_START_X + 20) * 100))); out.push(v >> 8, v & 255); }
+    else {
+      const v = i === 2 ? o[k] - getLaneZ(r.laneNum) : angle ? wrapA(o[k]) : o[k];
+      out.push(Math.max(0, Math.min(255, Math.round(v * 40) + 128)));
+    }
+  });
+  return out;
+}
+const ghEncode = frames => btoa(frames.map(f => String.fromCharCode(...f)).join(''));
+function ghDecode(g) {
+  const s = atob(g.d), n = g.n;
+  const frames = [];
+  for (let p = 0; p + n <= s.length; p += n) {
+    const f = [(s.charCodeAt(p) * 256 + s.charCodeAt(p + 1)) / 100 - 20];
+    for (let i = 2; i < n; i++) f.push((s.charCodeAt(p + i) - 128) / 40);
+    frames.push(f);
+  }
+  return frames;
+}
+let ghRec = null, ghRun = null, ghModel = null, ghData = null, ghSaved = false;
+function ghRemove() { if (ghModel) scene.remove(ghModel.root); ghModel = null; ghData = null; }
+function ghMake(g, name) {
+  const r = createRunner({ name, bib: 0, laneNum: game.player.laneNum, color: 0x35e0ff, isPlayer: false, topSpeed: 10, accelFactor: 1 });
+  const mats = new Map();
+  r.root.traverse(o => {
+    if (!o.isMesh) return;
+    if (!mats.has(o.material)) mats.set(o.material, new THREE.MeshBasicMaterial({ color: 0x55e6ff, transparent: true, opacity: 0.42, depthWrite: false }));
+    o.material = mats.get(o.material); o.castShadow = o.receiveShadow = false;
+  });
+  r.root.visible = false;
+  return r;
+}
+const ghSetup = setupEntities;
+setupEntities = function () { ghRemove(); ghRec = null; ghSaved = false; ghSetup(); };
+// 走り始めに、選んだ相手のゴーストを用意する
+function ghBegin() {
+  const ev = ghEvent();
+  ghRec = ev ? [] : null; ghSaved = false; ghRemove();
+  if (!ev || ghPick === 'off') return;
+  const g = ghPick === 'me' ? ghStore[ev] : (ghCache[ghPick] || {})[ev];
+  if (!g || !g.d) return;
+  const probe = ghList(game.player).length + 1; // 1コマのバイト数
+  if (g.n !== probe) return;
+  ghData = { frames: ghDecode(g), t: g.t, name: ghPick === 'me' ? '自己ベスト' : g.name };
+  ghModel = ghMake(g, ghData.name);
+}
+function ghPose() {
+  const fr = ghData.frames, at = Math.max(0, game.time * GH_HZ), i = Math.min(fr.length - 1, Math.floor(at)), a = fr[i], b = fr[Math.min(fr.length - 1, i + 1)], k = Math.min(1, at - i);
+  ghList(ghModel).forEach(([o, key, angle], n) => {
+    const v = a[n] + (angle ? wrapA(b[n] - a[n]) : b[n] - a[n]) * k;
+    o[key] = n === 0 ? TRACK_START_X + v : n === 2 ? getLaneZ(ghModel.laneNum) + v - 0.55 : v;
+  });
+  ghModel.root.visible = true;
+}
+function ghFinish() {
+  const ev = ghEvent(), p = game.player;
+  if (!ev || !ghRec || ghSaved || !p.finishTime || game.time < p.finishTime + 0.8) return;
+  ghSaved = true;
+  const t = +p.finishTime.toFixed(2), old = ghStore[ev], n = ghList(p).length + 1;
+  if (old && old.n === n && old.t <= t) return;
+  ghStore[ev] = { t, n, d: ghEncode(ghRec), name: PF.name || '名無し' };
+  try { localStorage.setItem('gp3d_ghost', JSON.stringify(ghStore)); } catch (e) {}
+  ghPublish(ev).catch(() => {});
+}
+function ghTick() {
+  if (rp.on) { if (ghModel) ghModel.root.visible = false; return; }
+  if (game.screen !== 'match') { if (ghModel) ghModel.root.visible = false; return; }
+  if (game.phase === 'marks' || game.phase === 'set') { if (ghRec === null || ghRec.length) ghBegin(); if (ghModel) ghModel.root.visible = false; return; }
+  if (game.phase !== 'running' && game.phase !== 'finished') return;
+  if (ghRec && !ghSaved) while (ghRec.length <= game.time * GH_HZ && ghRec.length < 600) ghRec.push(ghFrame(game.player));
+  if (ghModel) ghPose();
+  ghFinish();
+}
+const ghAnimate = animate;
+animate = function (now) { ghAnimate(now); ghTick(); };
+// フレンドへの共有: 部屋と同じ場所に、自分のぶんだけ書く
+const ghCache = {};
+async function ghPublish(ev) {
+  if (!ghStore[ev] || !(await rankConnect) || !online.auth) return;
+  await fetch(`${online.base}/rooms/ghost-${ev}/${online.id}.json?auth=${await online.auth()}`, { method: 'PUT', body: JSON.stringify({ ...ghStore[ev], ts: { '.sv': 'timestamp' } }) });
+}
+async function ghFetch(id) {
+  if (!(await rankConnect) || !online.auth) throw new Error('offline');
+  const got = {};
+  await Promise.all(Object.keys(GH_EV).map(async ev => {
+    const r = await fetch(`${online.base}/rooms/ghost-${ev}/${id}.json?auth=${await online.auth()}`, { cache: 'no-store' });
+    if (!r.ok) throw new Error(r.status);
+    const g = await r.json(); if (g && g.d) got[ev] = g;
+  }));
+  return ghCache[id] = got;
+}
+
+// ----- 参加標準記録 (100mの自己ベストで出場できる大会が増える) -----
+const STD = [null, null, 11.0, 10.7, 10.35, 10.0];
+const qualified = i => !STD[i] || (myBest('t100') || 99) <= STD[i] || (P.qual || []).includes(i);
+const labelStd = () => [...levelSel.options].forEach((o, i) => o.textContent = `大会: ${levelName(LEVELS[i])}` + (qualified(i) ? '' : `（要 ${STD[i].toFixed(2)}）`));
+const stdStart = startMatch;
+startMatch = function () {
+  if (gp) {
+    // 勝ち上がって次の大会に進むときは、そのまま出場権になる
+    if (gpLevelNext !== null) { P.qual = [...new Set([...(P.qual || []), gpLevelNext])]; saveP(); }
+    else if (!qualified(gpLevel)) { yariView = 'std'; yariMsg = `${levelName(LEVELS[gpLevel])}に出るには、100mで ${STD[gpLevel].toFixed(2)} を切る必要があります`; showYari(); return; }
+  }
+  stdStart();
+};
+levelSel.addEventListener('pointerdown', labelStd, true);
+document.addEventListener('pointerdown', () => { if (game.screen === 'menu') labelStd(); }, true);
+
+// ----- 記録ノート -----
+const noteSave = saveRecord;
+saveRecord = function (mode, v) {
+  const k = relay ? 'tR' : mode === 'longjump' ? 'lj' : hur ? 't110h' : m200 ? 't200' : 't100';
+  const note = P.note || (P.note = {}), e = note[k] || (note[k] = { n: 0, st: {}, last: [] });
+  const better = (a, b) => b === undefined || (k === 'lj' ? a > b : a < b), x = +(+v).toFixed(2);
+  if (x > 0) {
+    e.n++; if (better(x, e.st[stadiumId])) e.st[stadiumId] = x;
+    e.last = [x, ...e.last].slice(0, 10);
+    if (k === 't100' && x < 10) e.sub = (e.sub || 0) + 1;
+    saveP();
+  }
+  return noteSave(mode, v);
+};
+
+// ----- 画面 -----
+const yari = panel();
+yari.id = 'yari';
+let yariView = 'ghost', yariMsg = '';
+const NOTE_EV = [['t100', '100m'], ['t200', '200m'], ['t110h', '110mH'], ['tR', '4×100mR'], ['lj', '走幅跳']];
+const secs = (k, v) => v === undefined || v === null ? '—' : v.toFixed(2) + (k === 'lj' ? 'm' : '');
+const row = (l, r, extra) => `<div class="yr"><span>${l}</span><b>${r}</b>${extra || ''}</div>`;
+function drawYari() {
+  if (yari.style.display !== 'block') return;
+  let body = '';
+  if (yariView === 'ghost') {
+    const mine = Object.entries(GH_EV).map(([k, n]) => row(n, ghStore[k] ? ghStore[k].t.toFixed(2) : 'まだありません')).join('');
+    const friends = P.friends.map(id => [id, (cards[id] && cards[id].name) || 'フレンド']);
+    const btn = (id, label) => `<button class="yb ${ghPick === id ? 'on' : ''}" data-g="${esc(id)}">${esc(label)}</button>`;
+    const got = ghCache[ghPick];
+    body = `<div class="yh">一緒に走る相手</div><div>${btn('me', '自己ベスト')}${friends.map(f => btn(f[0], f[1])).join('')}${btn('off', 'なし')}</div>`
+      + (ghPick !== 'me' && ghPick !== 'off' ? (got ? Object.entries(GH_EV).map(([k, n]) => row(n, got[k] ? got[k].t.toFixed(2) : 'まだありません')).join('') : '') : '<div class="yh">自分のゴースト</div>' + mine)
+      + '<div class="ys">100m・200m・110mHで使えます。ゴーストは、このあと出した一番いい走りが残ります</div>';
+  } else if (yariView === 'std') {
+    const pb = myBest('t100');
+    body = `<div class="yh">100m 自己ベスト ${pb ? pb.toFixed(2) : '—'}</div>` + LEVELS.map((l, i) => row(levelName(l), STD[i] ? STD[i].toFixed(2) : '標準なし', `<i class="${qualified(i) ? 'ok' : 'ng'}">${qualified(i) ? '出場できる' : pb ? 'あと' + (pb - STD[i]).toFixed(2) : '未出場'}</i>`)).join('');
+  } else {
+    body = NOTE_EV.map(([k, n]) => {
+      const e = (P.note || {})[k], pb = myBest(k);
+      return `<div class="yh">${n}　PB ${secs(k, pb)}</div>` + (!e ? '<div class="ys">このあと走ると記録されます</div>'
+        : row('記録した回数', e.n + '回') + (k === 't100' ? row('10秒を切った回数', (e.sub || 0) + '回') : '')
+        + STADIUMS.filter(s => e.st[s.id] !== undefined).map(s => row(s.name, secs(k, e.st[s.id]))).join('')
+        + row('最近', e.last.slice(0, 5).map(x => secs(k, x)).join('　')));
+    }).join('');
+  }
+  yari.innerHTML = `<div class="ybox"><div class="yt">チャレンジ<button class="yb x" data-x="1">閉じる</button></div>
+<div>${[['ghost', 'ゴースト'], ['std', '参加標準記録'], ['note', '記録ノート']].map(([k, n]) => `<button class="yb tab ${k === yariView ? 'on' : ''}" data-t="${k}">${n}</button>`).join('')}</div>
+${yariMsg ? `<div class="ym">${esc(yariMsg)}</div>` : ''}${body}</div>`;
+}
+yari.onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const { t, g, x } = b.dataset;
+  if (x) { yari.style.display = 'none'; yariMsg = ''; return; }
+  if (t) { yariView = t; yariMsg = ''; yari.scrollTop = 0; }
+  if (g) {
+    ghPick = g; yariMsg = '';
+    try { localStorage.setItem('gp3d_ghost_pick', g); } catch (err) {}
+    if (g !== 'me' && g !== 'off') {
+      yariMsg = '読み込み中…';
+      ghFetch(g).then(got => { yariMsg = Object.keys(got).length ? '' : 'このフレンドのゴーストはまだありません（相手が走ると届きます）'; drawYari(); }, () => { yariMsg = '今はつながりません'; drawYari(); });
+    }
+  }
+  drawYari();
+};
+function showYari() {
+  yari.style.display = 'block'; drawYari();
+  if (P.friends.length && !Object.keys(cards).length) loadCards().then(drawYari, () => {});
+}
+document.head.insertAdjacentHTML('beforeend', `<style>
+#yari{font:400 16px var(--gf) !important;background:#05070af2 !important}
+#yari .ybox{max-width:640px;margin:0 auto}
+#yari .yt{display:flex;justify-content:space-between;align-items:center;font-size:24px;color:var(--amb);margin-bottom:6px}
+#yari .yb{font:400 16px var(--gf);background:#151a15;color:var(--amb);border:2px solid #555d66;border-radius:6px;padding:9px 14px;margin:3px}
+#yari .yb.on{background:var(--amb);border-color:var(--amb);color:#111}
+#yari .yb.x{color:#fff}
+#yari .yh{color:var(--grn);margin:12px 0 4px;text-align:left;font-size:18px}
+#yari .yr{display:flex;gap:10px;justify-content:space-between;background:var(--led);border:2px solid #3a4048;border-radius:6px;padding:7px 10px;margin:4px 0;text-align:left}
+#yari .yr span{flex:1;color:#fff}#yari .yr b{font-weight:400;color:var(--amb)}
+#yari .yr i{font-style:normal;min-width:6em;text-align:right}#yari .yr i.ok{color:var(--grn)}#yari .yr i.ng{color:#ff7a6a}
+#yari .ys{font-size:12px;color:#aab;margin:6px 0}#yari .ym{color:#ff7a6a;margin:8px 0}
+</style>`);
+// 起動時にゴーストがあれば共有しておく
+setTimeout(() => Object.keys(ghStore).forEach(ev => ghPublish(ev).catch(() => {})), 9000);
+const yariBtn = document.createElement('button');
+yariBtn.innerHTML = `<span class="big-ic"><svg viewBox="2 1 20 22" width="36" height="36"><g><path d="M5 2h2v20H5zM8 3h12l-3 4.5 3 4.5H8z"/></g></svg></span>チャレンジ`;
+yariBtn.onclick = showYari;
+document.getElementById('home-sub').appendChild(yariBtn);
+
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
 (function () {
   if (typeof navigator === 'undefined' || !navigator.userAgent) return;
