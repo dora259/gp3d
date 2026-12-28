@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-7000</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-7100</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -4134,6 +4134,7 @@ animateRunnerPose = function (r, dt) {
 const MENU_GAIN = 2.5;
 let menuBuf = null, menuPos = 0, bgmIsMenu = false, menuLoading = false;
 let chalBuf = null, chalPos = 0, chalLoading = false, bgmKind = '';
+let gachaBuf = null, gachaPos = 0, gachaLoading = false;
 let bgmOn = true, bgmSrc = null, bgmBuf = null, bgmLoading = false, bgmGain = null, bgmPos = 0, bgmAt = 0, bgmVol = 70;
 try { const v = localStorage.getItem('tfgp_vol'); if (v !== null) bgmVol = +v; } catch (e) {}
 try { bgmOn = localStorage.getItem('tfgp_bgm') !== '0'; } catch (e) {}
@@ -4173,13 +4174,23 @@ function bgmTick() {
     try { dec = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 1, 32000); } catch (e) {}
     loadAudio('challenge.mp3', dec, b => { chalBuf = b; chalLoading = false; }, () => { chalLoading = false; });
   }
-  if (game.screen === 'match' && chalBuf) chalBuf = null;
-  const kind = chal ? 'c' : menu ? 'm' : 'r';
-  const buf = chal ? chalBuf : menu ? menuBuf : bgmBuf;
+  // ガチャ・ロッカー(カスタマイズ)を開いている間の曲
+  const gsn = menu && !chal && [...document.querySelectorAll('[data-gsnd]')].some(e => e.style.display && e.style.display !== 'none');
+  if (gsn && !gachaBuf && !gachaLoading) {
+    gachaLoading = true;
+    let dec = c;
+    try { dec = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 1, 24000); } catch (e) {}
+    loadAudio('gacha.mp3', dec, b => { gachaBuf = b; gachaLoading = false; }, () => { gachaLoading = false; });
+  }
+  // 長い曲を同時に持たないように、使っていないほうは手放す
+  if (game.screen === 'match' || gsn) chalBuf = null;
+  if (game.screen === 'match' || chal) gachaBuf = null;
+  const kind = chal ? 'c' : gsn ? 'g' : menu ? 'm' : 'r';
+  const buf = chal ? chalBuf : gsn ? gachaBuf : menu ? menuBuf : bgmBuf;
   // 画面が変わって曲が違うときは、いったん止めて続きの位置を覚える
   if (bgmSrc && (!want || bgmKind !== kind)) {
     const played = c.currentTime - bgmAt;
-    if (bgmKind === 'c') chalPos += played; else if (bgmKind === 'm') menuPos += played; else bgmPos += played;
+    if (bgmKind === 'c') chalPos += played; else if (bgmKind === 'g') gachaPos += played; else if (bgmKind === 'm') menuPos += played; else bgmPos += played;
     bgmSrc.stop(); bgmSrc = null;
   }
   if (want && !bgmSrc && buf) {
@@ -4188,7 +4199,7 @@ function bgmTick() {
     bgmKind = kind;
     applyVol();
     bgmSrc = c.createBufferSource(); bgmSrc.buffer = buf; bgmSrc.loop = true; bgmSrc.connect(bgmGain);
-    bgmAt = c.currentTime; bgmSrc.start(0, (chal ? chalPos : menu ? menuPos : bgmPos) % buf.duration);
+    bgmAt = c.currentTime; bgmSrc.start(0, (chal ? chalPos : gsn ? gachaPos : menu ? menuPos : bgmPos) % buf.duration);
   }
 }
 function applyVol() { if (bgmGain) bgmGain.gain.value = 0.6 * bgmVol / 100 * (bgmIsMenu ? MENU_GAIN : 1); }
@@ -6011,6 +6022,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 57, date: '12/28', title: 'ゴール手前にタイマー', items: ['ゴール4m手前に黄色い電光タイマーを設置', 'ガチャとロッカーに専用の曲'] },
   { id: 56, date: '12/28', title: 'スタブロ設定の画面を更新', items: ['ほかの画面と同じ見た目に'] },
   { id: 55, date: '12/28', title: 'スパイクの並び替えとチャレンジの曲', items: ['スパイクをレア度順に', 'チャレンジ中は専用の曲'] },
   { id: 54, date: '12/28', title: '60mの速さを調整', items: ['理論値を世界記録6.34前後に', '速すぎた60mの記録はリセット'] },
@@ -6532,7 +6544,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1228-7000';
+const UI_VER = '1228-7100';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8437,7 +8449,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-7000';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-7100';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== やり込み: ゴースト対戦・参加標準記録・記録ノート =====
@@ -9060,6 +9072,42 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   const presets = [...root.querySelectorAll('button[onclick^="applyBlockPreset"]')];
   root.addEventListener('click', e => { if (presets.includes(e.target)) presets.forEach(b => b.classList.toggle('on', b === e.target)); });
   root.addEventListener('input', () => presets.forEach(b => b.classList.remove('on')));
+})();
+
+// ===== ゴール4m手前の黄色いタイマー / ガチャ・ロッカーの曲 =====
+[gacha, shop, shopPanel].forEach(e => { e.dataset.gsnd = '1'; });
+(function () {
+  const g = new THREE.Group();
+  const yellow = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.5 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x30343a, roughness: 0.7 });
+  const add = (w, h, d, mat, x, y) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, 0); m.castShadow = true; g.add(m); return m; };
+  add(3.6, 0.78, 0.34, yellow, 0, 0.66);
+  [-1.3, 1.3].forEach(x => { add(0.12, 0.3, 0.12, dark, x, 0.15); add(0.5, 0.06, 0.6, dark, x, 0.03); });
+  const c = document.createElement('canvas'); c.width = 512; c.height = 96;
+  const ctx = c.getContext('2d'), tex = new THREE.CanvasTexture(c);
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(3.36, 0.63), new THREE.MeshBasicMaterial({ map: tex }));
+  face.position.set(0, 0.66, 0.172); g.add(face); // 画面はカメラ側(+z)を向く
+  let shown = '';
+  const paint = text => {
+    if (text === shown) return;
+    shown = text;
+    ctx.fillStyle = '#07090b'; ctx.fillRect(0, 0, 512, 96);
+    ctx.fillStyle = '#ffd84a'; ctx.textBaseline = 'middle';
+    ctx.textAlign = 'right'; ctx.font = '900 82px "DotGothic16", ui-monospace, monospace'; ctx.fillText(text, 488, 52);
+    ctx.textAlign = 'left'; ctx.font = '700 34px sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText('TIME', 24, 52);
+    tex.needsUpdate = true;
+  };
+  paint('0.00');
+  scene.add(g);
+  const drawTimer = renderer.render;
+  renderer.render = (s, cam) => {
+    g.visible = game.mode !== 'longjump';
+    g.position.set((m60 ? TRACK_FINISH_X : 42.2) - 4, 0, CURVE_RADIUS - 0.9);
+    const done = game.runners.map(r => r.finishTime).filter(Boolean);
+    const t = game.screen !== 'match' || game.phase === 'marks' || game.phase === 'set' ? 0 : done.length ? Math.min(...done) : game.time || 0;
+    paint(t.toFixed(2));
+    drawTimer(s, cam);
+  };
 })();
 
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
