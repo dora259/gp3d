@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-6000</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-6100</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -5992,6 +5992,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 47, date: '12/28', title: '段位戦とレベル報酬', items: ['下の「チャレンジ」から段位戦', 'レベルの節目で限定の報酬'] },
   { id: 46, date: '12/28', title: 'メニュー曲を変更', items: ['メニュー画面の曲を新しく'] },
   { id: 45, date: '12/28', title: '歓声を変更', items: ['レース中の歓声を新しい音に'] },
   { id: 44, date: '12/28', title: 'ナイトゲーム追加', items: ['種目えらびの画面で昼と夜を切り替え', '体力とピッチは右上、速さはタイムの横へ'] },
@@ -6402,7 +6403,7 @@ function rollDeco() {
   P.coin -= 100;
   let x = Math.random() * 100, rare = 'N';
   for (const [k, [, w]] of Object.entries(RARE)) { if (x < w) { rare = k; break; } x -= w; }
-  const pool = [...BGS, ...BFRAMES].filter(i => i[2] === rare && i[0] !== 'navy' && i[0] !== 'none'), got = pick(pool), dup = P.own.includes(got[0]);
+  const pool = [...BGS, ...BFRAMES].filter(i => i[2] === rare && !i[4] && i[0] !== 'navy' && i[0] !== 'none'), got = pick(pool), dup = P.own.includes(got[0]);
   if (dup) P.coin += 30; else P.own.push(got[0]);
   pulled = { r: rare, name: got[1], dup }; frMsg = '';
   saveP(); badges();
@@ -6461,7 +6462,7 @@ function drawShop() {
       + `<div style="color:#8b95a1;font-size:11px">能力は5項目それぞれ1〜99が同じ確率で決まります</div>`;
   } else {
     const rows = Object.entries(RARE).map(([r, [col, w]]) => {
-      const items = [...BGS.map(x => [x, '背景']), ...BFRAMES.map(x => [x, '枠'])].filter(([x]) => x[2] === r && x[0] !== 'navy' && x[0] !== 'none');
+      const items = [...BGS.map(x => [x, '背景']), ...BFRAMES.map(x => [x, '枠'])].filter(([x]) => x[2] === r && !x[4] && x[0] !== 'navy' && x[0] !== 'none');
       return `<tr><th style="color:${col}">${r}　合計 ${w}%</th><th>1つあたり</th></tr>` + items.map(([x, kind]) => `<tr><td><span style="display:inline-block;width:54px;height:20px;vertical-align:middle;margin-right:8px;${kind === '背景' ? 'background:' + x[3] : x[3] + ';border-width:3px'}"></span>${kind}「${x[1]}」${P.own.includes(x[0]) ? ' <small style="color:#4ade80">所持</small>' : ''}</td><td>${pct(w / 100 / items.length)}</td></tr>`).join('');
     }).join('');
     body = own + `<button class="pull" data-a="deco">装飾ガチャを引く　${svg('coin')} 100</button><div id="fr-got" style="min-height:18px">${pulled ? `<b style="color:${RARE[pulled.r][0]}">${pulled.r}</b> ${pulled.name}${pulled.dup ? ' はもう持っているので、ピン30本が戻りました' : ' を手に入れた！'}` : shopMsg}</div>
@@ -6503,7 +6504,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1228-6000';
+const UI_VER = '1228-6100';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -6810,7 +6811,7 @@ ACH.push(
   ['ベテラン', 'レベル30になる', 500, () => level() >= 30], ['熟練者', 'レベル50になる', 1000, () => level() >= 50], ['頂点の先', 'レベル100になる', 3000, () => level() >= 100],
   ['引きの鬼', 'ガチャを100回引く', 800, over('rolls', 100)],
   ['S級の逸材', '総合Sの選手を手に入れる', 1500, () => locker.some(c => overall(c) === 'S')], ['満員御礼', 'ロッカーを30人にする', 600, () => locker.length >= 30],
-  ['装飾コレクター', 'バナーの背景と枠をすべて集める', 2000, () => [...BGS, ...BFRAMES].every(x => P.own.includes(x[0]))],
+  ['装飾コレクター', 'バナーの背景と枠をすべて集める', 2000, () => [...BGS, ...BFRAMES].every(x => x[4] || P.own.includes(x[0]))],
   ['万能の王', '100m10秒50、200m21秒、110mH14秒を切り、走幅跳7m50を超える', 1500, () => pbU('t100', 10.5)() && pbU('t200', 21)() && pbU('t110h', 14)() && pbO('lj', 7.5)()]
 );
 
@@ -7144,7 +7145,7 @@ function rateTables(k) {
 <table class="rt"><tr><th>得意な特殊能力の数（目安）</th><th>割合</th></tr>${[[0, 1], [1, 3], [2, 2], [3, 1]].map(([n, w]) => `<tr><td>${n}個</td><td>${pct(w / 7)}</td></tr>`).join('')}</table>
 <div class="note">能力は5項目それぞれ1〜99が同じ確率で決まります</div>`;
   return '<div class="note">持っている物が出たら30本戻ります。付け替えは「フレンド → マイバナー」</div>' + Object.entries(RARE).map(([r, [col, w]]) => {
-    const items = [...BGS.map(x => [x, '背景']), ...BFRAMES.map(x => [x, '枠'])].filter(([x]) => x[2] === r && x[0] !== 'navy' && x[0] !== 'none');
+    const items = [...BGS.map(x => [x, '背景']), ...BFRAMES.map(x => [x, '枠'])].filter(([x]) => x[2] === r && !x[4] && x[0] !== 'navy' && x[0] !== 'none');
     return `<table class="rt"><tr><th style="color:${col}">${r}　合計 ${w}%</th><th>1つあたり</th></tr>${items.map(([x, kind]) => `<tr><td><span class="sw" style="${kind === '背景' ? 'background:' + x[3] : x[3] + ';border-width:3px'}"></span>${kind}「${x[1]}」${P.own.includes(x[0]) ? ' <small style="color:#4ade80">所持</small>' : ''}</td><td>${pct(w / 100 / items.length)}</td></tr>`).join('')}</table>`;
   }).join('');
 }
@@ -8408,7 +8409,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-6000';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-6100';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== やり込み: ゴースト対戦・参加標準記録・記録ノート =====
@@ -8570,6 +8571,10 @@ function drawYari() {
   } else if (yariView === 'std') {
     const pb = myBest('t100');
     body = `<div class="yh">100m 自己ベスト ${pb ? pb.toFixed(2) : '—'}</div>` + LEVELS.map((l, i) => row(levelName(l), STD[i] ? STD[i].toFixed(2) : '標準なし', `<i class="${qualified(i) ? 'ok' : 'ng'}">${qualified(i) ? '出場できる' : pb ? 'あと' + (pb - STD[i]).toFixed(2) : '未出場'}</i>`)).join('');
+  } else if (yariView === 'road') {
+    body = roadHtml();
+  } else if (yariView === 'dan') {
+    body = danHtml();
   } else {
     body = NOTE_EV.map(([k, n]) => {
       const e = (P.note || {})[k], pb = myBest(k);
@@ -8580,7 +8585,7 @@ function drawYari() {
     }).join('');
   }
   yari.innerHTML = `<div class="ybox"><div class="yt">チャレンジ<button class="yb x" data-x="1">閉じる</button></div>
-<div>${[['ghost', 'ゴースト'], ['std', '参加標準記録'], ['note', '記録ノート']].map(([k, n]) => `<button class="yb tab ${k === yariView ? 'on' : ''}" data-t="${k}">${n}</button>`).join('')}</div>
+<div>${[['dan', '段位戦'], ['road', 'レベル報酬'], ['ghost', 'ゴースト'], ['std', '参加標準'], ['note', '記録ノート']].map(([k, n]) => `<button class="yb tab ${k === yariView ? 'on' : ''}" data-t="${k}">${n}</button>`).join('')}</div>
 ${yariMsg ? `<div class="ym">${esc(yariMsg)}</div>` : ''}${body}</div>`;
 }
 yari.onclick = e => {
@@ -8730,6 +8735,129 @@ nightBtn.onclick = () => {
 };
 nightLabel();
 document.getElementById('home-main').prepend(nightBtn);
+
+// ===== レベル報酬ロード =====
+// 限定の背景は5番目の値を true にして、ガチャには出さない
+BGS.push(
+  ['road10', '助走路', 'R', 'repeating-linear-gradient(90deg,transparent 0 38px,#fff9 38px 41px),linear-gradient(#b8432f,#7f2a1e)', true],
+  ['road25', '表彰台', 'SR', 'linear-gradient(90deg,transparent 20%,#cbd5e188 20% 40%,#fbbf24aa 40% 60%,#b4530988 60% 80%,transparent 80%),linear-gradient(#1e1b4b,#0f172a)', true],
+  ['road40', '聖火', 'SR', 'radial-gradient(ellipse at 82% 80%,#fde047 0 8%,#f97316aa 22%,transparent 48%),linear-gradient(#111827,#3b0a0a)', true],
+  ['road75', '殿堂', 'SSR', 'repeating-linear-gradient(90deg,#fde04733 0 3px,transparent 3px 34px),linear-gradient(#3b2a06,#0b0803)', true]
+);
+const roadSpike = (id, name, tier, color, kind) => {
+  const base = SPIKES.find(s => s.gacha && s.tier === tier && s.kind === kind) || SPIKES.find(s => s.gacha && s.tier === tier);
+  SPIKES.push({ ...base, id, name, color });
+};
+roadSpike('road-20', 'ロードランナー LT', 'SR', 0x22d3ee, 'S');
+roadSpike('road-30', 'ロードランナー EX', 'SR', 0xa3e635, 'L');
+roadSpike('road-50', 'グランドロード 50', 'SSR', 0xf8fafc, 'T');
+roadSpike('road-100', 'レジェンドロード 100', 'SSR', 0xfacc15, 'S');
+const ROAD = [[5, 'pin', 500], [10, 'bg', 'road10'], [15, 'pin', 1000], [20, 'spike', 'road-20'], [25, 'bg', 'road25'], [30, 'spike', 'road-30'], [40, 'bg', 'road40'], [50, 'spike', 'road-50'], [60, 'pin', 5000], [75, 'bg', 'road75'], [100, 'spike', 'road-100']];
+const roadName = ([, kind, v]) => kind === 'pin' ? `スパイクピン ${v}本` : kind === 'bg' ? `限定バナー背景「${BGS.find(b => b[0] === v)[1]}」` : `限定スパイク「${SPIKES.find(s => s.id === v).name}」`;
+function roadHtml() {
+  const l = level(), got = P.road || [], to = 60 * l ** 2;
+  return `<div class="yh">今のレベル Lv.${l}</div><div class="ys">次のレベルまで ${Math.max(0, Math.ceil(to - P.exp))} EXP</div>` + ROAD.map((r, i) => {
+    const done = got.includes(r[0]), ok = l >= r[0];
+    return `<div class="yr"><span><em class="lv">Lv.${r[0]}</em>　${esc(roadName(r))}</span>${done ? '<i class="ok">受取済み</i>' : ok ? `<button class="yb on" data-road="${i}">受け取る</button>` : `<i class="ng">あと${r[0] - l}Lv</i>`}</div>`;
+  }).join('');
+}
+function roadClaim(i) {
+  const [lv, kind, v] = ROAD[i];
+  if (level() < lv || (P.road || []).includes(lv)) return;
+  P.road = [...(P.road || []), lv];
+  if (kind === 'pin') P.coin += v; else if (kind === 'bg') P.own.push(v); else P.spikes.push(v);
+  saveP(); badges(); yariMsg = '';
+}
+
+// ===== 段位戦 (100m) =====
+// [名前, CPUのタイムの幅, 下位のときに減るポイントの倍率, 色]
+const DAN = [['ブロンズ', 11.2, 11.9, 0.5, '#d08a5a'], ['シルバー', 10.8, 11.4, 0.8, '#cbd5e1'], ['ゴールド', 10.45, 11.0, 1, '#fbbf24'], ['プラチナ', 10.2, 10.7, 1.2, '#7ee8d0'], ['ダイヤ', 10.0, 10.45, 1.4, '#7cc8ff'], ['マスター', 9.85, 10.25, 1.6, '#d9a2ff'], ['レジェンド', 9.65, 10.0, 1.8, '#ff7a6a']];
+const DAN_PT = [40, 25, 15, 5, -5, -10, -15, -20];
+let dan = false;
+const danData = () => P.dan || (P.dan = { r: 0, p: 0, top: 0, n: 0, win: 0, pending: false });
+// 順位(1〜8)の結果を反映して、表示する文を返す
+function danApply(rank) {
+  const d = danData(), k = Math.max(1, Math.min(8, rank)) - 1, gain = DAN_PT[k] > 0 ? DAN_PT[k] : Math.round(DAN_PT[k] * DAN[d.r][3]);
+  d.pending = false; d.n++; if (k === 0) d.win++;
+  d.p += gain;
+  let move = '';
+  if (d.p >= 100) { if (d.r < DAN.length - 1) { d.r++; d.p = 20; move = '　昇格！'; } }
+  else if (d.p < 0) { if (d.r > 0) { d.r--; d.p = 70; move = '　降格'; } else d.p = 0; }
+  d.top = Math.max(d.top, d.r);
+  saveP();
+  return `${gain > 0 ? '+' : ''}${gain}pt　${DAN[d.r][0]} ${d.p}${d.r === DAN.length - 1 ? 'pt' : '/100'}${move}`;
+}
+// 走っている途中でやめた段位戦は、8位の扱い
+const danForfeit = () => { if (danData().pending) danApply(8); };
+danForfeit();
+const danSelect = selectMode;
+selectMode = function (m) { dan = false; danSelect(m); };
+const danMenu = returnToMenu;
+returnToMenu = function () { if (dan) danForfeit(); dan = false; danMenu(); };
+const danSetup = setupEntities;
+setupEntities = function () {
+  danSetup();
+  if (!dan || game.mode !== '100m') return;
+  rivalSel.style.display = 'none';
+  const [, lo, hi] = DAN[danData().r];
+  game.runners.forEach(r => {
+    if (r.isPlayer) return;
+    const T = lo + Math.random() * (hi - lo) + 0.22; // スタートの勢いぶんを足して、表示の幅に合わせる
+    r.accelFactor = 0.7;
+    const k = r.accelFactor * 1.18;
+    r.topSpeed = 100 / (T - (1 - Math.exp(-k * T)) / k) - game.wind * 0.14;
+  });
+};
+const danStart = startMatch;
+startMatch = function () {
+  if (dan) danForfeit();
+  danStart();
+  if (!dan) return;
+  danData().pending = true; saveP();
+  document.getElementById('hud-event-name').textContent = `段位戦 ${DAN[danData().r][0]}`;
+  lobby.innerHTML = `<div style="font-size:22px;color:${DAN[danData().r][4]}">段位戦　${DAN[danData().r][0]}　${danData().p}pt</div>`
+    + game.runners.slice().sort((a, b) => a.laneNum - b.laneNum).map(r => `<div style="color:${r.isPlayer ? '#4ade80' : '#fff'}">${r.laneNum}レーン　${esc(r.name)}（${esc(r.pref || '')}）</div>`).join('');
+};
+const danBoard = openScoreboard;
+openScoreboard = function (after, payload) {
+  if (dan && after) game.scored = true; // 段位戦は都道府県対抗の得点に含めない
+  danBoard(after, payload);
+  if (!dan || !after || game.screen !== 'scoreboard') return;
+  if (danData().pending) danText = `8着　${danApply(8)}`; // ゴールできなかった
+  document.getElementById('sb-title').textContent = '段位戦 100m';
+  document.getElementById('sb-sub-status').textContent = danText;
+};
+// 順位はゴールした瞬間に決まるので、その場で反映する (結果画面の前にやめても同じ)
+let danText = '';
+const danAnimate = animate;
+animate = function (now) {
+  danAnimate(now);
+  const me = game.player;
+  if (!dan || !me || !me.finishTime || game.screen !== 'match' || !danData().pending) return;
+  const rank = 1 + game.runners.filter(r => !r.isPlayer && r.finishTime && r.finishTime < me.finishTime).length;
+  danText = `${rank}着　${danApply(rank)}`;
+};
+function danStartRace() {
+  yari.style.display = 'none';
+  selectMode('100m'); dan = true;
+  startMatch();
+}
+function danHtml() {
+  const d = danData(), [name, lo, hi, loss, col] = DAN[d.r];
+  return `<div class="yr" style="border-color:${col}"><span style="font-size:26px;color:${col}">${name}</span><b style="font-size:22px">${d.p}${d.r === DAN.length - 1 ? 'pt' : ' / 100'}</b></div>
+<div class="ys">相手は ${lo.toFixed(2)}〜${hi.toFixed(2)}。100ptで昇格、0ptを下回ると降格。途中でやめると8着の扱い</div>
+<div class="ys">1着 +40 ／ 2着 +25 ／ 3着 +15 ／ 4着 +5 ／ 5〜8着 −${[5, 10, 15, 20].map(v => Math.round(v * loss)).join('・')}</div>
+<button class="yb on" style="width:100%;font-size:20px;padding:12px" data-dan="1">段位戦を走る</button>
+<div class="yr"><span>出場</span><b>${d.n}回</b></div><div class="yr"><span>1着</span><b>${d.win}回</b></div><div class="yr"><span>最高段位</span><b>${DAN[d.top][0]}</b></div>`;
+}
+const roadClick = yari.onclick;
+yari.onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.dan) return danStartRace();
+  if (b.dataset.road !== undefined) { roadClaim(+b.dataset.road); return drawYari(); }
+  roadClick(e);
+};
+document.head.insertAdjacentHTML('beforeend', '<style>#yari .yr em.lv{font-style:normal;color:var(--grn)}#yari .yr{align-items:center}</style>');
 
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
 (function () {
