@@ -178,7 +178,7 @@ window.addEventListener('orientationchange',function(){setTimeout(nudge,400);});
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-4400</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-4500</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -2543,13 +2543,21 @@ control = function (p, dt) {
 };
 // トルソー (指導資料の lean → dip → windmill): ゴール1歩前から腰で折って胸を出し、
 // 両腕を後ろへ振り抜く。ラインを越えたら腕を前に回してバランスを取りながら起きる
+// 種類ごとの形: lean/twist=胴の倒しとひねり, hip=腰の前後, L/R=[肩, 肘] (肩は + が前)
+// twist が + だと右肩が先にラインへ出る
+var DIPS = [
+  { name: '両腕引き', lean: -1.02, twist: 0.3, hip: -0.07, L: [-0.78, 0.06], R: [-0.56, 0.06] },
+  { name: 'パンチング', lean: -0.82, twist: 0.62, hip: -0.05, L: [-1.05, 0.25], R: [2.3, 0.02] },
+  { name: '肩入れ', lean: -0.84, twist: 0.9, hip: 0, L: [1.35, 1.5], R: [-0.75, 0.9] },
+  { name: '胸張り', lean: -0.46, twist: 0, hip: 0.09, L: [-1.45, 0.3], R: [-1.3, 0.3] }
+];
 function dipPose(r, dt) {
   if (game.mode !== '100m' || (game.phase !== 'running' && game.phase !== 'finished')) { r.dipT = 0; r.dipX = null; return; }
   const gap = TRACK_FINISH_X - r.x;
   // ほかの選手はゴール1歩前で胸を出す (見た目だけ)
-  const start = r.isPlayer ? C.dipped : (r.dipX != null || (!relay && !m200 && gap > 0 && gap < 2.4 && r.vx > 6));
+  const start = r.isPlayer ? C.dipped : (r.dipX != null || ((!relay || r.legNo >= 3) && gap > 0 && gap < 2.4 && r.vx > 6));
   if (!start) { r.dipT = 0; r.dipX = null; return; }
-  if (r.dipX == null) { r.dipX = r.x; r.dipEnd = r.x + Math.max(0, Math.min(9, gap)) + 0.5; }
+  if (r.dipX == null) { r.dipType = r.isPlayer ? +custom.torso || 0 : Math.floor(Math.random() * DIPS.length); r.dipX = r.x; r.dipEnd = r.x + Math.max(0, Math.min(9, gap)) + 0.5; }
   r.dipT = (r.dipT || 0) + dt;
   const ease = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
   const inn = ease(r.dipT / 0.18), past = r.x - r.dipEnd;
@@ -2557,15 +2565,16 @@ function dipPose(r, dt) {
   if (k <= 0) return;
   const mill = ease(past / 1.8); // 0: 腕は後ろ → 1: 腕を前へ回す
   const to = (o, key, v, w = k) => { o[key] += (v - o[key]) * w; };
-  to(r.torso.rotation, 'z', -1.02);
-  to(r.torso.rotation, 'y', 0.3);          // 片方の肩を先にラインへ
+  const d = DIPS[r.dipType] || DIPS[0];
+  to(r.torso.rotation, 'z', d.lean);
+  to(r.torso.rotation, 'y', d.twist);
   to(r.hips.position, 'y', r.hips.position.y - 0.07);
-  to(r.hips.position, 'x', r.hips.position.x - 0.07); // 腰は少し後ろに残る
+  to(r.hips.position, 'x', r.hips.position.x + d.hip);
   const wm = inn * (1 - ease((past - 3) / 3));
-  [[r.armL, -0.78, 2.3], [r.armR, -0.56, 1.9]].forEach(([arm, back, front]) => {
+  [[r.armL, d.L, 2.3], [r.armR, d.R, 1.9]].forEach(([arm, [sh, el], front]) => {
     if (!arm) return;
-    to(arm.shoulder.rotation, 'z', back + (front - back) * mill, wm);
-    to(arm.elbow.rotation, 'z', 0.06 + 0.5 * mill, wm);
+    to(arm.shoulder.rotation, 'z', sh + (front - sh) * mill, wm);
+    to(arm.elbow.rotation, 'z', el + (0.56 - el) * mill, wm);
   });
 }
 const poseBefore = animateRunnerPose;
@@ -2810,13 +2819,14 @@ var TYPES = [
   { id: 'stride', name: 'ストライド型', acc: 0.94, drain: 0.95, top: 1.012, pitch: 0, note: '5.0より遅くても落ちにくい' }
 ];
 function currentType() { return TYPES.find(t => t.id === custom.type) || TYPES[0]; }
-Object.assign(custom, Object.assign({ type: 'all', hair: '1', haircolor: '#14100e', skin: '#c98e68', height: '1' }, custom));
+Object.assign(custom, Object.assign({ torso: '0', type: 'all', hair: '1', haircolor: '#14100e', skin: '#c98e68', height: '1' }, custom));
 const col = el('c1').closest('div');
 col.insertAdjacentHTML('afterbegin', '<label>タイプ <select id="cz-type" style="color:#000;padding:4px">' + TYPES.map(t => `<option value="${t.id}">${t.name}</option>`).join('') + '</select><br><small id="cz-note" style="opacity:.8"></small></label>');
 col.insertAdjacentHTML('beforeend', '<label>髪型 <select id="cz-hair" style="color:#000;padding:4px"><option value="0">ベリーショート</option><option value="1">ショート</option><option value="2">ツンツン</option></select></label>'
   + '<label>髪の色 <input id="cz-haircolor" type="color"></label><label>肌の色 <input id="cz-skin" type="color"></label>'
-  + '<label>身長 <input id="cz-height" type="range" min="0.93" max="1.08" step="0.01"></label>');
-const FIELDS = ['name', 'c1', 'c2', 'pants', 'pattern', 'type', 'hair', 'haircolor', 'skin', 'height'];
+  + '<label>身長 <input id="cz-height" type="range" min="0.93" max="1.08" step="0.01"></label>'
+  + '<label>トルソー <select id="cz-torso" style="color:#000;padding:4px">' + DIPS.map((d, i) => `<option value="${i}">${d.name}</option>`).join('') + '</select></label>');
+const FIELDS = ['name', 'c1', 'c2', 'pants', 'pattern', 'type', 'hair', 'haircolor', 'skin', 'height', 'torso'];
 FIELDS.forEach(k => el(k).oninput = () => { custom[k] = el(k).value.replace(/[<>&"'`]/g, ''); el('note').textContent = currentType().note; refreshShop(); });
 shopBtn.onclick = () => { FIELDS.forEach(k => el(k).value = custom[k]); el('note').textContent = currentType().note; refreshShop(); shop.style.display = 'block'; };
 const setupType = setupEntities;
@@ -4599,10 +4609,10 @@ renderer.render = (s, c) => { lively(); drawFx(s, c); };
 tilePB();
 
 // ===== キャラ作成はロッカーから (ユニフォームとスパイクも選手ごと) =====
-const KIT = ['c1', 'c2', 'pants', 'pattern', 'spike'];
+const KIT = ['c1', 'c2', 'pants', 'pattern', 'spike', 'torso'];
 const kitNow = () => Object.fromEntries(KIT.map(k => [k, custom[k]]));
 const applyBare = applyChar;
-applyChar = function (c) { applyBare(c); if (c.kit) Object.assign(custom, c.kit); };
+applyChar = function (c) { applyBare(c); custom.torso = '0'; if (c.kit) Object.assign(custom, c.kit); };
 locker.forEach(c => { if (!c.kit) c.kit = kitNow(); });
 saveLocker();
 let editBack = null;
@@ -5979,6 +5989,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 33, date: '12/28', title: 'トルソーが4種類に', items: ['両腕引き・パンチング・肩入れ・胸張り', 'ロッカーの「カスタマイズ」で選べます', 'ほかの選手もそれぞれのトルソーをします'] },
   { id: 32, date: '12/28', title: 'トルソーを改良', items: ['胸を深く出して両腕を後ろへ', 'ゴール後は腕を回してバランスを取る'] },
   { id: 31, date: '12/28', title: 'トルソー', items: ['ゴールの胸の突き出しをリアルな動きに'] },
   { id: 30, date: '12/28', title: 'スパイクの調整', items: ['スパイクの強さの差を小さくした', 'スタート型・後半型・体力型に分けた'] },
@@ -6476,7 +6487,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1228-4400';
+const UI_VER = '1228-4500';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8004,7 +8015,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-4400';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-4500';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
