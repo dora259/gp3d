@@ -140,7 +140,7 @@
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-1235</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-1240</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -3582,6 +3582,11 @@ const rankConnect = (async () => {
   online.db = db; online.id = await user.id();
   return !!online.id;
 })().catch(() => false);
+const IN_APP = typeof navigator !== 'undefined' && /\bLine\/|Instagram|FBAN|FBAV|Twitter|MicroMessenger/i.test(navigator.userAgent || '');
+// LINEで開いたときは、いつものブラウザに切り替える
+if (IN_APP && /\bLine\//i.test(navigator.userAgent) && typeof location !== 'undefined' && !/openExternalBrowser=1/.test(location.search || '')) location.replace(location.pathname + '?openExternalBrowser=1');
+// 保存したデータがブラウザに消されにくくする
+if (typeof navigator !== 'undefined' && navigator.storage && navigator.storage.persist) navigator.storage.persist();
 // Claudeの外で公開するときは Firebase (匿名ログイン + Realtime Database) を使う
 async function fbConnect() {
   const cfg = window.TFGP_ONLINE;
@@ -3590,8 +3595,11 @@ async function fbConnect() {
   let token = '', until = 0, refresh = null;
   try { refresh = localStorage.getItem(KEY); } catch (e) {}
   const call = async (url, opt) => { const r = await fetch(url, opt); if (!r.ok) throw new Error(r.status); return r.json(); };
+  if (!refresh && IN_APP) return false;
   const auth = async () => {
     if (token && Date.now() < until) return token;
+    // ほかのタブで作ったアカウントがあれば、それを使う
+    if (!refresh) try { refresh = localStorage.getItem(KEY); } catch (e) {}
     if (refresh) {
       const d = await call('https://securetoken.googleapis.com/v1/token?key=' + cfg.apiKey, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(refresh) });
       token = d.id_token; refresh = d.refresh_token; online.id = d.user_id;
@@ -3656,7 +3664,7 @@ function drawRank() {
   if (rankPanel.style.display !== 'block') return;
   const rows = rankRows(rankEvent), unit = EVENTS.find(e => e[0] === rankEvent)[2], at = rows.findIndex(r => r.me);
   const line = (r, i) => `<div style="max-width:620px;margin:2px auto;padding:5px 10px;border-radius:8px;display:flex;gap:10px;text-align:left;background:${r.me ? '#b45309' : '#0f172a'}"><b style="width:30px;color:${i < 3 ? '#fbbf24' : '#94a3b8'}">${i + 1}</b><span style="flex:1">${esc(r.name)} <small style="opacity:.65">${esc(r.pref)}${r.cpu ? '・CPU' : ''}</small></span><b style="font-family:monospace">${fmt(rankEvent, r.v)}${rankEvent === 'total' ? '' : ` <small style="color:#fbbf24">${waPoints(rankEvent, r.v)}点</small>`}</b></div>`;
-  const note = { loading: '友達の記録を読み込み中…', on: PF.name ? '' : 'プロフィールで名前を決めると、友達にもあなたの記録が表示されます', off: '今は友達の記録を読めません', readonly: '記録を送れませんでした（閲覧のみの共有です）' }[online.state];
+  const note = { loading: '友達の記録を読み込み中…', on: PF.name ? '' : 'プロフィールで名前を決めると、友達にもあなたの記録が表示されます', off: IN_APP ? 'このアプリ内ではランキングを使えません。SafariかChromeで開いてください' : '今は友達の記録を読めません', readonly: '記録を送れませんでした（閲覧のみの共有です）' }[online.state];
   rankPanel.innerHTML = `<div style="font-size:18px">ランキング <button ${BTN} data-a="close">閉じる</button></div>
 <div>${EVENTS.map(([k, n]) => tab(k === rankEvent, `data-e="${k}"`, n)).join('')}</div>
 <div>${[['all', '全国'], ['pref', myPref + '内'], ['players', 'プレイヤーのみ']].map(([k, n]) => tab(k === rankScope, `data-s="${k}"`, n)).join('')}</div>
@@ -5224,7 +5232,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-1235';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-1240';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 </body>
 </html>
