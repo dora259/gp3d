@@ -37,7 +37,7 @@ window.addEventListener('orientationchange',function(){setTimeout(nudge,400);});
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="GP 3D">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="apple-touch-icon" href="icon-180-v2.png">
 <script>document.addEventListener('click',function(){var d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;if(!f||document.fullscreenElement||document.webkitFullscreenElement||!matchMedia('(pointer:coarse)').matches)return;try{var p=f.call(d);if(p&&p.catch)p.catch(function(){});}catch(e){}},true);</script>
 <script>window.TFGP_ONLINE={apiKey:"AIzaSyDgxpDh8e6Xy2uqfIgCoL3d-2v3Yoih_kc",databaseURL:"https://gp-3d-2c44b-default-rtdb.firebaseio.com"};</script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -178,7 +178,7 @@ window.addEventListener('orientationchange',function(){setTimeout(nudge,400);});
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-3400</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-3500</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -2034,8 +2034,7 @@ window.addEventListener('pointerdown', () => sfx.init(), { once: true });
           addBaton(r); r.retired = []; r.ex = null; r.swiped = false; r.late = 0; r.gap = 99;
           r.queue = [1, 2, 3].map(() => { const m = createRunner(r); addBaton(m); m.baton.visible = false; game.nexts.push(m); return m; });
         }
-        // カメラ手前の選手は半透明にして自分を隠さない
-        if (r.laneNum > PLAYER_LANE) [r, ...(r.queue || [])].forEach(m => m && m.root.traverse(o => { if (o.material) { o.material.transparent = true; o.material.opacity = 0.35; } }));
+        // 選手は透かさない（カメラを斜め上にして重なりを減らす）
       });
       relayMarks.visible = relay && game.mode === '100m';
       game.blockMeshes.forEach(b => {
@@ -3534,7 +3533,7 @@ const blobMat = new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, d
 const setupShadow = setupEntities;
 setupEntities = function () {
   setupShadow();
-  game.runners.forEach(r => { const b = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.75), blobMat); b.rotation.x = -Math.PI / 2; b.position.y = 0.035; r.root.add(b); });
+  
 };
 
 // ===== 競技場と曲の選択 =====
@@ -5014,15 +5013,21 @@ document.getElementById('cam-range').oninput = e => {
   camNo = +e.target.value; document.getElementById('cam-name').textContent = CAMS[camNo][0];
   try { localStorage.setItem('tfgp_cam', camNo); } catch (err) {}
 };
+// スタートは斜め上から（8人が重ならない）、走り出したら横からに下りる
+let goAt = 0;
 const drawNear = renderer.render;
 renderer.render = (s, c) => {
   if (game.screen === 'match' && game.player && game.player.root && !(game.phase === 'finished' && game.endAt && performance.now() - game.endAt > 1900)) {
-    const o = game.player.root.position, h = game.player.root.rotation.y, k = CAMS[camNo][1], d = 9 * k;
-    c.position.set(o.x + Math.sin(h) * d, 1.15 + 2.3 * k + o.y * 0.4, o.z + Math.cos(h) * d);
-    c.lookAt(o.x, 0.95 + 0.7 * k + o.y * 0.6, o.z);
+    const now = performance.now();
+    if (game.phase === 'marks' || game.phase === 'set') goAt = 0; else if (!goAt) goAt = now;
+    const lift = goAt ? Math.max(0, 1 - (now - goAt) / 1600) : 1;
+    const e = lift * lift * (3 - 2 * lift);
+    const o = game.player.root.position, h = game.player.root.rotation.y - 0.42 * e, k = CAMS[camNo][1], d = 9 * k;
+    c.position.set(o.x + Math.sin(h) * d, 1.15 + (2.3 + 2.9 * e) * k + o.y * 0.4, o.z + Math.cos(h) * d);
+    c.lookAt(o.x, 0.95 + (0.7 - 0.45 * e) * k + o.y * 0.6, o.z);
     // カメラのすぐ前を横切る選手は隠して、画面をふさがないようにする
     game.runners.forEach(r => { if (!r.isPlayer) [r, ...(r.queue || []), ...(r.retired || [])].forEach(m => {
-      if (m && m.root && (m.root.position.x - o.x) * Math.sin(h) + (m.root.position.z - o.z) * Math.cos(h) > d * 0.45) m.root.visible = false;
+      if (m && m.root && (m.root.position.x - o.x) * Math.sin(h) + (m.root.position.z - o.z) * Math.cos(h) > d * (0.45 + 0.2 * e)) m.root.visible = false;
       else if (m && m.root) m.root.visible = true;
     }); });
   }
@@ -5938,6 +5943,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 23, date: '12/28', title: 'レース画面とアイコン', items: ['光・影・トラックの質感を改善', 'スタートは斜め上からの視点に', '実績の画面を整理', 'フレンドのオンライン表示を追加', 'ホーム画面のアイコンを変更'] },
   { id: 22, date: '12/28', title: '見た目の調整', items: ['結果画面の名前を白に', 'リプレイのボタンを新しいデザインに', 'プロフィールの掲示板ボタンを削除'] },
   { id: 21, date: '12/28', title: '結果画面とヘルプ', items: ['結果画面の文字色を調整', 'ヘルプに重いときの対処を追加'] },
   { id: 20, date: '12/28', title: 'リレメン画面', items: ['リレメン専用の画面を追加', '足の左右の連動は元に戻した', '選手を選ぶときの画面のちらつきを修正'] },
@@ -6425,7 +6431,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1228-3400';
+const UI_VER = '1228-3500';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -7713,6 +7719,158 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #screen-scoreboard button:active{filter:brightness(1.8)}
 </style>`);
 
+// ===== レース画面の質感: 選手は透かさない・影・光・タータン =====
+hemiLight.intensity = 0.66; hemiLight.color.set(0xeaf2ff); hemiLight.groundColor.set(0x5a3a30);
+sunLight.intensity = 1.65; sunLight.color.set(0xffe2bd);
+rim.intensity = 0.55;
+const tartan = (x, s) => {
+  x.fillStyle = 'rgb(226,226,226)'; x.fillRect(0, 0, s, s);
+  const wrap = draw => { for (const dx of [-s, 0, s]) for (const dy of [-s, 0, s]) draw(dx, dy); };
+  for (let i = 0; i < 26; i++) { // 使い込まれた色むら
+    const px = Math.random() * s, py = Math.random() * s, r = s * (0.08 + Math.random() * 0.14), v = Math.random() < 0.55 ? '0,0,0' : '255,255,255';
+    wrap((dx, dy) => { const g = x.createRadialGradient(px + dx, py + dy, 0, px + dx, py + dy, r); g.addColorStop(0, `rgba(${v},.11)`); g.addColorStop(1, `rgba(${v},0)`); x.fillStyle = g; x.fillRect(px + dx - r, py + dy - r, r * 2, r * 2); });
+  }
+  for (let i = 0; i < 5200; i++) { // ゴムの粒
+    const v = Math.random() < 0.55 ? 150 + Math.random() * 45 | 0 : 250, r = 1 + Math.random() * 2.2;
+    x.fillStyle = `rgb(${v},${v},${v})`; x.beginPath(); x.arc(Math.random() * s, Math.random() * s, r, 0, 6.3); x.fill();
+  }
+};
+trackMat.map = canvasTex(512, tartan, 0.3, 0.3); extMat.map = canvasTex(512, tartan, 12, 3);
+trackMat.roughness = extMat.roughness = 0.9; trackMat.needsUpdate = extMat.needsUpdate = true;
+// 影: 体の下の長い影と、足が地面に近いほど濃く見える接地影
+const softTex = a => canvasTex(64, (x, s) => { const g = x.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(0.65, `rgba(0,0,0,${a * 0.8})`); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, s, s); }, 1, 1);
+const castMat = new THREE.MeshBasicMaterial({ map: softTex(0.72), transparent: true, depthWrite: false });
+const footMat = new THREE.MeshBasicMaterial({ map: softTex(0.8), transparent: true, depthWrite: false });
+const shadowQuad = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+// 影は種類ごとに1回の描画にまとめる（重くしないため）
+const shadowSet = [[castMat, 40], [footMat, 80]].map(([mat, max]) => { const m = new THREE.InstancedMesh(shadowQuad, mat, max); m.frustumCulled = false; m.count = 0; scene.add(m); return m; });
+const ankle = new THREE.Vector3(), dummy = new THREE.Object3D();
+function placeShadows() {
+  const [casts, feet] = shadowSet; let c = 0, f = 0;
+  const put = (m, i, x, y, z, sx, sz, rot) => { dummy.position.set(x, y, z); dummy.scale.set(sx, 1, sz); dummy.rotation.set(0, rot, 0); dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix); };
+  (game.runners || []).forEach(r => {
+    if (!r.root.visible || !r.legL || c >= 40) return;
+    r.root.updateMatrixWorld(true);
+    const o = r.root.position;
+    put(casts, c++, o.x - 0.45, 0.038, o.z - 0.36, 2.2, 0.75, -0.65);
+    [r.legL, r.legR].forEach(leg => {
+      ankle.set(0, -0.42, 0).applyMatrix4(leg.knee.matrixWorld);
+      const near = Math.max(0, 1 - Math.max(0, ankle.y - 0.1) / 0.55);
+      if (near > 0.05) put(feet, f++, ankle.x, 0.042, ankle.z, 0.2 + near * 0.28, 0.14 + near * 0.16, r.root.rotation.y + Math.PI / 2);
+    });
+  });
+  casts.count = c; feet.count = f;
+  casts.instanceMatrix.needsUpdate = feet.instanceMatrix.needsUpdate = true;
+}
+const solidDraw = renderer.render;
+renderer.render = (s, c) => {
+  if (game.screen !== 'menu') placeShadows(); else shadowSet.forEach(m => m.count = 0);
+  return solidDraw(s, c);
+};
+
+// ===== 実績: 電光掲示板の見た目で、種類ごとに整理 =====
+const ACH_TABS = [['rec', '記録'], ['win', '勝利・大会'], ['run', 'レース'], ['col', '収集'], ['etc', 'その他']];
+function achCat([name, desc]) {
+  const t = name + ' ' + desc;
+  if (/フレンド|仲間|レベル|名前|実績/.test(t)) return 'etc';
+  if (/ガチャ|ロッカー|スパイク|装飾|背景|枠|能力|総合[A-S]|S級|集める|そろえる|硬貨|ピン/.test(t)) return 'col';
+  if (/1着|優勝|ランキング|部屋|対戦|金メダル|連勝/.test(t)) return 'win';
+  if (/切る|秒\d|以内|自己|PB|[\d.]+m\d*$|走幅跳で|記録/.test(t)) return 'rec';
+  return 'run';
+}
+let achTab = 'rec', achShow = 'all';
+trophy.id = 'trophy';
+function drawTrophy() {
+  const done = Object.keys(P.done).length;
+  const rows = ACH.map((a, i) => ({ a, i })).filter(r => achCat(r.a) === achTab);
+  const first = {}, kind = r => achTab === 'rec' ? (r.a[1].match(/110m|100m|200m|リレー|4×100|走幅跳/)?.[0] || 'ほか').replace('4×100', 'リレー') : r.a[1].replace(/[\d.]+/g, '#');
+  rows.forEach(r => { first[kind(r)] ??= r.i; });
+  rows.sort((x, y) => first[kind(x)] - first[kind(y)] || x.a[2] - y.a[2] || x.i - y.i);
+  const shown = rows.filter(r => achShow === 'all' || (achShow === 'done') === !!P.done[r.i]);
+  const top = trophy.querySelector('.alist')?.scrollTop || 0;
+  trophy.style.display = 'flex';
+  trophy.innerHTML = `<header><h2>実績<small>${done}/${ACH.length}</small></h2><div class="bar"><i style="width:${done / ACH.length * 100}%"></i></div></header>
+<nav>${ACH_TABS.map(([k, n]) => { const all = ACH.map((a, i) => i).filter(i => achCat(ACH[i]) === k); return `<button data-tab="${k}" class="${k === achTab ? 'on' : ''}">${n}<small>${all.filter(i => P.done[i]).length}/${all.length}</small></button>`; }).join('')}
+<span></span>${[['all', 'すべて'], ['todo', '未達成'], ['done', '達成']].map(([k, n]) => `<button data-show="${k}" class="${k === achShow ? 'on' : ''}">${n}</button>`).join('')}</nav>
+<div class="alist">${shown.map(({ a: [name, desc, exp], i }) => `<div class="ac${P.done[i] ? ' done' : ''}"><em>${P.done[i] ? '達成' : '未'}</em><span><b>${esc(name)}</b><small>${esc(desc)}</small></span><strong>+${exp}</strong></div>`).join('') || '<p>ここには何もありません</p>'}</div>
+<button class="xbtn" data-a="close">閉じる</button>`;
+  trophy.querySelector('.alist').scrollTop = top;
+}
+trophy.onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.a === 'close') { trophy.style.display = 'none'; return; }
+  if (b.dataset.tab) { achTab = b.dataset.tab; trophy.querySelector('.alist').scrollTop = 0; }
+  if (b.dataset.show) { achShow = b.dataset.show; trophy.querySelector('.alist').scrollTop = 0; }
+  drawTrophy();
+};
+document.querySelectorAll('#home-sub > button').forEach(b => { if (b.textContent.includes('実績')) b.onclick = drawTrophy; });
+document.head.insertAdjacentHTML('beforeend', `<style>
+#trophy{background:var(--led) !important;flex-direction:column;gap:6px;overflow:hidden !important;padding:6px max(12px,var(--sar,0px)) 0 max(12px,var(--sal,0px)) !important;box-sizing:border-box;text-align:left}
+#trophy *{font-family:var(--gf) !important;font-weight:400;font-style:normal;box-sizing:border-box}
+#trophy header{display:flex;align-items:center;gap:14px;padding-right:70px;min-height:46px;border-bottom:2px solid #555d66}
+#trophy h2{margin:0;font-size:22px;color:#fff;text-shadow:0 0 6px #fff;white-space:nowrap}
+#trophy h2 small{margin-left:10px;font-size:18px;color:var(--amb);text-shadow:0 0 6px var(--amb)}
+#trophy .bar{flex:1;height:12px;border:2px solid #555d66;border-radius:3px;background:#0a0d0a}
+#trophy .bar i{display:block;height:100%;background:var(--amb);box-shadow:0 0 8px var(--amb)}
+#trophy nav{display:flex;gap:4px;align-items:center}
+#trophy nav span{flex:1}
+#trophy nav button{border:2px solid #555d66;border-radius:6px;background:#10140f;color:var(--amb);padding:5px 9px;font-size:14px;white-space:nowrap}
+#trophy nav button small{display:block;font-size:10px;color:var(--grn)}
+#trophy nav button.on{background:var(--amb);border-color:var(--amb);color:#111}
+#trophy nav button.on small{color:#111}
+#trophy .alist{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;align-content:start;padding-bottom:10px}
+#trophy .alist p{color:#94a3b8}
+#trophy .ac{display:flex;align-items:center;gap:8px;border:2px solid #333b33;border-radius:6px;background:#10140f;padding:5px 8px;min-height:50px}
+#trophy .ac em{flex:0 0 38px;text-align:center;font-size:12px;color:#64748b;border:2px solid #333b33;border-radius:4px;padding:3px 0}
+#trophy .ac span{flex:1;min-width:0;text-align:left}
+#trophy .ac b{display:block;font-size:15px;color:#cbd5e1}
+#trophy .ac small{display:block;font-size:11px;color:#8b95a1}
+#trophy .ac strong{font-size:14px;color:#8b95a1}
+#trophy .ac.done{border-color:var(--amb);background:#2a1e06}
+#trophy .ac.done em{color:#111;background:var(--amb);border-color:var(--amb)}
+#trophy .ac.done b,#trophy .ac.done strong{color:var(--amb);text-shadow:0 0 6px var(--amb)}
+#trophy .ac.done small{color:#fff}
+</style>`);
+
+// ===== フレンドがオンラインかどうか =====
+const seenCard = myCard;
+myCard = function () { return { ...seenCard(), seen: { '.sv': 'timestamp' }, on: !document.hidden }; };
+const heartbeat = () => { if (PF.name) publishCard().catch(() => {}); };
+setInterval(() => { if (!document.hidden && game.phase !== 'running' && game.phase !== 'set') heartbeat(); }, 60000);
+function presence(c) {
+  const at = Number(c && c.seen);
+  if (!at) return { on: false, text: 'オフライン' };
+  const m = Math.floor(Math.max(0, Date.now() - at) / 60000);
+  if (c.on !== false && m < 3) return { on: true, text: 'オンライン' };
+  return { on: false, text: m < 60 ? `${Math.max(1, m)}分前` : m < 1440 ? `${Math.floor(m / 60)}時間前` : `${Math.floor(m / 1440)}日前` };
+}
+const presenceTag = c => { const p = presence(c); return `<span class="pres${p.on ? ' on' : ''}">● ${p.text}</span>`; };
+function markPresence() {
+  if (frPanel.style.display !== 'block' || frView !== 'list') return;
+  frPanel.querySelectorAll('[data-who]').forEach(el => {
+    const id = el.dataset.who;
+    if (!P.friends.includes(id) || !cards[id]) return;
+    el.querySelector('.pres')?.remove();
+    el.firstElementChild.insertAdjacentHTML('beforeend', presenceTag(cards[id]));
+  });
+}
+const presFriends = drawFriends;
+drawFriends = function () { presFriends(); markPresence(); };
+const presPlayer = showPlayer;
+showPlayer = function (id) {
+  presPlayer(id);
+  if (id && id !== online.id && P.friends.includes(id) && cards[id]) profPanel.firstElementChild.insertAdjacentHTML('afterend', `<div>${presenceTag(cards[id])}</div>`);
+};
+setInterval(async () => {
+  if (document.hidden || frPanel.style.display !== 'block' || frView !== 'list' || !online.base) return;
+  try { const r = await fetch(online.base + '/cards.json', { cache: 'no-store' }); if (r.ok) { cards = await r.json() || {}; markPresence(); } } catch (e) {}
+}, 30000);
+heartbeat();
+document.head.insertAdjacentHTML('beforeend', `<style>
+.pres{display:block;font:400 12px var(--gf);color:#cbd5e1}
+.pres.on{color:var(--grn);text-shadow:0 0 6px var(--grn)}
+</style>`);
+
     window.onload = function() {
       loadBlockConfig();
       refreshMenuPB();
@@ -7727,7 +7885,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-3400';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-3500';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
