@@ -5,6 +5,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="GP 3D">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
 <script>document.addEventListener('click',function(){var d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;if(!f||document.fullscreenElement||document.webkitFullscreenElement||!matchMedia('(pointer:coarse)').matches)return;try{var p=f.call(d);if(p&&p.catch)p.catch(function(){});}catch(e){}},true);</script>
 <script>window.TFGP_ONLINE={apiKey:"AIzaSyDgxpDh8e6Xy2uqfIgCoL3d-2v3Yoih_kc",databaseURL:"https://gp-3d-2c44b-default-rtdb.firebaseio.com"};</script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -140,7 +142,7 @@
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-1240</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-1300</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -5066,17 +5068,41 @@ function goalTime(r) {
   }
   return t;
 }
+// 通常モードの相手の目標タイム [一番速い, 一番遅い]。順に 弱い・ふつう・強い・とても強い・最強
+const TARGETS = {
+  '100m': [[12, 12.7], [11, 11.6], [10.6, 11], [10.25, 10.55], [9.85, 10.1]],
+  '200': [[22.8, 24], [20.3, 21.3], [20, 20.7], [19.7, 20.3], [19.3, 19.8]],
+  '110h': [[15, 15.8], [13.4, 14], [13.2, 13.6], [13, 13.35], [12.75, 13.05]],
+  relay: [[45.5, 47.5], [40.6, 42.2], [39.6, 40.8], [38.6, 39.6], [37.6, 38.5]]
+};
+// 目標の幅を均等に割って、毎回ちがうレーンに配る
+function dealTimes(event, n) {
+  const [lo, hi] = TARGETS[event][rivalNo];
+  return Array.from({ length: n }, (_, i) => lo + (hi - lo) * (i + Math.random() * 0.7) / n).sort(() => Math.random() - 0.5);
+}
 const setupPace = setupEntities;
 setupEntities = function () {
   setupPace();
+  const normal = !gp && !sotai && game.mode !== 'longjump';
+  const cpus = game.runners.filter(r => !r.isPlayer && !r.peer);
+  if (normal && (relay || hur)) {
+    const times = dealTimes(relay ? 'relay' : '110h', cpus.length);
+    cpus.forEach((r, i) => {
+      if (hur) { r.goal = times[i]; return; }
+      [r, ...(r.queue || [])].forEach(m => { if (!m) return; m.topSpeed = 10 * 40.35 / times[i] * (0.997 + Math.random() * 0.006); m.fade = 0.01; m.accelFactor = 1.3; });
+    });
+  }
   if (!sprintRace()) return;
+  const times = normal ? dealTimes(m200 ? '200' : '100m', cpus.length) : null;
+  let dealt = 0;
   game.runners.forEach(r => {
     if (r.isPlayer || r.peer || !r.topSpeed) return;
     r.paced = 0;
-    const want = goalTime(r);
+    let want = goalTime(r);
+    if (times) { want = times[dealt++]; r.fade = Math.min(r.fade || 0, 0.01); r.accelFactor = 1.15 + Math.random() * 0.2; r.delay = 0.12 + Math.random() * 0.05; r.rt = r.delay; r.kick = 3.6; }
     r.paced = 0.55 + Math.random() * 0.3;
     r.accelFactor *= PACE_ACC[r.kind] || 1;
-    let lo = r.topSpeed * 0.85, hi = r.topSpeed * 1.18;
+    let lo = r.topSpeed * 0.6, hi = r.topSpeed * 1.6;
     for (let i = 0; i < 16; i++) { r.topSpeed = (lo + hi) / 2; if (goalTime(r) > want) lo = r.topSpeed; else hi = r.topSpeed; }
   });
 };
@@ -5232,7 +5258,84 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-1240';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-1300';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
+<script>
+// ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
+(function () {
+  if (typeof navigator === 'undefined' || !navigator.userAgent) return;
+  const ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), android = /Android/.test(ua);
+  const installed = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
+  // 保存データをまとめたコード (別の保存場所や新しい端末に移すため)
+  const mine = () => { const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.indexOf('tfgp') === 0) o[k] = localStorage.getItem(k); } } catch (e) {} return o; };
+  const makeCode = () => 'TFGP1.' + btoa(unescape(encodeURIComponent(JSON.stringify(mine()))));
+  const readCode = text => {
+    const m = String(text).replace(/\s/g, '').match(/^TFGP1\.([A-Za-z0-9+/=]+)$/);
+    if (!m) return false;
+    try {
+      const o = JSON.parse(decodeURIComponent(escape(atob(m[1])))), keys = Object.keys(o).filter(k => k.indexOf('tfgp') === 0 && typeof o[k] === 'string');
+      if (!keys.length) return false;
+      keys.forEach(k => localStorage.setItem(k, o[k]));
+      return true;
+    } catch (e) { return false; }
+  };
+  const btn = 'style="background:#fbbf24;border:0;border-radius:12px;padding:10px 22px;color:#111827;font:900 15px sans-serif;margin:4px"';
+  const sub = 'style="background:#1e293b;border:1px solid #475569;border-radius:10px;padding:8px 16px;color:#fff;font:800 13px sans-serif;margin:4px"';
+  const copy = b => {
+    const code = makeCode(), done = () => { b.textContent = 'コピーしました'; };
+    const manual = () => { const t = document.createElement('textarea'); t.value = code; t.style.cssText = 'display:block;width:90%;height:60px;margin:6px auto;color:#000'; b.after(t); t.focus(); t.select(); };
+    if (navigator.clipboard) navigator.clipboard.writeText(code).then(done, manual); else manual();
+  };
+  const paste = () => {
+    const text = prompt('引き継ぎコードを貼り付けてください');
+    if (text === null) return;
+    if (readCode(text)) location.reload(); else alert('コードが正しくありません');
+  };
+
+  if ((ios || android) && !installed) {
+    const gate = document.createElement('div');
+    gate.id = 'install-gate';
+    gate.style.cssText = 'position:fixed;inset:0;z-index:100000;background:#0f172a;color:#fff;overflow:auto;text-align:center;padding:18px;font:700 14px/1.8 sans-serif';
+    const inApp = /\bLine\/|Instagram|FBAN|FBAV|Twitter|MicroMessenger/i.test(ua);
+    const steps = list => '<ol style="display:inline-block;text-align:left;margin:8px 0;padding-left:1.4em;list-style:decimal">' + list.map(t => '<li>' + t + '</li>').join('') + '</ol>';
+    const how = inApp ? steps([`このアプリの中では追加できません`, `メニューから「${ios ? 'Safari' : 'Chrome'}で開く」を選ぶ`])
+      : ios ? steps(['共有ボタン（□に↑）をタップ（出ていなければ「…」の中）', '「ホーム画面に追加」を選ぶ', '右上の「追加」をタップ', 'ホーム画面の「GP 3D」から開く'])
+        : steps(['下の「インストール」を押す。出ないときはブラウザの「⋮」メニュー', '「ホーム画面に追加」または「アプリをインストール」を選ぶ', 'ホーム画面の「GP 3D」から開く']);
+    gate.innerHTML = '<div style="font-size:19px;font-weight:900">ホーム画面に追加して遊んでください</div>' + how
+      + `<div><button id="gate-install" ${btn} hidden>インストール</button></div>`
+      + (ios && Object.keys(mine()).length ? `<div style="color:#94a3b8">これまでの記録は、コピーして追加したアプリの「引き継ぐ」に貼ると移せます</div><button id="gate-copy" ${sub}>引き継ぎコードをコピー</button>` : '');
+    document.body.appendChild(gate);
+    ['pointerdown', 'touchstart', 'keydown', 'click'].forEach(t => gate.addEventListener(t, e => e.stopPropagation()));
+    const c = gate.querySelector('#gate-copy');
+    if (c) c.onclick = () => copy(c);
+    let offer = null;
+    const install = gate.querySelector('#gate-install');
+    window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); offer = e; install.hidden = false; });
+    install.onclick = () => { if (offer) offer.prompt(); };
+    window.addEventListener('appinstalled', () => { install.hidden = true; gate.querySelector('ol').outerHTML = '<div style="margin:12px">追加できました。ホーム画面の「GP 3D」から開いてください</div>'; });
+    return;
+  }
+  // 初回登録の画面に「引き継ぐ」、設定に「コードをコピー」を置く
+  window.addEventListener('load', () => setTimeout(() => {
+    const w = document.getElementById('welcome');
+    if (w && w.style.display === 'block') {
+      const b = document.createElement('div');
+      b.innerHTML = `<button ${sub}>引き継ぎコードで引き継ぐ</button>`;
+      b.firstChild.onclick = e => { e.stopPropagation(); paste(); };
+      w.appendChild(b);
+    }
+    const body = document.getElementById('set-body');
+    if (body) {
+      const a = document.createElement('button'), b = document.createElement('button');
+      a.setAttribute('style', sub.slice(7, -1)); b.setAttribute('style', sub.slice(7, -1));
+      a.textContent = '引き継ぎコードをコピー'; b.textContent = '引き継ぎコードを入力';
+      a.onclick = () => copy(a);
+      b.onclick = () => { if (confirm('今の端末のデータは上書きされます。続けますか？')) paste(); };
+      body.append(a, b);
+    }
+  }, 50));
+})();
+</script>
 </body>
 </html>
