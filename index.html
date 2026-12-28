@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-7400</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-7500</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -2344,6 +2344,92 @@ const familyName = pref => {
 const randomName = pref => `${familyName(pref)} ${givenName()}`;
 
 // ===== キャラクター =====
+// 手の形: 手のひらと指を1枚のなめらかな面として作る (距離の場から表面を取り出す)
+const handCache = {};
+function handGeo(kind, t) {
+  const key = kind + t;
+  if (handCache[key]) return handCache[key];
+  const WY = -0.244, S = 1.3, palm = [], digits = [];
+  // 点と半径。手首を中心に S 倍する (z は内側向きの厚み)
+  const P3 = (x, y, z) => [x * S, WY + (y - WY) * S, z * S];
+  const cap = (list, a, b, r1, r2, flat = 1) => list.push({ a: P3(...a), b: P3(...b), r1: r1 * S, r2: r2 * S, flat });
+  // 手首は前腕と同じ太さ
+  palm.push({ a: [0, -0.222, 0], b: [0, -0.252, 0], r1: 0.0208, r2: 0.0214, flat: 1.1 });
+  const X = [0.025, 0.0085, -0.0085, -0.025];
+  X.forEach(x => cap(palm, [x * 0.3, -0.256, 0], [x, -0.298, 0], 0.0155, 0.0108, 1.3));
+  if (kind === 'flat') {
+    [[0.058, 0.13], [0.066, 0.045], [0.063, -0.045], [0.049, -0.15]].forEach(([len, a], i) => {
+      const x = X[i], mx = x + Math.sin(a) * len * 0.55, my = -0.298 - Math.cos(a) * len * 0.55;
+      cap(digits, [x, -0.298, 0], [mx, my, t * 0.002], 0.0088, 0.0076);
+      cap(digits, [mx, my, t * 0.002], [x + Math.sin(a) * len, -0.298 - Math.cos(a) * len, t * 0.009], 0.0076, 0.0064);
+    });
+    cap(palm, [0.01, -0.254, t * 0.003], [0.034, -0.28, t * 0.008], 0.015, 0.0112, 1.15);
+    cap(digits, [0.034, -0.28, t * 0.008], [0.048, -0.31, t * 0.014], 0.0108, 0.0072);
+  } else {
+    X.forEach((x, i) => {
+      const y = -0.305 + Math.abs(i - 1) * 0.0022;
+      cap(digits, [x, -0.296, 0], [x, y - 0.011, t * 0.011], 0.0101, 0.0096);
+      cap(digits, [x, y - 0.011, t * 0.011], [x, y + 0.012, t * 0.025], 0.0096, 0.0084);
+    });
+    cap(palm, [0.012, -0.256, t * 0.006], [0.033, -0.281, t * 0.014], 0.015, 0.012);
+    cap(digits, [0.033, -0.281, t * 0.014], [0.03, -0.3, t * 0.027], 0.0115, 0.0096);
+    cap(digits, [0.03, -0.3, t * 0.027], [0.012, -0.309, t * 0.031], 0.0096, 0.0082);
+  }
+  const dist = (p, s) => {
+    const ax = p[0] - s.a[0], ay = p[1] - s.a[1], az = (p[2] - s.a[2]) * s.flat;
+    const bx = s.b[0] - s.a[0], by = s.b[1] - s.a[1], bz = (s.b[2] - s.a[2]) * s.flat;
+    const h = Math.max(0, Math.min(1, (ax * bx + ay * by + az * bz) / (bx * bx + by * by + bz * bz)));
+    return Math.hypot(ax - bx * h, ay - by * h, az - bz * h) - (s.r1 + (s.r2 - s.r1) * h);
+  };
+  const smin = (a, b, k) => { const h = Math.max(0, Math.min(1, 0.5 + 0.5 * (b - a) / k)); return b + (a - b) * h - k * h * (1 - h); };
+  const field = p => {
+    let a = 1, b = 1;
+    for (const s of palm) a = smin(a, dist(p, s), 0.008);
+    // 指どうしは溶け合わせず、付け根だけ手のひらになじませる
+    for (const s of digits) b = smin(b, dist(p, s), 0.0022);
+    return Math.max(smin(a, b, 0.0065), p[1] + 0.224);
+  };
+  const lo = [1, 1, 1], hi = [-1, -1, -1];
+  [...palm, ...digits].forEach(s => [[s.a, s.r1], [s.b, s.r2]].forEach(([q, r]) => q.forEach((v, i) => { lo[i] = Math.min(lo[i], v - r - 0.006); hi[i] = Math.max(hi[i], v + r + 0.006); })));
+  const H = 0.0031, n = lo.map((v, i) => Math.ceil((hi[i] - v) / H) + 1), at = (i, j, k) => i + n[0] * (j + n[1] * k);
+  const val = new Float32Array(n[0] * n[1] * n[2]), vid = new Int32Array(val.length).fill(-1), pos = [], nor = [], idx = [];
+  for (let k = 0; k < n[2]; k++) for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) val[at(i, j, k)] = field([lo[0] + i * H, lo[1] + j * H, lo[2] + k * H]);
+  const C8 = [0, 1, 2, 3, 4, 5, 6, 7].map(c => [c & 1, c >> 1 & 1, c >> 2 & 1]), E = [];
+  for (let a = 0; a < 8; a++) [1, 2, 4].forEach(d => { if (!(a & d)) E.push([a, a | d]); });
+  for (let k = 0; k < n[2] - 1; k++) for (let j = 0; j < n[1] - 1; j++) for (let i = 0; i < n[0] - 1; i++) {
+    const v = C8.map(([x, y, z]) => val[at(i + x, j + y, k + z)]), sum = [0, 0, 0];
+    let count = 0;
+    E.forEach(([a, b]) => {
+      if ((v[a] < 0) === (v[b] < 0)) return;
+      const u = v[a] / (v[a] - v[b]);
+      for (let d = 0; d < 3; d++) sum[d] += C8[a][d] + (C8[b][d] - C8[a][d]) * u;
+      count++;
+    });
+    if (!count) continue;
+    const p = [i, j, k].map((c, d) => lo[d] + (c + sum[d] / count) * H), e = 0.0012;
+    const g = [0, 1, 2].map(d => { const q = p.slice(), r = p.slice(); q[d] += e; r[d] -= e; return field(q) - field(r); }), len = Math.hypot(...g) || 1;
+    vid[at(i, j, k)] = pos.length / 3;
+    pos.push(...p); nor.push(g[0] / len, g[1] / len, g[2] / len);
+  }
+  // 符号が変わる格子の辺ごとに、まわり4マスの点で四角を張る
+  for (let k = 1; k < n[2] - 1; k++) for (let j = 1; j < n[1] - 1; j++) for (let i = 1; i < n[0] - 1; i++) {
+    const c = [i, j, k], a = val[at(i, j, k)];
+    for (let d = 0; d < 3; d++) {
+      const next = c.slice(); next[d]++;
+      if ((a < 0) === (val[at(...next)] < 0)) continue;
+      const u = (d + 1) % 3, w = (d + 2) % 3;
+      const q = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([du, dw]) => { const p = c.slice(); p[u] -= du; p[w] -= dw; return vid[at(...p)]; });
+      if (q.includes(-1)) continue;
+      if (a >= 0) q.reverse();
+      idx.push(q[0], q[1], q[2], q[0], q[2], q[3]);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setIndex(idx);
+  return handCache[key] = geo;
+}
 createRunner = function (d) {
   const M = (c, rough = 0.62) => new THREE.MeshStandardMaterial({ color: c, roughness: rough });
   const skin = M(0xc98e68, 0.55), shirt = M(d.color, 0.7), pants = M(0x111827, 0.5), shoe = M(0xf1f5f9, 0.32);
@@ -2438,11 +2524,13 @@ createRunner = function (d) {
   const arm = z => {
     const shoulder = joint(torso, 0.49, z), elbow = joint(shoulder, -0.3);
     limb(shoulder, elbow, -0.3, [[0.045, 0.02, 0.02, 0], [0.02, 0.064, 0.062, 0], [-0.05, 0.066, 0.06, 0], [-0.13, 0.052, 0.048, 0.006], [-0.21, 0.048, 0.043, 0.004], [-0.3, 0.035, 0.035, 0], [-0.37, 0.043, 0.038, 0], [-0.46, 0.032, 0.028, 0], [-0.545, 0.022, 0.02, 0]], skin);
-    // 手: 手のひら・そろえた指・親指
-    ball(elbow, 0.033, skin, 0.004, -0.283, 0, 0.95, 1.2, 0.62);
-    ball(elbow, 0.026, skin, 0.018, -0.317, 0, 0.9, 1.3, 0.72);
-    ball(elbow, 0.014, skin, 0.032, -0.275, -Math.sign(z) * 0.014, 0.9, 1.8, 0.9);
-    return { shoulder, elbow };
+    // 手: グーとパーの2つを持ち、走り方で切り替える。手のひらは体の内側向き (親指が上)
+    const fist = new THREE.Group(), flat = new THREE.Group(), t = -Math.sign(z);
+    elbow.add(fist, flat); flat.visible = false;
+    mesh(fist, handGeo('fist', t), skin); mesh(flat, handGeo('flat', t), skin);
+    // 親指側を内へひねる
+    fist.rotation.y = flat.rotation.y = -t * 0.7;
+    return { shoulder, elbow, fist, flat };
   };
   const legL = leg(-0.098), legR = leg(0.098), armL = arm(-0.215), armR = arm(0.215);
   if (look) {
@@ -2832,7 +2920,7 @@ function currentType() { return TYPES.find(t => t.id === custom.type) || TYPES[0
 Object.assign(custom, Object.assign({ torso: '0', type: 'all', hair: '1', haircolor: '#14100e', skin: '#c98e68', height: '1' }, custom));
 const col = el('c1').closest('div');
 col.insertAdjacentHTML('afterbegin', '<label>タイプ <select id="cz-type" style="color:#000;padding:4px">' + TYPES.map(t => `<option value="${t.id}">${t.name}</option>`).join('') + '</select><br><small id="cz-note" style="opacity:.8"></small></label>');
-col.insertAdjacentHTML('beforeend', '<label>髪型 <select id="cz-hair" style="color:#000;padding:4px"><option value="0">ベリーショート</option><option value="1">ショート</option><option value="2">ツンツン</option></select></label>'
+col.insertAdjacentHTML('beforeend', '<label>髪型 <select id="cz-hair" style="color:#000;padding:4px"><option value="0">ベリーショート</option><option value="1">ツンツン</option><option value="2">パーマ</option></select></label>'
   + '<label>髪の色 <input id="cz-haircolor" type="color"></label><label>肌の色 <input id="cz-skin" type="color"></label>'
   + '<label>身長 <input id="cz-height" type="range" min="0.93" max="1.08" step="0.01"></label>'
   + '<label>トルソー <select id="cz-torso" style="color:#000;padding:4px">' + DIPS.map((d, i) => `<option value="${i}">${d.name}</option>`).join('') + '</select></label>');
@@ -3118,8 +3206,8 @@ const driveLen = () => me().drive || 20;
 function idealCad() { return 5; }
 function postureOf(r) {
   const gone = r.x - TRACK_START_X, first = -0.98 * Math.pow(Math.max(0, 1 - gone / (1.3 * (r.isPlayer ? driveLen() : r.drive || 20))), 0.8);
-  if (r.isPlayer) return Math.max(-0.3, Math.min(0.1, (idealCad() - (C.taps.length < 4 && gone < 8 ? idealCad() : C.cad)) * 0.1 - 0.14)) + first;
-  return -0.18 + (r.habit || 0) + first;
+  if (r.isPlayer) return Math.max(-0.3, Math.min(-0.04, (idealCad() - (C.taps.length < 4 && gone < 8 ? idealCad() : C.cad)) * 0.06 - 0.15)) + first;
+  return Math.min(-0.08, -0.18 + (r.habit || 0)) + first;
 }
 el('height').min = 150; el('height').max = 200; el('height').step = 1;
 el('height').parentElement.insertAdjacentHTML('beforeend', ' <b id="cz-cm"></b>');
@@ -5276,7 +5364,7 @@ renderer.render = (s, c) => {
   if (game.screen === 'match' && game.phase === 'running' && now - lastAt < 200) {
     frames++; if (now - lastAt > 22) slow++;
     if (frames >= 90) {
-      if (slow > 30 && ratio > 1) { ratio = Math.max(1, ratio - 0.25); renderer.setPixelRatio(ratio); renderer.setSize(window.innerWidth, window.innerHeight); }
+      if (slow > 30 && ratio > 1.25) { ratio = Math.max(1.25, ratio - 0.25); renderer.setPixelRatio(ratio); renderer.setSize(window.innerWidth, window.innerHeight); }
       frames = slow = 0;
     }
   }
@@ -5937,12 +6025,12 @@ drawRank = function () {
   const gap = r => { if (!rows[0] || r === rows[0]) return ''; const d = Math.abs(r.v - rows[0].v); return total ? `-${Math.round(d)}` : `${low ? '+' : '-'}${d.toFixed(2)}`; };
   const MEDAL = [['#fbbf24', '#78350f', 62], ['#cbd5e1', '#334155', 46], ['#d97706', '#431407', 34]];
   const stand = i => { const r = rows[i], [c, dark, h] = MEDAL[i]; if (!r) return '<div style="flex:1"></div>';
-    return `<div style="flex:1;min-width:0;text-align:center"><div style="font-size:${i ? 18 : 26}px;line-height:1.1">${['👑', '🥈', '🥉'][i]}</div>
+    return `<div data-who="${esc(r.me ? online.id || '' : r.id || '')}" style="cursor:pointer;flex:1;min-width:0;text-align:center"><div style="font-size:${i ? 18 : 26}px;line-height:1.1">${['👑', '🥈', '🥉'][i]}</div>
 <div style="font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${r.me ? '#4ade80' : '#fff'}">${esc(r.name)}</div>
 <div style="font-size:11px;opacity:.75">${esc(r.pref)}${badge(r)}</div>
 <div style="font:800 ${i ? 14 : 17}px monospace;color:${c}">${fmt(rankEvent, r.v)}</div>${r.id && !r.me ? frTag(r.id) : ''}
 <div style="height:${h}px;margin-top:2px;border-radius:10px 10px 0 0;background:linear-gradient(${c},${dark});font:900 22px sans-serif;color:#fff;display:flex;align-items:center;justify-content:center">${i + 1}</div></div>`; };
-  const line = (r, i) => `<div style="max-width:620px;margin:3px auto;padding:6px 12px;border-radius:10px;display:flex;align-items:center;gap:10px;text-align:left;background:${r.me ? 'linear-gradient(90deg,#b45309,#7c2d12)' : r.cpu ? '#0f172a' : '#1e293b'};border:1px solid ${r.me ? '#fbbf24' : '#ffffff14'}"><b style="width:30px;color:#94a3b8">${i + 1}</b><span style="flex:1;min-width:0">${esc(r.name)} <small style="opacity:.65">${esc(r.pref)}</small>${badge(r)}</span>${r.id && !r.me ? frTag(r.id) : ''}<small style="color:#f87171;font-family:monospace">${gap(r)}</small><b style="font-family:monospace;min-width:70px;text-align:right">${fmt(rankEvent, r.v)}</b></div>`;
+  const line = (r, i) => `<div data-who="${esc(r.me ? online.id || '' : r.id || '')}" style="cursor:pointer;max-width:620px;margin:3px auto;padding:6px 12px;border-radius:10px;display:flex;align-items:center;gap:10px;text-align:left;background:${r.me ? 'linear-gradient(90deg,#b45309,#7c2d12)' : r.cpu ? '#0f172a' : '#1e293b'};border:1px solid ${r.me ? '#fbbf24' : '#ffffff14'}"><b style="width:30px;color:#94a3b8">${i + 1}</b><span style="flex:1;min-width:0">${esc(r.name)} <small style="opacity:.65">${esc(r.pref)}</small>${badge(r)}</span>${r.id && !r.me ? frTag(r.id) : ''}<small style="color:#f87171;font-family:monospace">${gap(r)}</small><b style="font-family:monospace;min-width:70px;text-align:right">${fmt(rankEvent, r.v)}</b></div>`;
   const note = { loading: '記録を読み込み中…', on: PF.name ? '' : 'プロフィールで名前を決めると、記録が表示されます', off: IN_APP ? 'このアプリ内ではランキングを使えません。SafariかChromeで開いてください' : '今は記録を読めません', readonly: '記録を送れませんでした' }[online.state] || '';
   const others = online.rows.filter(r => r.id !== online.id), seen = new Set(rows.map(r => r.name));
   const empty = rankScope === 'players' ? others.filter(r => !seen.has(String(r.name || '').slice(0, 10))) : [];
@@ -5954,7 +6042,7 @@ drawRank = function () {
 ${rows.length ? `<div style="max-width:520px;margin:4px auto 8px;display:flex;gap:6px;align-items:flex-end">${stand(1)}${stand(0)}${stand(2)}</div>` : '<div style="margin:14px">この種目の記録はまだありません</div>'}
 ${at >= 0 ? `<div style="color:#fbbf24;margin:4px;font-weight:800">あなたは ${rows.length}人中 ${at + 1}位${at > 0 ? `　ひとつ上まで ${total ? Math.round(rows[at - 1].v === rows[at].v ? 0 : Math.abs(rows[at - 1].v - rows[at].v)) + '点' : Math.abs(rows[at - 1].v - rows[at].v).toFixed(2)}` : ''}</div>` : ''}
 ${rest}
-${empty.map(r => `<div style="max-width:620px;margin:3px auto;padding:6px 12px;border-radius:10px;text-align:left;background:#1e293b;opacity:.65">${esc(String(r.name || '').slice(0, 10))} <small>この種目の記録なし</small> ${frTag(r.id)}</div>`).join('')}
+${empty.map(r => `<div data-who="${esc(r.id)}" style="cursor:pointer;max-width:620px;margin:3px auto;padding:6px 12px;border-radius:10px;text-align:left;background:#1e293b;opacity:.65">${esc(String(r.name || '').slice(0, 10))} <small>この種目の記録なし</small> ${frTag(r.id)}</div>`).join('')}
 <div style="color:#94a3b8;margin-top:8px;font-size:12px">${online.state === 'on' ? `記録を送っているほかのプレイヤー: ${others.length}人<br>` : ''}${!PF.name ? 'あなた: 名前が未登録のため送っていません' : online.send === 'ok' ? 'あなたの記録: 送信できています' : online.send === 'ng' ? 'あなたの記録: 送れませんでした' : online.state === 'off' ? 'サーバーにつながっていません' : ''}</div>`;
 };
 // 開くたびに最新の記録を取り直す
@@ -6032,6 +6120,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 61, date: '12/28', title: '走り方と見た目を追加', items: ['段位戦は選手を選んでから走る', 'スパイクをレア度ごとに表示', 'レース画面の画質を向上', '選手ごとに走り方が変わる (16種類)', '段位戦のポイント変動中は音楽を小さく', '調整前の世界記録超えは参考記録に移動', 'ランキングの名前からプロフィールを表示', '手のグー・パー'] },
   { id: 60, date: '12/28', title: '段位ポイントの演出を追加', items: ['段位戦のあと、ポイントの増減と昇格・降格を表示', 'ゴール手前のタイマーがレーンにはみ出る不具合を修正', 'プラチナ以上の相手のタイムを調整'] },
   { id: 59, date: '12/28', title: '段位バッジを追加', items: ['バナーの名前の横に段位バッジ', 'バナーのレア度の文字を削除', 'タイマーの向きを調整して、奥の低い看板を撤去'] },
   { id: 58, date: '12/28', title: '段位の一覧と曲を追加', items: ['段位戦に全ランクの一覧', 'ランキングと実績に専用の曲'] },
@@ -6564,7 +6653,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1228-7400';
+const UI_VER = '1228-7500';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8468,7 +8557,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-7400';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-7500';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== やり込み: ゴースト対戦・参加標準記録・記録ノート =====
@@ -9223,7 +9312,7 @@ function dfxShow(data) {
   dfxDraw(0);
   dfxTimer = setInterval(() => { const ms = Date.now() - t0; dfxDraw(ms); if (ms > 3200) clearInterval(dfxTimer); }, 33);
 }
-const dfxHide = () => { clearInterval(dfxTimer); dfx.style.display = 'none'; };
+let dfxHide = () => { clearInterval(dfxTimer); dfx.style.display = 'none'; };
 dfx.querySelector('button').onclick = e => { e.stopPropagation(); dfxHide(); };
 ['pointerdown', 'touchstart'].forEach(n => dfx.addEventListener(n, e => e.stopPropagation()));
 const dfxBoard = openScoreboard;
@@ -9236,6 +9325,258 @@ const dfxStart = startMatch;
 startMatch = function () { dfxHide(); dfxStart(); dfxLast = null; };
 const dfxMenu = returnToMenu;
 returnToMenu = function () { dfxHide(); dfxMenu(); dfxLast = null; };
+
+// ===== スパイクのレア度分け / 段位戦の選手えらび / 画質 / 走り方の個性 =====
+// スパイクはレア度ごとに見出しを付けて並べる (並び順の切り替えはなくす)
+document.head.insertAdjacentHTML('beforeend', '<style>#sp-sort{display:none !important}#cz-spikes .sp-h{grid-column:1/-1;margin:6px 0 0;padding:3px 10px;font:400 18px var(--gf);color:#111;border-radius:4px;display:flex;justify-content:space-between}</style>');
+const groupList = refreshShop;
+refreshShop = function () {
+  groupList();
+  const box = el('spikes');
+  box.querySelectorAll('.sp-h').forEach(h => h.remove());
+  const items = [...box.querySelectorAll(':scope > [data-id]')];
+  const tierOf = d => (SPIKES.find(o => o.id === d.dataset.id) || {}).tier || 'N';
+  [['UR', '#ff7a6a'], ['SSR', '#f472b6'], ['SR', '#fbbf24'], ['R', '#38bdf8'], ['N', '#cbd5e1']].forEach(([t, col]) => {
+    const list = items.filter(d => tierOf(d) === t);
+    if (!list.length) return;
+    box.insertAdjacentHTML('beforeend', `<div class="sp-h" style="background:${col}"><span>${t}</span><span>${list.length}足</span></div>`);
+    list.forEach(d => box.appendChild(d));
+  });
+};
+
+// 段位戦は、走る選手を選んでから始める
+let dpick = false;
+const goDan = danStartRace;
+danStartRace = function () {
+  yari.style.display = 'none';
+  dpick = true;
+  showPick();
+};
+const danPickDraw = drawPick;
+drawPick = function () {
+  danPickDraw();
+  if (!dpick) return;
+  const t = pickPanel.querySelector('.ptop span'), b = pickPanel.querySelector('.puse');
+  if (t) t.textContent = '段位戦を走る選手';
+  if (b) b.textContent = 'この選手で走る';
+};
+const danPickClick = pickPanel.onclick;
+pickPanel.onclick = e => {
+  const b = e.target.closest('button');
+  const go = dpick && b && b.classList.contains('puse'), back = dpick && b && b.dataset.a === 'close';
+  danPickClick(e);
+  if (go) { dpick = false; goDan(); } else if (back) { dpick = false; showYari(); }
+};
+const danPickShow = showPick;
+showPick = function () { danPickShow(); drawPick(); };
+pickBtn.addEventListener('click', () => { if (dpick) { dpick = false; drawPick(); } });
+
+// 画質: 画面の細かさを上げる (重い端末では自動で少し下げる)
+const fineRatio = () => Math.min(window.devicePixelRatio || 1, lite ? 0.85 : 2);
+applyQuality = function () {
+  ratio = fineRatio();
+  renderer.setPixelRatio(ratio); renderer.setSize(window.innerWidth, window.innerHeight);
+};
+applyQuality();
+
+// 走り方の個性: 選手ごとに16タイプ。仕上がったポーズに少し足す
+// 実在の速い選手の走りの特徴を参考にした16種類 (計測値ではなく特徴を寄せたもの)
+const HABIT = [
+  { stride: 0.22, knee: 1.12, roll: 0.09, twist: 0.9 },     // ボルト: 大きいストライドと肩の揺れ
+  { knee: 0.82, swing: 1.3, elbow: 0.25, lean: 0.06 },      // コールマン: 低いもも上げと力強い腕
+  { lean: 0.1, swing: 0.85, elbow: 0.35, paw: 0.15 },       // 蘇炳添: 前傾ぎみで小さく速く
+  { swing: 1.3, front: 1.15, spring: 0.05, knee: 1.1 },     // ライルズ: 大きな腕振りと弾み
+  { back: 1.45, front: 1.2, lean: 0.04 },                   // ガトリン: 腕を前後に強く振る
+  { paw: 0.4, knee: 1.05 },                                 // ゲイ: なめらかな脚さばき
+  { swing: 1.3, open: 0.18, lean: 0.05 },                   // ブレーク: 荒々しい腕振り
+  { knee: 1.24, paw: 0.2, swing: 0.95 },                    // パウエル: 高いもも上げ
+  { square: true, swing: 1.2, knee: 1.22 },                 // ルイス: 直角の腕と高い膝
+  { knee: 0.66, stride: -0.14, swing: 0.8, lean: -0.05 },   // ジョンソン: 直立で小刻み
+  { swing: 1.15, elbow: 0.15, fold: 0.2, lean: 0.03 },      // ジェイコブス: 力強くたたむ
+  { stride: 0.18, swing: 0.85, fold: 0.1 },                 // テボゴ: ゆったり伸びる
+  { stride: 0.26, front: 1.45, elbow: 0.1 },                // サニブラウン: 大股で手が顔の高さ
+  { fold: 0.26, knee: 0.95, lean: 0.07 },                   // 桐生: 回転が速く脚をたたむ
+  { paw: 0.28, swing: 0.95 },                               // 山縣: くせのないきれいな走り
+  { lean: 0.1, fold: 0.15, knee: 0.85, swing: 1.12 }        // 多田: 前傾で鋭く回す
+];
+const habitOf = r => HABIT[r.runKind ?? (r.runKind = [...String(r.name || r.laneNum) + (r.bib || '')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 3) % HABIT.length)];
+const poseHabit = animateRunnerPose;
+animateRunnerPose = function (r, dt) {
+  // 前のコマで足した分を戻してから、いつものポーズを計算する
+  if (r.added) { r.added.forEach(([o, k, v]) => { o[k] -= v; }); r.added = null; }
+  poseHabit(r, dt);
+  if (game.screen !== 'match' || game.phase !== 'running' || !(r.vx > 3) || r.clear || r.y > 0.08) return;
+  const h = habitOf(r), w = Math.min(1, (r.vx - 3) / 3), list = [];
+  const add = (o, k, v) => { if (o && v) { o[k] += v * w; list.push([o, k, v * w]); } };
+  const lean = -r.torso.rotation.z;
+  const step = v => Math.max(0, Math.min(1, v));
+  [[r.armL, -1], [r.armR, 1]].forEach(([a, side]) => {
+    const sw = a.shoulder.rotation.z - lean;
+    add(a.shoulder.rotation, 'z', sw * ((h.swing || 1) - 1) + sw * (((sw < 0 ? h.back : h.front) || 1) - 1));
+    add(a.elbow.rotation, 'z', h.square ? 1.57 - a.elbow.rotation.z : h.elbow);
+    add(a.shoulder.rotation, 'x', (h.open || 0) * -side);
+  });
+  [r.legL, r.legR].forEach(l => add(l.hipJoint.rotation, 'z', Math.max(0, l.hipJoint.rotation.z) * ((h.knee || 1) - 1)));
+  [r.legL, r.legR].forEach(l => {
+    const hip = l.hipJoint.rotation.z, knee = l.knee.rotation.z;
+    if (h.stride) add(l.hipJoint.rotation, 'z', hip * h.stride * step((Math.abs(hip) - 0.25) / 0.4));
+    if (h.paw) add(l.knee.rotation, 'z', Math.min(h.paw, Math.max(0, -0.15 - knee)) * step((hip - 0.3) / 0.5));
+    if (h.fold) add(l.knee.rotation, 'z', knee * h.fold * step((-knee - 0.9) / 0.8));
+  });
+  if (h.spring) {
+    const f = r.form || (r.style && r.style.form) || BASE_FORM, K = SHAPE[r.kind] || SHAPE.all;
+    const t = r.phase / (Math.PI * 2) * f.freq * K.freq;
+    add(r.hips.position, 'y', h.spring * Math.max(0, Math.cos(4 * Math.PI * (t - 0.39))));
+  }
+  add(r.torso.rotation, 'z', -(h.lean || 0));
+  // 走っている間は後ろに反らない
+  const back = r.torso.rotation.z + 0.06;
+  if (back > 0) { r.torso.rotation.z -= back; list.push([r.torso.rotation, 'z', -back]); }
+  add(r.torso.rotation, 'y', r.torso.rotation.y * (h.twist || 0));
+  const head = r.head || r.torso.children.find(o => o.isGroup && o.position.y > 0.7);
+  if (head) {
+    add(head.rotation, 'z', h.head);
+    add(head.rotation, 'x', h.roll ? h.roll * Math.sin(r.phase) : 0);
+  }
+  r.added = list;
+};
+
+// ===== ポイント変動中は音楽を小さく。昇格の演出が終わるまでは操作できない =====
+document.head.insertAdjacentHTML('beforeend', '<style>#dfx.lock{z-index:9999}#dfx.lock button{visibility:hidden}</style>');
+let dfxDuck = 1, dfxUnlock = 0;
+const fullVol = applyVol;
+applyVol = function () { fullVol(); if (bgmGain) bgmGain.gain.value *= dfxDuck; };
+const dfxFree = () => { clearTimeout(dfxUnlock); dfx.classList.remove('lock'); };
+const quietShow = dfxShow;
+dfxShow = function (data) {
+  dfxFree(); dfxDuck = 0.25; applyVol();
+  quietShow(data);
+  if (data.to.r > data.from.r) { dfx.classList.add('lock'); dfxUnlock = setTimeout(dfxFree, 3200); }
+};
+const quietHide = dfxHide;
+dfxHide = function () { dfxFree(); quietHide(); if (dfxDuck !== 1) { dfxDuck = 1; applyVol(); } };
+dfx.querySelector('button').onclick = e => { e.stopPropagation(); if (!dfx.classList.contains('lock')) dfxHide(); };
+window.addEventListener('keydown', e => { if (dfx.classList.contains('lock')) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+
+// ===== 世界記録を超えた昔の記録は参考記録へ移し、その後の一番速い記録に置きかえる (一度だけ) =====
+const WR = { t60: [6.34, 1], t100: [9.58, 1], t200: [19.19, 1], t110h: [12.75, 1], tR: [36.84, 1], lj: [8.95, 0] };
+const overWR = (k, v) => !!WR[k] && typeof v === 'number' && v > 0 && (WR[k][1] ? v < WR[k][0] : v > WR[k][0]);
+const WR_KEY = { t60: 'pb60', t100: 'pb100m', t200: 'pb200', t110h: 'pb110h', tR: 'pbR', lj: 'pbLJ' };
+function moveOverWR() {
+  if (P.fixWR) return;
+  P.fixWR = 1;
+  const rec = getRecords(), old = {};
+  Object.keys(WR).forEach(k => {
+    const all = [P.n[k], P.n['b_' + k], rec[WR_KEY[k]]].filter(v => overWR(k, v));
+    if (!all.length) return;
+    const low = WR[k][1], pickBest = list => low ? Math.min(...list) : Math.max(...list);
+    old[k] = pickBest(all);
+    // 記録ノート(大会場ごとの最高と直近10本)は理想リズム方式より後の記録なので、ここから次の記録を選ぶ
+    const e = P.note && P.note[k];
+    const rest = e ? [...Object.values(e.st), ...e.last].filter(v => typeof v === 'number' && v > 0 && !overWR(k, v)) : [];
+    const next = rest.length ? pickBest(rest) : null;
+    if (e) { e.last = e.last.filter(v => !overWR(k, v)); Object.keys(e.st).forEach(s => { if (overWR(k, e.st[s])) delete e.st[s]; }); }
+    if (next === null) { delete rec[WR_KEY[k]]; delete P.n[k]; delete P.n['b_' + k]; }
+    else { rec[WR_KEY[k]] = P.n[k] = P.n['b_' + k] = next; }
+    if (rec[WR_KEY[k]] === undefined && (k === 't100' || k === 'lj')) rec[WR_KEY[k]] = null;
+    locker.forEach(c => { if (c.pb && overWR(k, c.pb[k])) delete c.pb[k]; });
+  });
+  if (Object.keys(old).length) P.oldRec = old;
+  try { localStorage.setItem(REC_KEY, JSON.stringify(rec)); } catch (e) {}
+  saveLocker(); saveP(); refreshMenuPB();
+}
+moveOverWR();
+// 世界記録超えバッジは、参考記録でも持ったままにする
+const wrPbv = pbv;
+BADGES.forEach(b => {
+  const k = { wr100: 't100', wr200: 't200', wr110: 't110h', wrlj: 'lj', wrr: 'tR' }[b[0]];
+  if (!k) return;
+  const now = b[5];
+  b[5] = () => now() || overWR(k, (P.oldRec || {})[k]);
+});
+// 記録ノートの下に参考記録を出す
+const wrYari = drawYari;
+drawYari = function () {
+  wrYari();
+  if (yari.style.display !== 'block' || yariView !== 'note' || !P.oldRec) return;
+  yari.insertAdjacentHTML('beforeend', `<div style="max-width:560px;margin:10px auto;border-top:2px solid #555d66;padding-top:6px"><div style="color:var(--amb)">参考記録（調整前の世界記録超え）</div>${NOTE_EV.filter(([k]) => P.oldRec[k]).map(([k, n]) => row(n, secs(k, P.oldRec[k]))).join('')}</div>`);
+};
+// まだ更新していない人の古い記録も、表示するときは出さない
+const seeStats = pfStats, seeBanner = banner;
+const cleanCard = (id, c) => {
+  if (!c || c.wrOk || id === online.id) return c;
+  const pb = { ...(c.pb || {}) };
+  Object.keys(pb).forEach(k => { if (overWR(k, pb[k])) delete pb[k]; });
+  return { ...c, pb, t100: overWR('t100', c.t100) ? undefined : c.t100 };
+};
+banner = function (id, c, buttons) { return seeBanner(id, cleanCard(id, c), buttons); };
+pfStats = c => seeStats(cleanCard('', c));
+const wrCard = myCard;
+myCard = function () { return { ...wrCard(), wrOk: 1 }; };
+
+// ===== ランキングの名前からも、プロフィールとバナーを見られる =====
+rankPanel.addEventListener('click', async e => {
+  const who = e.target.closest('[data-who]');
+  if (!who || e.target.closest('button') || !who.dataset.who) return;
+  e.stopPropagation();
+  const id = who.dataset.who;
+  if (id === online.id) return showProfile();
+  if (!cards[id]) {
+    try { const r = await fetch(online.base + '/cards.json', { cache: 'no-store' }); if (r.ok) cards = await r.json() || {}; } catch (x) {}
+  }
+  if (cards[id]) showPlayer(id);
+  else notify(['この選手のプロフィールはまだありません']);
+}, true);
+
+// ===== 手のグー・パー: 走りのタイプで変わる。スタートの構えと走り終わりは指を開く =====
+[2, 3, 5, 7, 8, 12, 14].forEach(i => { HABIT[i].flat = true; }); // 蘇炳添・ライルズ・ゲイ・パウエル・ルイス・サニブラウン・山縣
+const poseHands = animateRunnerPose;
+animateRunnerPose = function (r, dt) {
+  poseHands(r, dt);
+  if (!r.armL || !r.armL.fist) return;
+  const open = game.phase === 'running' ? !!habitOf(r).flat : true;
+  [r.armL, r.armR].forEach(a => { a.fist.visible = !open; a.flat.visible = open; });
+};
+
+// ===== アップデートのお知らせ (更新後に一度だけ、画面に出す) =====
+const NOTICE_ID = '1228-7500';
+const NOTICE_ITEMS = [
+  '段位戦（ランク戦）のレース前にロッカータブへ行き選手を変える必要がなくなりました。今回のアップデートでは、段位戦のレース前にチャレンジタブから選手を変更できるようにしました。',
+  'スパイクの並び替えをランク順の見出しで分けました。',
+  '走り方を1種類→16種類に増やしました。世界のトップ選手の走りを再現しました。',
+  '段位戦のポイント変動時の裏BGMの音量を小さくしました。',
+  '調整前の世界記録を超える記録は「参考記録」に移しました。記録ノートから確認できます。'
+];
+NEWS.find(n => n.id === 61).title = '今回のアップデートについて';
+NEWS.find(n => n.id === 61).items = NOTICE_ITEMS;
+document.head.insertAdjacentHTML('beforeend', `<style>
+#upd{position:fixed;inset:0;z-index:95;display:none;align-items:center;justify-content:center;background:#000b;font-family:var(--gf);color:#fff}
+#upd .box{display:flex;flex-direction:column;width:min(86vw,640px);max-height:92vh;box-sizing:border-box;background:var(--led);border:4px solid #555d66;border-radius:10px;box-shadow:0 10px 30px #000c}
+#upd h2{margin:0;padding:8px 14px;font:400 20px var(--gf);color:var(--amb);text-shadow:0 0 8px var(--amb);border-bottom:3px solid #555d66;text-align:center}
+#upd .body{overflow:auto;padding:8px 16px;font-size:14px;line-height:1.65;text-align:left;-webkit-overflow-scrolling:touch}
+#upd p{margin:0 0 6px}
+#upd li{list-style:none;padding-left:1em;text-indent:-1em;margin-bottom:4px}
+#upd ul{margin:0;padding:0}
+#upd button{margin:8px 14px 10px;padding:9px;font:400 17px var(--gf);background:var(--amb);color:#111;border:0;border-radius:6px}
+</style>`);
+const upd = document.createElement('div');
+upd.id = 'upd';
+upd.innerHTML = `<div class="box"><h2>今回のアップデートについて</h2><div class="body"><p>いつもGRAND PRIX 3Dをご利用いただきありがとうございます。制作者のKeijiroです。今回のアップデートでは主に以下の5つの点を改善しました。</p><ul>${NOTICE_ITEMS.map(t => `<li>・${t}</li>`).join('')}</ul></div><button>閉じる</button></div>`;
+document.body.appendChild(upd);
+['pointerdown', 'touchstart'].forEach(n => upd.addEventListener(n, e => e.stopPropagation()));
+upd.querySelector('button').onclick = () => {
+  upd.style.display = 'none';
+  try { localStorage.setItem('tfgp_notice', NOTICE_ID); } catch (e) {}
+};
+const updTimer = setInterval(() => {
+  let seen = null;
+  try { seen = localStorage.getItem('tfgp_notice'); } catch (e) {}
+  if (seen === NOTICE_ID) return clearInterval(updTimer);
+  // はじめて遊ぶ人には出さず、タイトルを抜けてメニューに来たら出す
+  if (document.getElementById('intro') || game.screen !== 'menu' || !PF.name) return;
+  upd.style.display = 'flex';
+  clearInterval(updTimer);
+}, 700);
 
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
 (function () {
