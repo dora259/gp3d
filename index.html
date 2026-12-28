@@ -178,7 +178,7 @@ window.addEventListener('orientationchange',function(){setTimeout(nudge,400);});
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-2800</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-2900</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -2516,6 +2516,7 @@ control = function (p, dt) {
     hud2.style.cssText = 'position:fixed;inset:0;z-index:24;pointer-events:none';
     const bar = side => `<div style="position:absolute;${side}:max(6px, var(--sa${side[0]}, env(safe-area-inset-${side}, 0px)));top:28%;bottom:8%;width:12px;border-radius:6px;background:#000a"><i style="position:absolute;left:0;right:0;bottom:0;border-radius:6px"></i><b style="position:absolute;left:-4px;right:-4px;height:5px;background:#fff"></b></div>`;
     hud2.innerHTML = bar('left') + bar('right');
+    Object.assign(hud2.children[0].style, { left: 'auto', right: 'calc(max(6px, var(--sar, env(safe-area-inset-right, 0px))) + 30px)' });
     document.getElementById('screen-match').appendChild(hud2);
   }
   const [st, cd] = hud2.children;
@@ -3646,11 +3647,11 @@ if (!P.v2) { const at = ACH.findIndex(a => a[0] === '名乗り'); for (let i = a
 
     // ===== 通過タイム (画面上部に小さく) =====
 const splitBox = document.createElement('div');
-splitBox.style.cssText = 'position:absolute;top:44px;right:30px;z-index:26;pointer-events:none;display:none;background:#000b;color:#fff;border-radius:8px;padding:3px 10px;font:800 13px monospace;text-align:right';
+splitBox.className = 'split';
 document.getElementById('screen-match').appendChild(splitBox);
 let lastSplit = 0, passed100 = false, splitTimer;
 function showSplit(label, total, lap) {
-  splitBox.innerHTML = `${label}　<b style="color:#fbbf24;font-size:16px">${total.toFixed(2)}</b>${lap === undefined ? '' : `<br><small>区間 ${lap.toFixed(2)}</small>`}`;
+  splitBox.innerHTML = `${label}　<b>${total.toFixed(2)}</b>${lap === undefined ? '' : `<br><small>区間 ${lap.toFixed(2)}</small>`}`;
   splitBox.style.display = 'block';
   clearTimeout(splitTimer); splitTimer = setTimeout(() => splitBox.style.display = 'none', 2200);
 }
@@ -5914,6 +5915,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 17, date: '12/28', title: 'レース画面の調整', items: ['通過タイムの見た目を更新', 'ゴールの黄色いテープを削除', '体力ゲージをピッチの横へ', '三本線メニューに重さチェック'] },
   { id: 16, date: '12/28', title: 'レースの軽量化', items: ['iPhoneで重くなりやすい処理を修正'] },
   { id: 15, date: '12/28', title: 'スパイクガチャと10連', items: ['超激レアスパイクなら9秒58超えも狙える', 'ガチャに10連を追加', '表彰台の人にも申請できる', '三本線メニューで画質を軽くできる'] },
   { id: 14, date: '12/28', title: 'ガチャ・選手えらび・レース画面を一新', items: ['ガチャは看板2枚（割合は「？」）', '選手は左で選んで右で能力を確認', '絞り込みはボタンで開く', 'レース中は右上の三本線メニュー', 'レース中の描画を軽量化'] },
@@ -6395,7 +6397,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1228-2800';
+const UI_VER = '1228-2900';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -7155,7 +7157,7 @@ function applyQuality() {
 }
 if (lite) applyQuality();
 function drawRaceMenu() {
-  rmenu.innerHTML = `<div class="box"><button data-m="bgm">BGM：${bgmOn ? 'オン' : 'オフ'}</button><button data-m="q">画質：${lite ? '軽い' : 'ふつう'}</button>${racing ? '' : '<button data-m="retry">スタートをやり直す</button>'}<button data-m="quit">メニューに戻る</button><button class="main" data-m="close">レースにもどる</button></div>`;
+  rmenu.innerHTML = `<div class="box"><button data-m="bgm">BGM：${bgmOn ? 'オン' : 'オフ'}</button><button data-m="q">画質：${lite ? '軽い' : 'ふつう'}</button><button data-m="meter">重さチェック：${meterOn ? 'オン' : 'オフ'}</button>${racing ? '' : '<button data-m="retry">スタートをやり直す</button>'}<button data-m="quit">メニューに戻る</button><button class="main" data-m="close">レースにもどる</button></div>`;
 }
 burger.onclick = () => { paused = !racing; drawRaceMenu(); rmenu.style.display = 'flex'; };
 rmenu.onclick = e => {
@@ -7163,6 +7165,7 @@ rmenu.onclick = e => {
   if (!b) return;
   const m = b.dataset.m;
   if (m === 'bgm') { setBgm(!bgmOn); return drawRaceMenu(); }
+  if (m === 'meter') { meterOn = !meterOn; meter.classList.toggle('on', meterOn); meter.textContent = '計測中…'; return drawRaceMenu(); }
   if (m === 'q') { lite = !lite; try { localStorage.setItem('tfgp_lite', lite ? '1' : '0'); } catch (x) {} applyQuality(); return drawRaceMenu(); }
   closeRaceMenu();
   if (m === 'retry') startMatch();
@@ -7331,6 +7334,35 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #hud2 *,#hud-spd *{text-shadow:none !important}
 </style>`);
 
+// ===== ゴールの黄色いテープは、横から見ると棒に見えるので表示しない =====
+finishTape.material.visible = false;
+
+// ===== 重さチェック: 実際の端末での数字を画面に出す =====
+let meterOn = false;
+const meter = document.createElement('div');
+meter.id = 'meter';
+document.getElementById('screen-match').appendChild(meter);
+const mt = { at: 0, last: 0, n: 0, work: 0, max: 0 };
+const metered = animate;
+animate = function (now) {
+  const t0 = performance.now();
+  metered(now);
+  if (!meterOn) return;
+  if (game.screen !== 'match' || !mt.at) { mt.at = mt.last = now; mt.n = mt.work = mt.max = 0; return; }
+  mt.n++; mt.work += performance.now() - t0; mt.max = Math.max(mt.max, now - mt.last); mt.last = now;
+  if (now - mt.at < 1000) return;
+  meter.textContent = `${Math.round(mt.n * 1000 / (now - mt.at))}コマ/秒　処理${(mt.work / mt.n).toFixed(1)}ms　最長${Math.round(mt.max)}ms　描画${renderer.info.render.calls}回　${renderer.domElement.width}×${renderer.domElement.height}　ver ${UI_VER}`;
+  mt.at = now; mt.n = mt.work = mt.max = 0;
+};
+
+document.head.insertAdjacentHTML('beforeend', `<style>
+#meter{display:none;position:absolute;left:50%;bottom:6px;transform:translateX(-50%);z-index:27;pointer-events:none;background:#000c;color:#fff;font:700 12px monospace;padding:3px 8px;border-radius:5px;white-space:nowrap}
+#meter.on{display:block}
+.split{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:26;pointer-events:none;display:none;background:#0a0d0a;border:3px solid #555d66;border-radius:8px;padding:2px 16px;color:#fff;font:400 14px var(--gf);text-align:center;white-space:nowrap}
+.split b{font:400 26px var(--gf);color:var(--amb);vertical-align:-3px}
+.split small{display:block;font-size:12px;color:var(--grn)}
+</style>`);
+
     window.onload = function() {
       loadBlockConfig();
       refreshMenuPB();
@@ -7345,7 +7377,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-2800';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-2900';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
