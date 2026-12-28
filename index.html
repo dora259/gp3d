@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-8000</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-8100</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -6145,6 +6145,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 65, date: '12/28', title: '全国新記録のお知らせ', items: ['全国1位の記録が更新されると、みんなの画面に表示'] },
   { id: 64, date: '12/28', title: '復元コードを追加', items: ['記録を自動で保存', 'アイコンを消しても、12文字の復元コードで戻せる（設定で確認）', '自己ベスト更新の演出を追加'] },
   { id: 63, date: '12/28', title: 'レースを軽量化', items: ['レース中の動作を軽くしました', '4×100mRの36秒台以下の記録は参考記録に移しました', 'オンラインのフレンドが何をしているか見られる'] },
   { id: 62, date: '12/28', title: 'フレンド表示とスパイクピン', items: ['フレンドの人数と名前が見られる', '完走するたびにスパイクピン（上位はさらに追加）', 'ログインボーナスを300本に', 'デイリーミッションの報酬を2倍に', '段位に初めて昇格すると300本', '実績解除の表示を新しく'] },
@@ -6681,7 +6682,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1228-8000';
+const UI_VER = '1228-8100';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8585,7 +8586,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-8000';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-8100';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== やり込み: ゴースト対戦・参加標準記録・記録ノート =====
@@ -9948,6 +9949,63 @@ openScoreboard = function (after, payload) {
   // 消してしまっても戻せるように、すぐ保存する
   bkSave();
 };
+
+// ===== 全国新記録のお知らせ =====
+const topQueue = [];
+let topBusy = false;
+document.head.insertAdjacentHTML('beforeend', `<style>
+#topnews{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:96;pointer-events:none;box-sizing:border-box;width:min(400px,92vw);background:#0a0d0af5;border:3px solid #ffb52e;border-radius:8px;padding:4px 10px 6px;text-align:center;font:400 14px var(--gf,'DotGothic16'),monospace;color:#fff;box-shadow:0 0 18px #ffb52e66;animation:topnews-in .3s ease-out}
+#topnews .h{color:#ffb52e;letter-spacing:4px;border-bottom:2px solid #555d66;padding-bottom:2px;margin-bottom:3px;text-shadow:0 0 6px #ffb52e}
+#topnews b{font-weight:400;font-size:24px;color:#7dff8a;margin-left:8px;vertical-align:-2px}
+@keyframes topnews-in{from{opacity:0;transform:translate(-50%,-20px)}to{opacity:1;transform:translate(-50%,0)}}
+</style>`);
+function topShowNext() {
+  if (document.getElementById('topnews') || !topQueue.length || document.querySelector('.bkbox,#pbfx') || !['menu', 'scoreboard'].includes(game.screen)) return;
+  const n = topQueue.shift(), box = document.createElement('div');
+  const safe = t => String(t || '').slice(0, 16).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  box.id = 'topnews';
+  box.innerHTML = `<div class="h">全国新記録</div><div>${safe(n.name)}（${safe(n.pref)}）</div><div>${n.ev}<b>${n.v.toFixed(2)}${n.unit}</b></div>`;
+  document.body.appendChild(box);
+  setTimeout(() => box.remove(), 5000);
+}
+async function topCheck() {
+  if (topBusy) return;
+  topBusy = true;
+  try {
+    await rankConnect;
+    if (!online.base) return;
+    const get = async name => { const r = await fetch(`${online.base}/${name}.json`, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); return await r.json() || {}; };
+    const rows = Object.entries(await get('ranking'));
+    let cardList = null;
+    const seen = P.topSeen || {}, first = !P.topSeen;
+    let changed = first;
+    for (const [k, ev] of PB_EV) {
+      const low = k !== 'lj';
+      const list = rows.filter(([, v]) => v && typeof v[k] === 'number' && v[k] > 0).sort((a, b) => low ? a[1][k] - b[1][k] : b[1][k] - a[1][k]);
+      let top = null;
+      for (const [id, v] of list) {
+        // 更新していない人の調整前の記録は数えない
+        if (overWR(k, v[k]) || (k === 'tR' && bad36(v[k]))) {
+          cardList = cardList || await get('cards');
+          const c = cardList[id] || {};
+          if ((overWR(k, v[k]) && !c.wrOk) || (k === 'tR' && bad36(v[k]) && !c.rOk)) continue;
+        }
+        top = { id, v: v[k], name: v.name, pref: v.pref };
+        break;
+      }
+      if (!top) continue;
+      const old = seen[k];
+      // 前より良くなったときだけ知らせる (自分の分は自己ベストの演出で出る)
+      if (!first && top.id !== online.id && (old === undefined || (low ? top.v < old : top.v > old))) topQueue.push({ name: top.name, pref: top.pref, ev, v: top.v, unit: k === 'lj' ? 'm' : '' });
+      if (old !== top.v) { seen[k] = top.v; changed = true; }
+    }
+    if (changed) { P.topSeen = seen; saveP(); }
+  } catch (e) {} finally { topBusy = false; }
+}
+setInterval(() => { if (!document.hidden && game.screen !== 'match') topCheck(); }, 60000);
+setInterval(topShowNext, 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) topCheck(); });
+setTimeout(topCheck, 6000);
 
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
 (function () {
