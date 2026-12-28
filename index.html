@@ -178,7 +178,7 @@ window.addEventListener('orientationchange',function(){setTimeout(nudge,400);});
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-4600</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-4700</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -5989,6 +5989,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 35, date: '12/28', title: 'カスタマイズ画面とスパイク名', items: ['カスタマイズ画面を新しいデザインに', 'ガチャのスパイクの名前を変更'] },
   { id: 34, date: '12/28', title: '試合後の表示を変更', items: ['経験値・実績・ピンを右下にまとめて表示'] },
   { id: 33, date: '12/28', title: 'トルソーが4種類に', items: ['両腕引き・パンチング・肩入れ・胸張り', 'ロッカーの「カスタマイズ」で選べます', 'ほかの選手もそれぞれのトルソーをします'] },
   { id: 32, date: '12/28', title: 'トルソーを改良', items: ['胸を深く出して両腕を後ろへ', 'ゴール後は腕を回してバランスを取る'] },
@@ -6488,7 +6489,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1228-4600';
+const UI_VER = '1228-4700';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -7290,10 +7291,10 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 // ===== スパイクガチャ (ここで出るスパイクは架空のもの) =====
 const SP_TIER = { R: { col: '#60a5fa', w: 70 }, SR: { col: '#c084fc', w: 22 }, SSR: { col: '#fbbf24', w: 7 }, UR: { col: '#ff4dd8', w: 1 } };
 // over: 走れる速さの上限をどれだけ引き上げるか。9秒58を狙えるのは超激レアだけ
-[['g-shippu', '疾風', 'R', 0x22d3ee, 1.028, 1.06, 0.35, 0.004], ['g-shiranami', '白波', 'R', 0x93c5fd, 1.026, 1.08, 0.45, 0.004],
-  ['g-souten', '蒼天', 'SR', 0x2563eb, 1.03, 1.09, 0.4, 0.009], ['g-guren', '紅蓮', 'SR', 0xdc2626, 1.028, 1.14, 0.3, 0.008],
-  ['g-ginga', '銀河', 'SSR', 0x7c3aed, 1.034, 1.11, 0.45, 0.015], ['g-raikou', '雷光', 'SSR', 0xf59e0b, 1.037, 1.1, 0.35, 0.016],
-  ['g-kamui', '超速・神威', 'UR', 0xec4899, 1.042, 1.15, 0.6, 0.033], ['g-amakake', '超速・天翔', 'UR', 0x10b981, 1.045, 1.13, 0.55, 0.034]
+[['g-shippu', 'エアロブレイド 2', 'R', 0x22d3ee, 1.028, 1.06, 0.35, 0.004], ['g-shiranami', 'ウェーブクロノ NEO', 'R', 0x93c5fd, 1.026, 1.08, 0.45, 0.004],
+  ['g-souten', 'スカイフライ エリート', 'SR', 0x2563eb, 1.03, 1.09, 0.4, 0.009], ['g-guren', 'ブレイズスタート SP', 'SR', 0xdc2626, 1.028, 1.14, 0.3, 0.008],
+  ['g-ginga', 'オービットスピード', 'SSR', 0x7c3aed, 1.034, 1.11, 0.45, 0.015], ['g-raikou', 'ボルトマックス 3', 'SSR', 0xf59e0b, 1.037, 1.1, 0.35, 0.016],
+  ['g-kamui', 'ハイパーソニック PRO', 'UR', 0xec4899, 1.042, 1.15, 0.6, 0.033], ['g-amakake', 'ゼロフライ プロトタイプ', 'UR', 0x10b981, 1.045, 1.13, 0.55, 0.034]
 ].forEach(([id, name, tier, color, top, acc, stab, over]) => SPIKES.push({ id, name, tier, color, top, acc, stab, over, gacha: true }));
 // ===== 強さの差を小さくして、得意分野を分ける =====
 // [最高速の上乗せ, 加速, 安定, 速さの上限の上乗せ]  S=スタート型 L=後半型 T=体力型
@@ -8047,6 +8048,37 @@ openScoreboard = function (after, payload) {
 };
 setInterval(() => { if (gain.rows && game.screen !== 'scoreboard') { gain.rows = null; gainBox.style.display = 'none'; } }, 200);
 
+// ===== カスタマイズ画面を電光掲示板の見た目に =====
+shop.id = 'czshop';
+shop.insertAdjacentHTML('afterbegin', '<div id="cz-head"><span>選手カスタマイズ</span></div>');
+shop.querySelector('#cz-head').appendChild(el('ok'));
+document.head.insertAdjacentHTML('beforeend', `<style>
+#czshop{background:var(--led) !important;font-family:var(--gf) !important;font-weight:400 !important;padding:0 max(14px,var(--sar,0px)) 16px max(14px,var(--sal,0px)) !important}
+#czshop *{font-family:var(--gf) !important;font-weight:400 !important}
+#cz-head{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 2px;margin-bottom:10px;background:#0a0d0a;border-bottom:3px solid #555d66;font-size:20px;text-shadow:0 0 6px #fff}
+#czshop #cz-ok{width:auto !important;margin:0 !important;padding:8px 22px !important;background:var(--amb) !important;border:3px solid var(--amb) !important;border-radius:7px !important;color:#111 !important;font-size:16px;text-shadow:none}
+#czshop > div:not(#cz-head){align-items:flex-start;gap:12px !important}
+#czshop > div:not(#cz-head) > div{box-sizing:border-box;border:3px solid #555d66;border-radius:8px;background:#0d110dd9;padding:10px}
+#czshop > div:not(#cz-head) > div:first-child{width:300px !important}
+#czshop > div:not(#cz-head) > div:last-child{width:360px !important}
+#czshop label{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--amb);border-bottom:1px solid #2b322b;padding-bottom:6px}
+#czshop label br{display:none}
+#czshop label:has(#cz-type){flex-wrap:wrap}
+#czshop #cz-note{display:block;width:100%;color:#9aa59a;font-size:11px}
+#czshop input[type=text],#czshop input:not([type]),#czshop select{background:#151a15 !important;color:#fff !important;border:2px solid #555d66 !important;border-radius:6px !important;padding:6px 10px !important;font-size:15px;min-width:150px}
+#czshop select{-webkit-appearance:none;appearance:none;color:var(--amb) !important;text-align:center;text-align-last:center}
+#czshop input[type=color]{-webkit-appearance:none;appearance:none;width:52px;height:30px;padding:2px;background:#151a15;border:2px solid #555d66;border-radius:6px}
+#czshop input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+#czshop input[type=color]::-webkit-color-swatch{border:0;border-radius:3px}
+#czshop input[type=range]{accent-color:#ffb52e;flex:1}
+#czshop #cz-cm{color:var(--grn);min-width:52px;text-align:right}
+#czshop #cz-view{width:100% !important;border:3px solid #555d66;border-radius:6px !important;box-sizing:border-box}
+#cz-spikes [data-id]{background:#151a15 !important;border:2px solid #555d66 !important;border-radius:6px !important;color:#fff;padding:5px !important}
+#cz-spikes [data-id][style*="#4ade80"]{border-color:var(--grn) !important;box-shadow:0 0 8px var(--grn)}
+#cz-spikes [data-id] b{color:var(--amb)}
+#cz-spikes [data-id] i{border-radius:1px !important}
+</style>`);
+
     window.onload = function() {
       loadBlockConfig();
       refreshMenuPB();
@@ -8061,7 +8093,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-4600';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-4700';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
