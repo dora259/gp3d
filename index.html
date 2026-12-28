@@ -178,7 +178,7 @@ window.addEventListener('orientationchange',function(){setTimeout(nudge,400);});
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-2700</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-2800</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -839,7 +839,11 @@ el.addEventListener('click',function(e){e.stopPropagation();
     scene.fog = new THREE.FogExp2(0x2d3247, 0.0042);
 
     const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.1, 600);
+    // 軽量化: 関節のデータは画像にせず直接渡す (画像にすると毎コマ送り直しになり、iPhoneが苦手)
+    const glProtos = [window.WebGLRenderingContext, window.WebGL2RenderingContext].filter(Boolean).map(c => [c.prototype, c.prototype.getParameter]);
+    glProtos.forEach(([p, get]) => { p.getParameter = function (k) { return k === 0x8B4C ? 0 : get.call(this, k); }; });
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    glProtos.forEach(([p, get]) => { p.getParameter = get; });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.shadowMap.enabled = true;
@@ -5910,6 +5914,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 16, date: '12/28', title: 'レースの軽量化', items: ['iPhoneで重くなりやすい処理を修正'] },
   { id: 15, date: '12/28', title: 'スパイクガチャと10連', items: ['超激レアスパイクなら9秒58超えも狙える', 'ガチャに10連を追加', '表彰台の人にも申請できる', '三本線メニューで画質を軽くできる'] },
   { id: 14, date: '12/28', title: 'ガチャ・選手えらび・レース画面を一新', items: ['ガチャは看板2枚（割合は「？」）', '選手は左で選んで右で能力を確認', '絞り込みはボタンで開く', 'レース中は右上の三本線メニュー', 'レース中の描画を軽量化'] },
   { id: 13, date: '12/28', title: 'フレンド申請と招待', items: ['ランキングからフレンド申請', '届いた申請はフレンド欄で承認', 'フレンドを試合に招待'] },
@@ -6390,7 +6395,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1228-2700';
+const UI_VER = '1228-2800';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -7320,6 +7325,12 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .spk svg{width:168px;height:88px}
 </style>`);
 
+// レース中の表示は、模様と影をなくして塗り直しを軽くする
+document.head.insertAdjacentHTML('beforeend', `<style>
+#hud2,#hud-spd,#screen-match button.hb{background:#0a0d0a !important;box-shadow:none !important;contain:paint;transform:translateZ(0)}
+#hud2 *,#hud-spd *{text-shadow:none !important}
+</style>`);
+
     window.onload = function() {
       loadBlockConfig();
       refreshMenuPB();
@@ -7334,7 +7345,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-2700';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-2800';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
