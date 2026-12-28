@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-6300</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-6400</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -5992,6 +5992,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 50, date: '12/28', title: '段位戦のポイント', items: ['上の段位ほど昇格に必要なポイントが増加', '降格すると30%から再スタート'] },
   { id: 49, date: '12/28', title: 'レジェンドの相手を調整', items: ['9.5を切る相手はまれに'] },
   { id: 48, date: '12/28', title: '段位戦の上位を強化', items: ['プラチナ以上は9秒台の相手に'] },
   { id: 47, date: '12/28', title: '段位戦とレベル報酬', items: ['下の「チャレンジ」から段位戦', 'レベルの節目で限定の報酬'] },
@@ -6506,7 +6507,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1228-6300';
+const UI_VER = '1228-6400';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8411,7 +8412,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-6300';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-6400';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== やり込み: ゴースト対戦・参加標準記録・記録ノート =====
@@ -8774,6 +8775,7 @@ function roadClaim(i) {
 // ===== 段位戦 (100m) =====
 // [名前, CPUのタイムの幅, 下位のときに減るポイントの倍率, 色]
 const DAN = [['ブロンズ', 11.2, 11.9, 0.5, '#d08a5a'], ['シルバー', 10.8, 11.4, 0.8, '#cbd5e1'], ['ゴールド', 10.45, 11.0, 1, '#fbbf24'], ['プラチナ', 9.85, 10.0, 1.2, '#7ee8d0'], ['ダイヤ', 9.7, 9.85, 1.4, '#7cc8ff'], ['マスター', 9.6, 9.75, 1.6, '#d9a2ff'], ['レジェンド', 9.5, 9.65, 1.8, '#ff7a6a']];
+const DAN_NEED = [100, 150, 200, 250, 300, 400]; // 昇格に必要なポイント
 const DAN_PT = [40, 25, 15, 5, -5, -10, -15, -20];
 let dan = false;
 const danData = () => P.dan || (P.dan = { r: 0, p: 0, top: 0, n: 0, win: 0, pending: false });
@@ -8783,11 +8785,11 @@ function danApply(rank) {
   d.pending = false; d.n++; if (k === 0) d.win++;
   d.p += gain;
   let move = '';
-  if (d.p >= 100) { if (d.r < DAN.length - 1) { d.r++; d.p = 20; move = '　昇格！'; } }
-  else if (d.p < 0) { if (d.r > 0) { d.r--; d.p = 70; move = '　降格'; } else d.p = 0; }
+  if (d.p >= DAN_NEED[d.r]) { if (d.r < DAN.length - 1) { d.r++; d.p = 20; move = '　昇格！'; } }
+  else if (d.p < 0) { if (d.r > 0) { d.r--; d.p = Math.round(DAN_NEED[d.r] * 0.3); move = '　降格'; } else d.p = 0; }
   d.top = Math.max(d.top, d.r);
   saveP();
-  return `${gain > 0 ? '+' : ''}${gain}pt　${DAN[d.r][0]} ${d.p}${d.r === DAN.length - 1 ? 'pt' : '/100'}${move}`;
+  return `${gain > 0 ? '+' : ''}${gain}pt　${DAN[d.r][0]} ${d.p}${d.r === DAN.length - 1 ? 'pt' : '/' + DAN_NEED[d.r]}${move}`;
 }
 // 走っている途中でやめた段位戦は、8位の扱い
 const danForfeit = () => { if (danData().pending) danApply(8); };
@@ -8853,8 +8855,8 @@ function danStartRace() {
 }
 function danHtml() {
   const d = danData(), [name, lo, hi, loss, col] = DAN[d.r];
-  return `<div class="yr" style="border-color:${col}"><span style="font-size:26px;color:${col}">${name}</span><b style="font-size:22px">${d.p}${d.r === DAN.length - 1 ? 'pt' : ' / 100'}</b></div>
-<div class="ys">相手は ${lo.toFixed(2)}〜${hi.toFixed(2)}。100ptで昇格、0ptを下回ると降格。途中でやめると8着の扱い</div>
+  return `<div class="yr" style="border-color:${col}"><span style="font-size:26px;color:${col}">${name}</span><b style="font-size:22px">${d.p}${d.r === DAN.length - 1 ? 'pt' : ' / ' + DAN_NEED[d.r]}</b></div>
+<div class="ys">相手は ${lo.toFixed(2)}〜${hi.toFixed(2)}。${d.r < DAN.length - 1 ? DAN_NEED[d.r] + 'ptで昇格、' : ''}0ptを下回ると降格（下の段位の30%から）。途中でやめると8着の扱い</div>
 <div class="ys">1着 +40 ／ 2着 +25 ／ 3着 +15 ／ 4着 +5 ／ 5〜8着 −${[5, 10, 15, 20].map(v => Math.round(v * loss)).join('・')}</div>
 <button class="yb on" style="width:100%;font-size:20px;padding:12px" data-dan="1">段位戦を走る</button>
 <div class="yr"><span>出場</span><b>${d.n}回</b></div><div class="yr"><span>1着</span><b>${d.win}回</b></div><div class="yr"><span>最高段位</span><b>${DAN[d.top][0]}</b></div>`;
