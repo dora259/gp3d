@@ -168,7 +168,7 @@ f.addEventListener('load',pass);window.addEventListener('resize',function(){setT
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-1330</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-1345</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -2006,7 +2006,7 @@ window.addEventListener('pointerdown', () => sfx.init(), { once: true });
       game.runners.forEach((r, i) => {
         r.pref = i ? rivals[i - 1] : myPref; r.legNo = 0;
         if (relay && game.mode === '100m') {
-          addBaton(r); r.retired = []; r.ex = null; r.swiped = false;
+          addBaton(r); r.retired = []; r.ex = null; r.swiped = false; r.late = 0; r.gap = 99;
           r.queue = [1, 2, 3].map(() => { const m = createRunner(r); addBaton(m); m.baton.visible = false; game.nexts.push(m); return m; });
         }
         // カメラ手前の選手は半透明にして自分を隠さない
@@ -2090,9 +2090,17 @@ window.addEventListener('pointerdown', () => sfx.init(), { once: true });
         if (i) return;
         const gap = at - gone;
         if (run > 0 && gap < 2.4) reach(m, false);
-        if (game.phase === 'running' && run > 0 && gap <= 1.05 && !r.ex) {
-          r.ex = { t: 0, dur: !r.isPlayer || r.swiped ? 0.42 : 0.75 };
-          if (r.isPlayer && !r.swiped) r.vx *= has('baton') ? 0.93 : 0.8;
+        if (r.isPlayer) {
+          r.gap = run > 0 ? gap : 99;
+          r.late = run > 0 && gap <= 1.05 && !r.ex && !r.swiped ? (r.late || 0) + dt : r.ex || r.swiped ? r.late || 0 : 0;
+          // 出せないままだと減速し、最後は崩れた形で渡る
+          if (game.phase === 'running' && r.late > 0 && !r.swiped) {
+            r.vx *= 1 - dt * 0.25;
+            if (r.late > 1) { r.swiped = 'BAD'; judgeCall('BAD'); r.vx *= 0.82; }
+          }
+        }
+        if (game.phase === 'running' && run > 0 && !r.ex && (r.isPlayer ? r.swiped && gap <= 1.9 : gap <= 1.05)) {
+          r.ex = { t: 0, dur: !r.isPlayer || r.swiped === 'PERFECT' ? 0.42 : r.swiped === 'GOOD' ? 0.55 : 0.75 };
         }
         if (!r.ex) return;
         r.ex.t += dt;
@@ -2107,7 +2115,7 @@ window.addEventListener('pointerdown', () => sfx.init(), { once: true });
       PARTS.forEach(k => { old[k] = r[k]; r[k] = next[k]; });
       r.retired.push(Object.assign(old, { gone: r.x - TRACK_START_X, v: r.vx }));
       r.x = TRACK_START_X + at;
-      r.legNo++; r.ex = null; r.swiped = false; r.tz = -0.3;
+      r.legNo++; r.ex = null; r.swiped = false; r.late = 0; r.gap = 99; r.tz = -0.3;
       if (r.isPlayer) { onBaton(r); batonSplit(r.legNo); }
       place(r, r.laneNum, at);
       if (r.isPlayer) camLag = before.sub(r.root.position);
@@ -2337,6 +2345,7 @@ createRunner = function (d) {
   root.updateMatrixWorld(true);
   skinned.forEach(([m, j0, j1]) => m.bind(new THREE.Skeleton([j0, j1]), m.matrixWorld));
   scene.add(root);
+  root.userData.pants = pants;
   return { ...d, kit: look, skinMat: skin, hairMat: hair, root, hips, torso, legL, legR, armL, armR,
     rt: 0.12 + Math.random() * 0.07, x: TRACK_START_X, y: 0, vx: 0, phase: 0, finished: false, finishTime: null };
 };
@@ -4236,7 +4245,11 @@ function soRivals() {
   return shuffle(out);
 }
 // 実際の配色がわかった学校はここに書く: '学校名': [地の色, 線の色, 柄(0〜6), パンツの色]
-const SCHOOL_KITS = {};
+const SCHOOL_KITS = {
+  '日本ウェルネス宮城': [0xf8fafc, 0xf8fafc, -1, 0xdc2626],
+  '柴田': [0x7dd3fc, 0x111827, 7, 0x7dd3fc, [0x111827, 0xffffff]],
+  '仙台育英': [0xf97316, 0xf97316, -1, 0x1d4ed8]
+};
 function schoolKit(name) {
   if (SCHOOL_KITS[name]) return SCHOOL_KITS[name];
   const h = [...name].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 17), main = KIT_COLORS[h % KIT_COLORS.length];
@@ -4261,7 +4274,13 @@ setupEntities = function () {
     [r, ...(r.queue || [])].forEach(m => {
       const chest = m.torso.children[0], old = chest.material;
       chest.material = new THREE.MeshStandardMaterial({ map: soJersey(r.color, s.name, r.bib), transparent: old.transparent, opacity: old.opacity });
-      if (m.kit) m.kit.pants.color.setHex(schoolKit(s.name)[3]);
+      const uni = schoolKit(s.name);
+      if (m.root.userData.pants) m.root.userData.pants.color.setHex(uni[3]);
+      // パンツの横のライン
+      (uni[4] || []).forEach((line, li) => [m.legL, m.legR].forEach((leg, side) => {
+        const pts = [[0.081, -0.275], [0.093, -0.26], [0.104, -0.18], [0.113, -0.07], [0.09, 0.03]].map(([rad, y]) => new THREE.Vector2(rad, y));
+        leg.hipJoint.add(new THREE.Mesh(new THREE.LatheGeometry(pts, 4, (side ? 0 : Math.PI) + (li ? 0.03 : -0.27), 0.24), new THREE.MeshStandardMaterial({ color: line, side: THREE.DoubleSide })));
+      }));
     });
   });
 };
@@ -5300,6 +5319,7 @@ function kit(main, sub, pattern, pref, bib) {
   if (pattern === 3) for (let u = -256; u < 512; u += 256) { x.beginPath(); x.moveTo(u, 256); x.lineTo(u + 70, 256); x.lineTo(u + 326, 0); x.lineTo(u + 256, 0); x.fill(); }
   if (pattern === 4) x.fillRect(0, 150, 512, 106);
   if (pattern === 5) [0, 256, 512].forEach(u => x.fillRect(u - 34, 0, 68, 256));
+  if (pattern === 7) { x.fillStyle = '#111827'; x.fillRect(0, 176, 512, 16); x.fillStyle = '#fff'; x.fillRect(0, 200, 512, 16); }
   if (pattern === 6) { x.beginPath(); x.moveTo(0, 40); for (let u = 0; u <= 512; u += 64) x.lineTo(u, u % 128 ? 90 : 40); for (let u = 512; u >= 0; u -= 64) x.lineTo(u, u % 128 ? 120 : 70); x.fill(); }
   x.textAlign = 'center'; x.font = '900 54px sans-serif'; x.lineWidth = 8; x.strokeStyle = '#000a'; x.fillStyle = '#fff';
   [0, 256, 512].forEach(u => { x.strokeText(pref, u, 110, 168); x.fillText(pref, u, 110, 168); });
@@ -5330,6 +5350,158 @@ setupEntities = function () {
 };
 setupEntities();
 
+// ===== バトンパス: 自分の上スライドで受け渡す =====
+const callBox = document.createElement('div');
+callBox.style.cssText = 'position:fixed;left:0;right:0;top:22%;z-index:35;display:none;text-align:center;pointer-events:none;font:italic 900 44px sans-serif;-webkit-text-stroke:2px #000;text-shadow:0 3px 12px #000a';
+document.body.appendChild(callBox);
+let callTimer = 0;
+function judgeCall(g) {
+  callBox.textContent = g;
+  callBox.style.color = { PERFECT: '#fbbf24', GOOD: '#4ade80', BAD: '#f87171' }[g];
+  callBox.style.display = 'block';
+  clearTimeout(callTimer); callTimer = setTimeout(() => callBox.style.display = 'none', 900);
+}
+const BATON_KEEP = { PERFECT: 1.01, GOOD: 0.95, BAD: 0.84 };
+const swipeOther = triggerJump;
+triggerJump = function () {
+  if (!relay) return swipeOther();
+  const p = game.player;
+  if (game.phase !== 'running' || !p.queue || !p.queue[0] || p.ex || p.swiped || !(p.gap < 5)) return;
+  // 手が届く距離でぴったりなら PERFECT。早すぎ・遅すぎは下がる
+  p.swiped = p.late > 0.35 ? 'BAD' : p.late > 0.15 ? 'GOOD' : p.gap <= 1.9 ? 'PERFECT' : p.gap <= 2.8 ? 'GOOD' : 'BAD';
+  judgeCall(p.swiped);
+  p.vx *= BATON_KEEP[p.swiped];
+};
+
+// ===== 走幅跳: 空中動作と着地 =====
+// [進み具合, 左もも, 左ひざ, 右もも, 右ひざ, 上体, 左腕, 左ひじ, 右腕, 右ひじ] 左が踏切脚
+const AIR = {
+  // はさみ跳び: 空中で走るように脚を入れ替え、腕を大きく回して前回りを打ち消す
+  hitch: [
+    [0, -0.45, -0.1, 1.45, -1.7, -0.02, 1.9, 1.0, -0.9, 1.3],
+    [0.2, 0.4, -2.1, -0.15, -0.25, 0.08, 3.1, 0.3, 0.9, 0.8],
+    [0.42, 1.4, -0.6, -0.5, -1.8, 0.12, 4.6, 0.4, 2.8, 0.3],
+    [0.64, 0.3, -0.7, 1.1, -1.5, 0.05, 6.0, 0.5, 3.6, 0.4],
+    [0.84, 1.55, -0.35, 1.5, -0.4, -0.45, 7.6, 0.3, 7.6, 0.3],
+    [1, 1.25, -0.15, 1.25, -0.15, -0.5, 5.3, 0.3, 5.3, 0.3]
+  ],
+  // そり跳び: 体を反らせて腕を上げ、最後に折りたたんで脚を前へ
+  hang: [
+    [0, -0.45, -0.1, 1.45, -1.7, -0.02, 1.9, 1.0, -0.9, 1.3],
+    [0.28, -0.4, -0.85, -0.25, -0.75, 0.28, 3.0, 0.2, 2.9, 0.2],
+    [0.52, -0.3, -1.7, -0.25, -1.65, 0.2, 3.15, 0.15, 3.15, 0.15],
+    [0.74, 1.1, -1.5, 1.1, -1.5, -0.3, 2.0, 0.2, 2.0, 0.2],
+    [0.9, 1.6, -0.25, 1.6, -0.25, -0.75, -0.3, 0.2, -0.3, 0.2],
+    [1, 1.25, -0.15, 1.25, -0.15, -0.55, -0.98, 0.3, -0.98, 0.3]
+  ]
+};
+// 着地: [着地からの秒, もも, ひざ, 上体, 腕, ひじ, 腰の高さ, 前への移動]
+const LAND = [
+  [0, 1.25, -0.15, -0.5, -0.98, 0.3, 0.45, 0],
+  [0.22, 1.85, -1.5, -0.6, 0.2, 0.4, 0.24, 0.42],
+  [0.6, 2.0, -2.25, -0.85, 1.3, 0.7, 0.42, 0.68],
+  [1.0, 1.0, -1.5, -0.55, 0.7, 0.8, 0.68, 0.85],
+  [1.5, 0, -0.06, -0.06, 0.1, 0.35, 0.95, 0.95]
+];
+function ljKeys(keys, s) {
+  let i = 0;
+  while (i < keys.length - 2 && keys[i + 1][0] <= s) i++;
+  const a = keys[i], b = keys[i + 1], u = Math.max(0, Math.min(1, (s - a[0]) / (b[0] - a[0]))), k = u * u * (3 - 2 * u);
+  return a.map((v, j) => v + (b[j] - v) * k);
+}
+const ljJoints = r => [[r.legL.hipJoint, 'z'], [r.legL.knee, 'z'], [r.legR.hipJoint, 'z'], [r.legR.knee, 'z'], [r.torso, 'z'], [r.armL.shoulder, 'z'], [r.armL.elbow, 'z'], [r.armR.shoulder, 'z'], [r.armR.elbow, 'z']];
+const poseJump = animateRunnerPose;
+animateRunnerPose = function (r, dt) {
+  poseJump(r, dt);
+  if (game.mode !== 'longjump' || !r.isPlayer || game.screen !== 'match') return;
+  if (game.phase === 'jumping' && !r.lj) {
+    const v0 = game.jumpVelY + 9.8 * dt;
+    r.lj = { v0, T: 2 * v0 / 9.8, land: -1, style: r.kind === 'stride' || r.kind === 'late' ? 'hang' : 'hitch', from: ljJoints(r).map(([o, k]) => o.rotation[k]), at: 0 };
+  }
+  const J = r.lj;
+  if (!J || (game.phase !== 'jumping' && game.phase !== 'finished')) return;
+  r.hips.rotation.set(0, 0, 0); r.torso.rotation.x = r.torso.rotation.y = 0;
+  r.legL.hipJoint.rotation.x = r.legR.hipJoint.rotation.x = 0;
+  let pose, hip, off = 0;
+  if (game.phase === 'jumping') {
+    const u = Math.max(0, Math.min(1, (J.v0 - game.jumpVelY) / 9.8 / J.T));
+    pose = ljKeys(AIR[J.style], u).slice(1);
+    // 踏切の瞬間の姿勢から、なめらかにつなぐ
+    J.at = Math.min(1, J.at + dt / 0.12);
+    pose = pose.map((v, i) => J.from[i] + (v - J.from[i]) * J.at);
+    const down = Math.max(0, Math.min(1, (u - 0.8) / 0.2));
+    hip = 0.96 - (0.96 - 0.45) * down * down;
+  } else {
+    J.land = J.land < 0 ? 0 : J.land + dt;
+    const k = ljKeys(LAND, J.land), turn = J.style === 'hitch' ? Math.PI * 2 : 0, arm = k[4] + turn, last = AIR[J.style][5];
+    // 腕は回してきた向きのまま続ける
+    const a = J.land < 0.22 ? last[6] + (arm - last[6]) * (J.land / 0.22) : arm;
+    pose = [k[1], k[2], k[1], k[2], k[3], a, k[5], a, k[5]];
+    hip = k[6]; off = k[7];
+  }
+  ljJoints(r).forEach(([o, k], i) => o.rotation[k] = pose[i]);
+  // つま先は上げて、かかとから着地する
+  [r.legL, r.legR].forEach((leg, i) => { if (leg.ankle) leg.ankle.rotation.z = game.phase === 'jumping' || J.land < 0.4 ? 0.3 : 0.02; });
+  r.hips.position.y = hip;
+  r.root.position.x = r.x + off;
+  // 体の浮き上がりは実際の走幅跳くらいの高さに
+  r.root.position.y = game.phase === 'jumping' ? r.y * 0.55 : 0;
+};
+
+// ===== 砂場の砂ぼこりと着地の跡 =====
+const ljDustTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 31);
+  g.addColorStop(0, 'rgba(230,206,160,0.95)'); g.addColorStop(0.55, 'rgba(214,186,138,0.5)'); g.addColorStop(1, 'rgba(214,186,138,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+})();
+let ljDust = [], ljMarks = [], ljDustAt = 0;
+const ljGrainGeo = new THREE.BoxGeometry(0.05, 0.05, 0.05), ljGrainMats = [0xd6ba8a, 0xc2a476, 0xe8d3a8].map(c => new THREE.MeshBasicMaterial({ color: c }));
+function ljPuff(x, z, size, vx, vy, vz, life) {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: ljDustTex, transparent: true, depthWrite: false }));
+  s.position.set(x, 0.12, z); s.scale.setScalar(size); scene.add(s);
+  ljDust.push({ s, vx, vy, vz, size, life, max: life });
+}
+function ljMark(x, z, w, d, color, y) {
+  const m = new THREE.Mesh(new THREE.CircleGeometry(0.5, 20), new THREE.MeshBasicMaterial({ color }));
+  m.rotation.x = -Math.PI / 2; m.scale.set(w, d, 1); m.position.set(x, y, z); scene.add(m); ljMarks.push(m);
+}
+spawn3DSand = function (x, z) {
+  const heel = x + 0.45;
+  for (let i = 0; i < 140; i++) {
+    const mesh = new THREE.Mesh(ljGrainGeo, ljGrainMats[i % 3]);
+    mesh.position.set(heel + (Math.random() - 0.5) * 0.3, 0.08, z + (Math.random() - 0.5) * 0.5);
+    mesh.scale.setScalar(0.5 + Math.random()); scene.add(mesh);
+    game.sandParticles.push({ mesh, vx: Math.random() * 4.6 - 0.8, vy: 1 + Math.random() * 3.6, vz: (Math.random() - 0.5) * 3, life: 0.8 + Math.random() * 0.5 });
+  }
+  for (let i = 0; i < 16; i++) ljPuff(heel + Math.random() * 0.5, z + (Math.random() - 0.5) * 0.7, 0.3 + Math.random() * 0.4, Math.random() * 1.6, 0.3 + Math.random() * 0.9, (Math.random() - 0.5) * 1.4, 0.8 + Math.random() * 0.8);
+  // かかとの跡と、滑り込んだ跡
+  [-0.11, 0.11].forEach(dz => { ljMark(heel + 0.12, z + dz, 0.34, 0.22, 0xe4cd9f, 0.031); ljMark(heel, z + dz, 0.22, 0.15, 0x9c8058, 0.033); });
+  ljMark(x + 0.55, z, 0.75, 0.46, 0xb59768, 0.029);
+};
+function ljDustStep() {
+  const now = performance.now(), dt = Math.min(0.05, Math.max(0, (now - ljDustAt) / 1000)); ljDustAt = now;
+  ljDust = ljDust.filter(d => {
+    d.life -= dt;
+    if (d.life <= 0) { scene.remove(d.s); d.s.material.dispose(); return false; }
+    d.s.position.x += d.vx * dt; d.s.position.y += d.vy * dt; d.s.position.z += d.vz * dt;
+    d.vx *= 1 - dt * 2.5; d.vy *= 1 - dt * 2; d.vz *= 1 - dt * 2.5;
+    const u = 1 - d.life / d.max;
+    d.s.scale.setScalar(d.size * (1 + u * 2.6)); d.s.material.opacity = 0.85 * (1 - u);
+    return true;
+  });
+}
+const ljDraw = renderer.render;
+renderer.render = (s, c) => { ljDustStep(); ljDraw(s, c); };
+const ljSetup = setupEntities;
+setupEntities = function () {
+  ljDust.forEach(d => scene.remove(d.s)); ljMarks.forEach(m => scene.remove(m)); ljDust = []; ljMarks = [];
+  callBox.style.display = 'none';
+  ljSetup();
+};
+setupEntities();
+
     window.onload = function() {
       loadBlockConfig();
       refreshMenuPB();
@@ -5344,7 +5516,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-1330';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-1345';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
