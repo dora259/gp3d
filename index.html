@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-5900</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-6000</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -4153,7 +4153,7 @@ function bgmTick() {
     menuLoading = true;
     let dec = c;
     try { dec = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 1, 32000); } catch (e) {}
-    loadAudio('bgm-menu.mp3', dec, b => { menuBuf = b; }, () => { menuLoading = false; });
+    loadAudio('menu2.mp3', dec, b => { menuBuf = b; }, () => { menuLoading = false; });
   }
   const menu = game.screen === 'menu' || game.screen === 'blocks';
   const want = bgmOn && !(game.screen === 'match' && (game.phase === 'marks' || game.phase === 'set'));
@@ -5992,6 +5992,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 46, date: '12/28', title: 'メニュー曲を変更', items: ['メニュー画面の曲を新しく'] },
   { id: 45, date: '12/28', title: '歓声を変更', items: ['レース中の歓声を新しい音に'] },
   { id: 44, date: '12/28', title: 'ナイトゲーム追加', items: ['種目えらびの画面で昼と夜を切り替え', '体力とピッチは右上、速さはタイムの横へ'] },
   { id: 43, date: '12/28', title: 'ピッチのメーターを修正', items: ['緑の適正ゾーンを選手の型に合わせた'] },
@@ -6502,7 +6503,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1228-5900';
+const UI_VER = '1228-6000';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8407,7 +8408,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-5900';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-6000';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== やり込み: ゴースト対戦・参加標準記録・記録ノート =====
