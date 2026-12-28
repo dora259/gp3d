@@ -178,7 +178,7 @@ window.addEventListener('orientationchange',function(){setTimeout(nudge,400);});
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-3200</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-3300</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -1917,17 +1917,17 @@ window.addEventListener('pointerdown', () => sfx.init(), { once: true });
       for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; c.beginPath(); c.moveTo(70 + Math.sin(a) * 34, 70 - Math.cos(a) * 34); c.lineTo(70 + Math.sin(a) * 44, 70 - Math.cos(a) * 44); c.stroke(); }
       const d = new Date();
       [[(d.getHours() % 12) / 12, 24], [d.getMinutes() / 60, 36]].forEach(([v, l]) => { c.beginPath(); c.moveTo(70, 70); c.lineTo(70 + Math.sin(v * 6.283) * l, 70 - Math.cos(v * 6.283) * l); c.stroke(); });
-      text('男子', 135, 45, GRN); text(event, 135, 77, AMB); text(gp ? ROUNDS[gpRound] : sotai && soRound === 1 ? '予選' : '決勝', 135, 109, '#fff');
-      text('OFFICIAL', 380, 45, GRN, 30);
+      text('男子', 135, 45, '#fff'); text(event, 135, 77, '#fff'); text(gp ? ROUNDS[gpRound] : sotai && soRound === 1 ? '予選' : '決勝', 135, 109, '#fff');
+      text('OFFICIAL', 380, 45, '#ff3b3b', 30);
       if (!relay) text(`${game.wind >= 0 ? '+' : ''}${game.wind.toFixed(1)}`, 580, 80, '#fff');
       const rec = getRecords(), pb = relay ? rec.pbR : event === '200m' ? rec.pb200 : event === '110mH' ? rec.pb110h : event === '100m' ? rec.pb100m : rec.pbLJ;
       text(`PB ${pb ? pb.toFixed(2) : '--'}`, 745, 45, '#fff', 24, 'right');
       c.fillStyle = '#555d66'; c.fillRect(130, 118, 628, 3);
       rows.forEach((r, i) => {
-        const y = 147 + i * 31, col = r[5] ? '#111' : AMB;
-        if (r[5]) { c.fillStyle = AMB; c.fillRect(128, y - 24, 624, 30); }
-        text(r[0], 140, y, col); text(r[1], 210, y, col, 28, 'right'); text(r[2], 235, y, col);
-        text(r[3], 480, y, r[5] ? '#111' : GRN); text(r[4], 740, y, col, 28, 'right');
+        const y = 147 + i * 31, col = AMB;
+        if (r[5]) { c.fillStyle = '#6b4808'; c.fillRect(128, y - 24, 624, 30); }
+        text(r[0], 140, y, '#fff'); text(r[1], 210, y, col, 28, 'right'); text(r[2], 235, y, col);
+        text(r[3], 480, y, GRN); text(r[4], 740, y, '#fff', 28, 'right');
       });
       c.fillStyle = '#555d66'; c.fillRect(10, 388, 748, 3);
       text(footer(), 30, 418, GRN, 24);
@@ -5867,7 +5867,8 @@ const HELP = [
     ['ピッチ', '1秒あたりのタップ数（右のメーター）。型ごとの適正に合わせるのが一番速い<br>バランス5.0／前半5.1／後半4.9／ピッチ型5.5／ストライド型4.5'],
     ['体力', '左のメーター。適正より速く刻むと早く減り、少なくなると失速する'],
     ['トルソー', '100mとリレー4走のゴール直前に、指2本で長押し'],
-    ['上スライド', 'ハードルの踏切、走幅跳の踏切、バトンパス']
+    ['上スライド', 'ハードルの踏切、走幅跳の踏切、バトンパス'],
+    ['重いとき', '重い・カクつくときは、省電力モード（iPhoneは低電力モード）をオフにしてください']
   ]],
   ['100m', [
     ['スタート', '「セット」中に触るとFS（失格）。号砲が鳴ったら最初の1タップをすぐに'],
@@ -5926,6 +5927,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 21, date: '12/28', title: '結果画面とヘルプ', items: ['結果画面の文字色を調整', 'ヘルプに重いときの対処を追加'] },
   { id: 20, date: '12/28', title: 'リレメン画面', items: ['リレメン専用の画面を追加', '足の左右の連動は元に戻した', '選手を選ぶときの画面のちらつきを修正'] },
   { id: 19, date: '12/28', title: 'プロフィールと結果画面', items: ['結果画面を電光掲示板風に', 'プレイ時間を表示', 'バナーをタップするとプロフィールが見られる', 'プロフィールが開かない不具合を修正'] },
   { id: 18, date: '12/28', title: '操作とコレクション', items: ['左右のタップで左右の足が出る', '連打では速くならないように修正', '実績・バナー・バッジを追加', '10連はほしい選手を選ぶ方式に', 'まとめて捨てる・リレメンのボタン'] },
@@ -6411,7 +6413,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1228-3200';
+const UI_VER = '1228-3300';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -7713,7 +7715,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-3200';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-3300';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
