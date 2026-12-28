@@ -178,7 +178,7 @@ window.addEventListener('orientationchange',function(){setTimeout(nudge,400);});
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-2500</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-2600</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -5909,6 +5909,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 14, date: '12/28', title: 'ガチャ・選手えらび・レース画面を一新', items: ['ガチャは看板2枚（割合は「？」）', '選手は左で選んで右で能力を確認', '絞り込みはボタンで開く', 'レース中は右上の三本線メニュー', 'レース中の描画を軽量化'] },
   { id: 13, date: '12/28', title: 'フレンド申請と招待', items: ['ランキングからフレンド申請', '届いた申請はフレンド欄で承認', 'フレンドを試合に招待'] },
   { id: 12, date: '12/28', title: 'ガチャのボタン', items: ['ガチャを引くボタンを新しい見た目に'] },
   { id: 11, date: '12/28', title: '総体と閉じるボタン', items: ['総体4継を前の形（地区大会から）に戻しました', '閉じるボタンを画面の上端に'] },
@@ -6163,8 +6164,8 @@ function arrange(box, items, redraw) {
     box.appendChild(el); el.style.display = ok ? '' : 'none';
     if (extra) { box.appendChild(extra); extra.style.display = ok ? '' : 'none'; }
   });
-  box.insertAdjacentHTML('beforebegin', filterBar() + (shown ? '' : '<div>条件に合う選手がいません</div>'));
-  box.parentNode.querySelectorAll('.pfilter .fchip').forEach(b => b.onclick = e => { e.stopPropagation(); pview[b.dataset.v] = b.dataset.x; redraw(); });
+  box.insertAdjacentHTML('beforebegin', filterPop(shown) + (shown ? '' : '<div>条件に合う選手がいません</div>'));
+  filterWire(box.parentNode, redraw);
 }
 const lockerSort = showLocker;
 showLocker = function () {
@@ -6387,7 +6388,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1228-2500';
+const UI_VER = '1228-2600';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -6608,6 +6609,7 @@ if (typeof setInterval === 'function') setInterval(() => {
   rank.classList.toggle('wide', rank.textContent.length > 8);
   if (/^\d+位 \/ \d+$/.test(rank.textContent)) rank.textContent = rank.textContent.split(' ')[0];
   const lj = game.mode === 'longjump';
+  rank.style.display = lj ? '' : 'none';
   rProg.style.display = lj ? 'none' : '';
   if (lj) return;
   const total = relay ? 400 : (typeof hur !== 'undefined' && hur) ? 110 : /200/.test(document.getElementById('hud-event-name').textContent) ? 200 : 100;
@@ -6969,6 +6971,206 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #invw button.main{background:var(--amb);border-color:var(--amb);color:#111}
 </style>`);
 
+// ===== 絞り込みのポップアップ =====
+let filterOpen = false;
+const filterPop = shown => {
+  const n = (pview.type ? 1 : 0) + (pview.rank ? 1 : 0);
+  return `<button type="button" class="fopen">絞り込み${n ? `（${n}）` : ''} ▼</button>${filterOpen ? `<div class="fpop"><div class="box">${filterBar()}<button type="button" class="fdone on">${shown}人を表示</button></div></div>` : ''}`;
+};
+function filterWire(root, redraw) {
+  const on = (sel, fn) => root.querySelectorAll(sel).forEach(b => b.onclick = e => { e.stopPropagation(); fn(b); redraw(); });
+  on('.fopen', () => { filterOpen = true; });
+  on('.fdone', () => { filterOpen = false; });
+  on('.fpop .fchip', b => { pview[b.dataset.v] = b.dataset.x; });
+  root.querySelectorAll('.fpop').forEach(p => p.onclick = e => { e.stopPropagation(); if (e.target === p) { filterOpen = false; redraw(); } });
+}
+
+// ===== 選手えらび: 左の一覧で選んで、右で能力を見る =====
+let pickSel = null;
+const pb100 = c => c.pb && c.pb.t100 !== undefined ? (+c.pb.t100).toFixed(2) : '--';
+function drawPick() {
+  if (pickPanel.style.display !== 'block') return;
+  const list = locker.filter(c => (!pview.type || c.type === pview.type) && (!pview.rank || overall(c) === pview.rank));
+  if (pview.sort) list.sort((a, b) => sortKey(a) - sortKey(b));
+  const c = list.find(x => x.id === pickSel) || list.find(x => x.id === activeId) || list[0];
+  pickSel = c ? c.id : null;
+  const top = (pickPanel.querySelector('.plist') || {}).scrollTop || 0;
+  const rows = list.map(x => `<button type="button" class="prow${x.id === pickSel ? ' sel on' : ''}" data-sel="${esc(x.id)}"><b style="color:${LCOL[overall(x)]}">${overall(x)}</b><span>${esc(x.name)}</span>${x.id === activeId ? '<small>使用中</small>' : ''}</button>`).join('');
+  const detail = !c ? '<div class="pdet">条件に合う選手がいません</div>' : `<div class="pdet">
+<div class="phead"><b style="color:${LCOL[overall(c)]};text-shadow:0 0 12px ${LCOL[overall(c)]}">${overall(c)}</b><div><strong>${esc(c.name)}</strong><small>${typeName(c)}　${+c.cm}cm　100m ${pb100(c)}</small></div></div>
+${STATS.map(k => `<div class="pst"><span>${k}</span><i><u style="width:${Math.min(100, +c.iv[k])}%"></u></i><em>${+c.iv[k]}</em></div>`).join('')}
+<div class="pab">${(c.ab || []).map(chip).join('')}</div></div>`;
+  pickPanel.innerHTML = `<div class="ptop"><span>選手をえらぶ</span></div><button ${BTN} data-a="close">閉じる</button>${filterPop(list.length)}
+<div class="pwrap"><div class="plist">${rows}</div><div class="pright">${detail}${c ? `<button type="button" class="puse on" data-id="${esc(c.id)}">${c.id === activeId ? '使用中' : 'この選手にする'}</button>` : ''}</div></div>`;
+  pickPanel.querySelector('.plist').scrollTop = top;
+  filterWire(pickPanel, drawPick);
+}
+showPick = function () { pickSel = activeId; filterOpen = false; pickPanel.style.display = 'block'; pickPanel.innerHTML = ''; drawPick(); };
+pickBtn.onclick = () => showPick();
+pickPanel.onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.sel) { pickSel = b.dataset.sel; return drawPick(); }
+  if (b.classList.contains('puse')) { useChar(locker.find(c => c.id === b.dataset.id)); tilePB(); }
+  if (b.classList.contains('puse') || b.dataset.a === 'close') { pickPanel.style.display = 'none'; refreshPick(); }
+};
+
+// ===== ガチャ: 看板2枚。割合は「？」で開く =====
+let rateOpen = '';
+const gArt = (body, col) => `<svg class="gart" viewBox="0 0 512 512" style="color:${col}">${body}</svg>`;
+function rateTables(k) {
+  if (k === 'run') return `<table class="rt"><tr><th>総合ランク</th><th>提供割合</th></tr>${['S', 'A', 'B', 'C', 'D', 'E', 'F'].map(r => `<tr><td><b style="color:${LCOL[r]}">${r}</b></td><td>${pct(RANK_RATE[r] || 0)}</td></tr>`).join('')}</table>
+<table class="rt"><tr><th>型</th><th>提供割合</th></tr>${TYPES.map(t => `<tr><td>${t.name}</td><td>${pct(1 / TYPES.length)}</td></tr>`).join('')}</table>
+<table class="rt"><tr><th>得意な特殊能力の数（目安）</th><th>割合</th></tr>${[[0, 1], [1, 3], [2, 2], [3, 1]].map(([n, w]) => `<tr><td>${n}個</td><td>${pct(w / 7)}</td></tr>`).join('')}</table>
+<div class="note">能力は5項目それぞれ1〜99が同じ確率で決まります</div>`;
+  return '<div class="note">持っている物が出たら30本戻ります。付け替えは「フレンド → マイバナー」</div>' + Object.entries(RARE).map(([r, [col, w]]) => {
+    const items = [...BGS.map(x => [x, '背景']), ...BFRAMES.map(x => [x, '枠'])].filter(([x]) => x[2] === r && x[0] !== 'navy' && x[0] !== 'none');
+    return `<table class="rt"><tr><th style="color:${col}">${r}　合計 ${w}%</th><th>1つあたり</th></tr>${items.map(([x, kind]) => `<tr><td><span class="sw" style="${kind === '背景' ? 'background:' + x[3] : x[3] + ';border-width:3px'}"></span>${kind}「${x[1]}」${P.own.includes(x[0]) ? ' <small style="color:#4ade80">所持</small>' : ''}</td><td>${pct(w / 100 / items.length)}</td></tr>`).join('')}</table>`;
+  }).join('');
+}
+drawShop = function () {
+  if (shopPanel.style.display !== 'block') return;
+  const card2 = (k, a, title, col, art, sub) => `<div class="gbrd"><button type="button" class="gq" data-q="${k}" aria-label="提供割合">？</button>
+<h3 style="color:${col};text-shadow:0 0 10px ${col}">${title}</h3>${gArt(art, col)}<p>${sub}</p><button class="pull" data-a="${a}">引く　${svg('coin')} ${a === 'run' ? GACHA_COST : 100}</button></div>`;
+  const full = locker.length >= 30;
+  shopPanel.innerHTML = `<div class="ptop"><span>ガチャ</span><em>${svg('coin')} ${P.coin}</em></div><button ${BTN} data-a="close">閉じる</button>
+<div class="gwrap">${card2('run', 'run', '選手ガチャ', '#ffb52e', "<path fill=\"currentColor\" d=\"M169.53 16.344L259.345 88L337 92.28l-1.03 18.657l-161.376-8.906l-118.78-4.905l227.28 68.03l-197.72 246.75l-14.53-17.655l-49.22 96.625l248.69-202.78l51.81 11.592l-38.78 40.594L270.5 329.5l-57.28 84.125L444.843 273.47L328 241.06l100.22-81.718c1.132.46 2.3.898 3.5 1.22c23.324 6.248 49.764-16.835 59.06-51.533c9.298-34.695-2.08-67.874-25.405-74.124s-49.765 16.802-59.063 51.5a95.4 95.4 0 0 0-2.875 16.22z\"/>", 'S〜F の選手が1人')}${card2('deco', 'deco', '装飾ガチャ', '#7dff8a', "<path fill=\"currentColor\" d=\"M234.7 18.05c-21 .2-38.8 2.5-62 10.2c-4.1 2-8.2 4.1-12.2 6.2c.8 5.26 3.2 10.77 5.5 14.7c-4.9 4.2-9.6 8.4-14.1 12.8c-3.7-5.5-6.6-11.4-8.3-17.4c-14.2 9.2-27.7 19.6-40.1 31.4c1.9 9.5 9.2 18.21 15.2 24.15c-3.7 5.2-7.2 10.4-10.5 15.7c-8.22-7.2-15.12-15.5-19.32-24.65C74.97 108.1 61.92 126 53.08 142.3c5.29 13 19.01 22.7 29.8 28.4c-2 6.1-3.7 12.2-5.1 18.4c-13.5-6.4-26.3-15.7-34.5-26.6c-8.7 20.1-14.7 40.7-18.2 61.4c9.63 15.5 30.57 22.9 46 25.9q.15 9.6.9 19.2c-17.79-2.7-37.26-9.6-49.9-20.4c-1.6 22.3-.5 44.5 3.4 66.2c15.25 13.7 41.14 15.3 58.6 13.7c2 6.1 4.1 12.2 6.5 18.1c-18.61 4.5-43.29 1.1-59.3-6.2c6.6 23.7 16.4 46.4 29.2 67.4c19.33 8.6 44.52 3.6 61.72-2.5c3.7 5.3 7.6 10.5 11.6 15.5c-17.8 9.5-39.9 11.5-57.52 10.1c12.3 16.3 26.62 31.2 42.72 44.4c4.9 1.1 10.5 1.1 16.7.3c11.7-1.7 25.2-7 37.9-14.7c16.7 13.5 34.9 24.7 54.1 33.1l7.5-17.2c-16-6.9-31.3-16.2-45.6-27.3c13.3-10.9 24.3-24 30.2-36.5c4.7-9.7 6.3-18.4 4.5-26.3c-10.7-5.7-20.6-12.5-29.5-20.3c-7.8 20.8-26.4 36.1-43.5 46c-4-4.9-7.9-9.9-11.6-15c16.8-9.8 39.9-27.5 39.1-47.1c-8.9-10.3-16.6-21.8-22.9-34.1c-12 14-30.7 22.5-46.5 26.7c-2.4-5.8-4.6-11.6-6.6-17.6c16.8-5.2 37.9-13 44.1-29.7c-4.3-11.5-7.5-23.6-9.7-36c-13.8 8.4-32 11.1-46.32 10.9c-.6-6.2-1-12.4-1.2-18.7c15.52-.6 33.92-2.5 44.92-14.3c-.8-12.6-.5-25.5.9-38.5c-13.4 2.8-29 .3-40.42-3.2c1.3-6 2.9-12.1 4.8-18.1c12.82 3.2 27.12 6.7 38.82.8c2.7-13.6 6.7-27.3 12-40.8c-9.9-1.8-20.2-6.3-27.7-10.7c3.3-5.3 6.8-10.5 10.5-15.7c8.1 4.2 16.3 8.8 25.2 8.4c5.7-11.6 12.3-22.65 19.5-32.75c-5.1-2.7-10-6.4-14.4-10.6c4.4-4.3 9.1-8.5 13.9-12.7c3.8 3.54 8 6.18 12.3 8.2c15.9-18.6 35.9-36.23 49-53.8zm38.4 0c15.4 20.75 33.8 35.63 48.9 53.7c4.6-1.76 9.1-5.23 12.3-8.1c4.9 4.2 9.5 8.4 13.9 12.7c-4.4 4.2-9.2 7.9-14.4 10.6c7.3 10.1 13.9 21.05 19.6 32.65c9-.1 18.4-4.4 25.2-8.4c3.7 5.2 7.2 10.4 10.4 15.7c-8.8 5.9-18.2 9.6-27.6 10.7c5.3 13.5 9.3 27.2 12 40.8c12.3 5.4 27.3 2.7 38.7-.8c1.9 6 3.5 12.1 4.9 18.1c-14.2 3.4-27.3 6.2-40.4 3.3c1.4 12.9 1.6 25.8.8 38.5c11.4 12.3 30.2 14.4 44.9 14.2c-.2 6.3-.5 12.5-1.2 18.7c-17.1-.5-32.8-2.5-46.3-10.9c-2.1 12.4-5.3 24.5-9.6 36.1c8.2 17.4 27.8 25.3 44.1 29.6c-2 6-4.2 11.8-6.6 17.6c-18.5-5.6-34.9-13-46.6-26.7c-6.3 12.4-13.9 23.8-22.9 34.1c1.5 22.4 22.4 37.8 39.2 47.1c-3.7 5.1-7.6 10.1-11.6 15c-19-11.8-36.6-25.8-43.5-46c-9 7.8-18.8 14.6-29.6 20.3c-1.8 7.9-.1 16.6 4.5 26.3c6 12.5 17 25.6 30.3 36.5c-14.3 11.1-29.6 20.4-45.6 27.3l7.4 17.2c19.3-8.4 37.4-19.6 54.1-33.2c12.7 7.8 26.2 13.1 38 14.8c6.2.8 11.8.8 16.7-.3c16.1-13.2 30.4-28.1 42.7-44.4c-18 1.7-37.9-2.3-56.5-9.7c-.3-.1-.7-.3-1.1-.4c4.1-5 7.9-10.2 11.7-15.5c18.2 7.8 43.7 11.7 61.6 2.5c12.8-21 22.6-43.7 29.2-67.4c-.4.2-.8.4-1.2.5c-20.5 6.4-40.1 7.6-58.1 5.7c2.4-5.9 4.5-12 6.5-18c19.1 1.7 45.2.1 58.6-13.8c3.9-21.7 5.1-43.9 3.4-66.2c-14.4 10.7-34.9 17.9-49.9 20.4c.5-6.4.9-12.8 1-19.2c16.8-4.8 37.9-10 45.9-25.9c-3.5-20.7-9.5-41.3-18.2-61.4c-9.4 11.6-23.1 21-34.4 26.5c-1.5-6.1-3.2-12.2-5.2-18.3c12-7.4 25.1-15.3 29.9-28.4c-10.1-18.7-22.2-35.8-35.9-51.05c-4.2 9.05-11.1 17.45-19.2 24.65c-3.3-5.3-6.8-10.5-10.6-15.7c6.2-7.17 14.2-14.71 15.2-24.15c-12.4-11.8-25.8-22.2-40-31.4c-1.8 6-4.7 11.9-8.3 17.4c-4.5-4.4-9.2-8.6-14.1-12.8c2.7-4.82 4.7-9.62 5.4-14.7c-4-2.1-8.1-4.2-12.2-6.2c-24.7-8.2-43.3-10.3-66.2-10.2\"/>", 'バナーの背景か枠が1つ')}</div>
+<div class="gmsg">${shopMsg}${drawn ? `引いた選手：${esc(drawn.name)}　${full ? '（ロッカーがいっぱいです）' : `<button type="button" data-a="keep">ロッカーに入れる（${locker.length}/30）</button>`}` : ''}</div>
+${rateOpen ? `<div class="fpop rate"><div class="box"><div class="rhead">${rateOpen === 'run' ? '選手ガチャ' : '装飾ガチャ'}の提供割合</div><div class="rbody">${rateTables(rateOpen)}</div><button type="button" class="fdone on" data-q="">とじる</button></div></div>` : ''}`;
+};
+shopPanel.addEventListener('click', e => {
+  const q = e.target.closest('[data-q]'), back = e.target.classList.contains('rate');
+  if (!q && !back) return;
+  e.stopPropagation(); rateOpen = q ? q.dataset.q : ''; drawShop();
+}, true);
+const shopShow = showShop;
+showShop = function (t) { rateOpen = ''; shopShow(t); };
+
+document.head.insertAdjacentHTML('beforeend', `<style>
+.ptop{display:flex;justify-content:space-between;align-items:center;height:42px;padding-right:76px;font:400 22px var(--gf);color:#fff;text-align:left}
+.ptop em{font-style:normal;color:var(--amb);font-size:19px}
+.pnl button.fopen{display:inline-block;margin:0 0 8px !important;padding:8px 16px;border:3px solid #555d66;border-radius:7px;background:#151a15;color:#7dff8a !important;font:400 15px var(--gf)}
+.fpop{position:fixed;inset:0;z-index:8;background:#000b;display:flex;align-items:center;justify-content:center}
+.fpop .frow{flex-wrap:wrap}
+.fpop .box{background:var(--led);border:4px solid #555d66;border-radius:10px;padding:10px 14px;width:min(620px,92%);max-height:92%;overflow:auto}
+.pnl .fpop .fdone{display:block;margin:10px auto 2px !important;padding:11px 34px;border:3px solid var(--amb);border-radius:7px;background:var(--amb) !important;color:#111 !important;font:400 16px var(--gf);text-shadow:none}
+.pnl .ptop ~ .fopen{position:absolute;top:8px;right:calc(max(8px,var(--sar,0px)) + 70px)}
+.pwrap{display:flex;gap:14px;height:calc(100vh - 72px);text-align:left;margin-top:4px}
+.plist{width:38%;overflow:auto;-webkit-overflow-scrolling:touch}
+.pnl button.prow{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 5px !important;padding:5px 12px;border:2px solid #333b33;border-radius:6px;background:#10140f;text-align:left;font:400 17px var(--gf)}
+.prow b{font-size:26px;width:20px}.prow span{flex:1;white-space:nowrap;overflow:hidden}.prow small{font-size:11px;color:#7dff8a}
+.pnl button.prow.sel{background:var(--amb) !important;border-color:var(--amb) !important;color:#111 !important;text-shadow:none}
+.prow.sel b,.prow.sel small{color:#111 !important}
+.pright{flex:1;display:flex;flex-direction:column;min-width:0}
+.pdet{flex:1;min-height:0;overflow:auto;border:4px solid #555d66;border-radius:10px;background:#05070a;padding:8px 16px}
+.phead{display:flex;gap:16px;align-items:center}.phead>b{font:400 52px/1 var(--gf)}
+.phead strong{display:block;font:400 24px var(--gf);color:#fff}.phead small{font:400 13px var(--gf);color:#7dff8a}
+.pst{display:flex;align-items:center;gap:10px;margin:4px 0;font:400 14px var(--gf);color:#fff}
+.pst span{width:56px}.pst i{flex:1;height:9px;background:#222}.pst u{display:block;height:100%;background:var(--amb)}.pst em{width:26px;font-style:normal;color:var(--amb);text-align:right}
+.pab{margin-top:4px}
+.pnl button.puse{margin:8px auto 0 !important;min-width:70%;padding:11px;border-radius:7px;border:3px solid var(--amb);background:var(--amb) !important;color:#111 !important;font:400 19px var(--gf);text-shadow:none}
+.gwrap{display:flex;gap:18px;justify-content:center;max-width:780px;margin:6px auto 0}
+.gbrd{position:relative;flex:1;border:4px solid #555d66;border-radius:14px;background:#05070a;padding:8px 8px 4px}
+.gbrd h3{margin:4px 0;font:400 26px var(--gf)}
+.gbrd p{margin:4px 0 0;font:400 13px var(--gf);color:#fff}
+.gart{width:96px;height:96px;height:min(112px,27vh);display:block;margin:0 auto}
+.gbrd button.pull{height:70px !important;font-size:20px !important;margin:10px auto !important}
+.pnl button.gq{position:absolute;top:8px;right:8px;width:40px;height:40px;margin:0 !important;border:3px solid #555d66;border-radius:7px;background:#151a15;color:#fff !important;font:400 18px var(--gf)}
+.gmsg{min-height:22px;margin-top:6px;color:#fff;font:400 14px var(--gf)}
+.gmsg button{margin-left:8px;padding:6px 14px;border:2px solid #555d66;border-radius:6px;background:#151a15;font:400 14px var(--gf)}
+.rhead{font:400 18px var(--gf);color:#fff;margin-bottom:6px}
+.rbody{max-height:58vh;overflow:auto}.rbody .rt{margin:6px auto}.rbody .note{color:#8b95a1;font-size:11px}
+.rbody .sw{display:inline-block;width:54px;height:20px;vertical-align:middle;margin-right:8px}
+</style>`);
+
+// ===== レース中は、動かない競技場の部品を材質ごとにまとめて描く (軽くするため) =====
+let fused = null;
+function fuse() {
+  fused = { made: [], hid: [] };
+  scene.updateMatrixWorld(true);
+  const skip = new Set([hurdles, finishTape, ...game.runners.flatMap(r => [r, ...(r.queue || []), ...(r.retired || [])]).filter(Boolean).map(r => r.root)]);
+  const groups = new Map(), at = new THREE.Vector3();
+  (function walk(o) {
+    if (skip.has(o) || !o.visible) return;
+    o.children.forEach(walk);
+    const m = o.material, g = o.geometry;
+    if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.children.length || !m || Array.isArray(m) || m.transparent || !g || !g.attributes || !g.attributes.position || o.matrixWorld.determinant() < 0) return;
+    g.computeBoundingSphere(); at.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld);
+    // 画面の外を省けるように、場所(60mごと)でも分ける
+    const key = [m.uuid, Object.keys(g.attributes).sort(), o.renderOrder, o.castShadow, o.receiveShadow, Math.floor(at.x / 60), Math.floor(at.z / 60)].join('|');
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(o);
+  })(scene);
+  groups.forEach(list => {
+    if (list.length < 2) return;
+    const names = Object.keys(list[0].geometry.attributes), data = Object.fromEntries(names.map(n => [n, []])), index = [];
+    let base = 0;
+    list.forEach(o => {
+      const g = o.geometry.clone().applyMatrix4(o.matrixWorld), count = g.attributes.position.count;
+      names.forEach(n => { const a = g.attributes[n]; for (let i = 0; i < count; i++) for (let k = 0; k < a.itemSize; k++) data[n].push(a.array[a.isInterleavedBufferAttribute ? i * a.data.stride + a.offset + k : i * a.itemSize + k]); });
+      if (g.index) for (let i = 0; i < g.index.count; i++) index.push(g.index.array[i] + base);
+      else for (let i = 0; i < count; i++) index.push(i + base);
+      base += count; g.dispose();
+    });
+    const out = new THREE.BufferGeometry();
+    names.forEach(n => { const a = list[0].geometry.attributes[n]; out.setAttribute(n, new THREE.BufferAttribute(new a.array.constructor(data[n]), a.itemSize, a.normalized)); });
+    out.setIndex(index);
+    const mesh = new THREE.Mesh(out, list[0].material);
+    mesh.renderOrder = list[0].renderOrder; mesh.castShadow = list[0].castShadow; mesh.receiveShadow = list[0].receiveShadow;
+    scene.add(mesh); fused.made.push(mesh);
+    list.forEach(o => { o.visible = false; fused.hid.push(o); });
+  });
+}
+function unfuse() {
+  if (!fused) return;
+  fused.made.forEach(m => { scene.remove(m); m.geometry.dispose(); });
+  fused.hid.forEach(o => { o.visible = true; });
+  fused = null;
+}
+
+// ===== レース中のメニュー(三本線)。開いている間は止まる =====
+let paused = false;
+const burger = document.createElement('button');
+burger.className = 'hb'; burger.id = 'burger'; burger.setAttribute('aria-label', 'メニュー');
+burger.innerHTML = '<i></i><i></i><i></i>';
+const rmenu = document.createElement('div');
+rmenu.id = 'rmenu';
+document.body.appendChild(rmenu);
+['pointerdown', 'touchstart'].forEach(t => rmenu.addEventListener(t, e => e.stopPropagation()));
+rBtns.querySelectorAll('button[onclick]').forEach(b => { b.style.display = 'none'; });
+rBtns.appendChild(burger);
+function closeRaceMenu() { rmenu.style.display = 'none'; paused = false; }
+function drawRaceMenu() {
+  rmenu.innerHTML = `<div class="box"><button data-m="bgm">BGM：${bgmOn ? 'オン' : 'オフ'}</button>${racing ? '' : '<button data-m="retry">スタートをやり直す</button>'}<button data-m="quit">メニューに戻る</button><button class="main" data-m="close">レースにもどる</button></div>`;
+}
+burger.onclick = () => { paused = !racing; drawRaceMenu(); rmenu.style.display = 'flex'; };
+rmenu.onclick = e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const m = b.dataset.m;
+  if (m === 'bgm') { setBgm(!bgmOn); return drawRaceMenu(); }
+  closeRaceMenu();
+  if (m === 'retry') startMatch();
+  if (m === 'quit') returnToMenu();
+};
+const unpaused = animate;
+animate = function (now) {
+  if (paused && game.screen === 'match') { requestAnimationFrame(animate); prevTime = now; renderer.render(scene, camera); return; }
+  if (game.screen !== 'match' && rmenu.style.display === 'flex') closeRaceMenu();
+  if (game.screen === 'match') { if (!fused) fuse(); } else unfuse();
+  unpaused(now);
+};
+
+document.head.insertAdjacentHTML('beforeend', `<style>
+#call-text{letter-spacing:0 !important}
+#screen-match button.hb[onclick]{display:none !important}
+#screen-match button.hb#burger{width:46px;height:42px;padding:0 !important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}
+#burger i{display:block;width:22px;height:3px;background:var(--amb);pointer-events:none}
+#rmenu{display:none;position:fixed;inset:0;z-index:120;background:#000a;align-items:center;justify-content:center}
+#rmenu .box{background:var(--led);border:4px solid #555d66;border-radius:10px;padding:10px;width:min(320px,86%)}
+#rmenu button{display:block;width:100%;margin:6px 0;padding:11px;border:2px solid #555d66;border-radius:7px;background:#151a15;color:var(--amb);font:400 18px var(--gf)}
+#rmenu button.main{background:var(--amb);border-color:var(--amb);color:#111}
+</style>`);
+
     window.onload = function() {
       loadBlockConfig();
       refreshMenuPB();
@@ -6983,7 +7185,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-2500';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-2600';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
