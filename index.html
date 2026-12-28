@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-8600</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-8700</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -4468,9 +4468,11 @@ animateRunnerPose = function (r, dt) {
   if (!hur || game.screen === 'blocks') return poseHurdle(r, dt);
   if (game.phase === 'running' && !r.isPlayer && !r.finished) {
     // CPUは目標タイムどおりの加速曲線で走る
-    const tau = 1.2, t = Math.max(0, game.time - (r.delay || 0.15)), V = 110 / (r.goal - 0.15 - tau * (1 - Math.exp(-(r.goal - 0.15) / tau)));
-    r.x = TRACK_START_X + V * (t - tau * (1 - Math.exp(-t / tau)));
-    r.vx = V * (1 - Math.exp(-t / tau));
+    // 号砲の蹴り出し分の速さ k から加速する (ゴールする時間は goal のまま)
+    const tau = 1.15, k = 4.2, d = r.delay || 0.15, t = Math.max(0, game.time - d), T = r.goal - d, A = tau * (1 - Math.exp(-T / tau)), V = (110 - k * A) / (T - A);
+    const e = Math.exp(-t / tau);
+    r.x = TRACK_START_X + V * t - (V - k) * tau * (1 - e);
+    r.vx = t > 0 ? V - (V - k) * e : 0;
   }
   if (game.phase === 'running' && !r.isPlayer) {
     const f = r.form || (r.style && r.style.form) || BASE_FORM, K = SHAPE[r.kind] || SHAPE.all;
@@ -6170,6 +6172,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 71, date: '12/28', title: '110mHのスタート', items: ['CPUの出遅れを直した'] },
   { id: 70, date: '12/28', title: 'ピッチのバーを見やすく', items: ['ピッチのバーの細かい揺れを抑えた'] },
   { id: 69, date: '12/28', title: '昇格後のスタートpt', items: ['昇格したら、次の昇格に必要なptの30%からスタート'] },
   { id: 68, date: '12/28', title: 'チャレンジは段位戦から', items: ['チャレンジを開くと最初に段位戦を表示'] },
@@ -6712,7 +6715,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1228-8600';
+const UI_VER = '1228-8700';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8616,7 +8619,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-8600';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-8700';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== やり込み: ゴースト対戦・参加標準記録・記録ノート =====
