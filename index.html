@@ -11,17 +11,23 @@ if(!(navigator.standalone===true||matchMedia('(display-mode: standalone)').match
 window.stop();
 var q=location.search?location.search+'&in=1':'?in=1';
 document.documentElement.innerHTML='<head><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"><style>'
-+'html,body{margin:0;padding:0;background:#0f172a;overflow:hidden;width:100%;height:100%}'
-+'iframe{position:fixed;border:0;top:0;left:0;width:100vw;height:100vh}'
-+'@media (orientation:portrait){iframe{width:100vh;height:100vw;transform-origin:0 0;transform:translateX(100vw) rotate(90deg)}}'
++'html,body{margin:0;padding:0;background:#0f172a;overflow:hidden;width:100%;height:100%}html{min-height:100vh}'
++'iframe{position:fixed;border:0;top:0;left:0;width:100%;height:100%;transform-origin:0 0}'
 +'#sa{position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}'
 +'</style></head><body></body>';
 var f=document.createElement('iframe');f.setAttribute('allow',"autoplay; clipboard-write; fullscreen 'none'");f.src=location.pathname+q;document.body.appendChild(f);
 var sa=document.createElement('div');sa.id='sa';document.body.appendChild(sa);
-function pass(){try{var c=getComputedStyle(sa),up=matchMedia('(orientation: portrait)').matches,st=f.contentDocument.documentElement.style;
+var last='';
+function fit(){var v=window.visualViewport,W=window.innerWidth,H=window.innerHeight;
+if(v&&v.scale<1.01){W=Math.min(W,Math.round(v.width));H=Math.min(H,Math.round(v.height));}
+var key=W+'x'+H;if(!W||!H||key===last)return;last=key;var up=H>W;
+f.style.width=(up?H:W)+'px';f.style.height=(up?W:H)+'px';f.style.transform=up?'translateX('+W+'px) rotate(90deg)':'none';window.scrollTo(0,0);}
+fit();['resize','orientationchange','pageshow'].forEach(function(e){window.addEventListener(e,function(){fit();setTimeout(fit,300);});});
+if(window.visualViewport)window.visualViewport.addEventListener('resize',fit);setInterval(fit,500);
+function pass(){try{var c=getComputedStyle(sa),up=window.innerHeight>window.innerWidth,st=f.contentDocument.documentElement.style;
 st.setProperty('--sal',up?c.paddingTop:c.paddingLeft);st.setProperty('--sar',up?c.paddingBottom:c.paddingRight);}catch(e){}}
 f.addEventListener('load',pass);
-function nudge(){var m=document.querySelector('meta[name=viewport]'),c=m.content;m.content=c.replace('initial-scale=1.0','initial-scale=1.0001');setTimeout(function(){m.content=c;f.style.display='none';f.offsetHeight;f.style.display='';pass();},60);}
+function nudge(){var m=document.querySelector('meta[name=viewport]'),c=m.content;m.content=c.replace('initial-scale=1.0','initial-scale=1.0001');setTimeout(function(){m.content=c;last='';fit();pass();},60);}
 f.addEventListener('load',function(){setTimeout(nudge,250);setTimeout(nudge,1500);});
 window.addEventListener('orientationchange',function(){setTimeout(nudge,400);});window.addEventListener('resize',function(){setTimeout(pass,100)});setInterval(pass,1500);
 })();
@@ -172,7 +178,7 @@ window.addEventListener('orientationchange',function(){setTimeout(nudge,400);});
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-1430</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-1500</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -3687,7 +3693,7 @@ async function pushRanking() {
   const text = JSON.stringify(row);
   if (text === sent) return;
   sending = true;
-  try { await online.db.doc('ranking/' + online.id).set(row); sent = text; } catch (e) { online.state = 'readonly'; }
+  try { await online.db.doc('ranking/' + online.id).set(row); sent = text; online.send = 'ok'; } catch (e) { online.state = 'readonly'; online.send = 'ng'; }
   sending = false;
 }
 async function watchRanking() {
@@ -3725,7 +3731,7 @@ function drawRank() {
 <div style="color:#94a3b8;min-height:16px">${window.TFGP_ONLINE ? note.replace(/友達の/g, '全国の').replace('友達にも', 'みんなにも').replace('（閲覧のみの共有です）', '') : note}</div>
 <div style="color:#94a3b8">${online.state === 'on' ? `記録を送っているほかのプレイヤー: ${online.rows.filter(r => r.id !== online.id).length}人` : ''}</div>
 <div style="color:#fbbf24;margin:2px">${at >= 0 ? `あなたは ${rows.length}人中 ${at + 1}位` : 'この種目の記録はまだありません'}</div>
-${rows.map((r, i) => i < (rankScope === 'players' ? 100 : 20) || r.me || !r.cpu ? line(r, i) : '').join('')}`;
+${rows.map((r, i) => i < (rankScope === 'players' ? 100 : 20) || r.me || !r.cpu ? line(r, i) : '').join('')}${rankScope === 'players' && online.state === 'on' ? online.rows.filter(r => r.id !== online.id && !rows.some(x => x.name === String(r.name || '').slice(0, 10))).map(r => `<div style="max-width:620px;margin:2px auto;padding:5px 10px;border-radius:8px;text-align:left;background:#0f172a;opacity:.7">${esc(String(r.name || '').slice(0, 10))} <small>この種目の記録なし</small></div>`).join('') : ''}<div style="color:#94a3b8;margin-top:6px">${!PF.name ? 'あなた: 名前が未登録のため送っていません' : online.send === 'ok' ? 'あなたの記録: 送信できています' : online.send === 'ng' ? 'あなたの記録: 送れませんでした' : online.state === 'off' ? 'サーバーにつながっていません' : ''}</div>`;
 }
 rankPanel.onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -5709,7 +5715,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-1430';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-1500';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
