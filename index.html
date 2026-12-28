@@ -178,7 +178,7 @@ window.addEventListener('orientationchange',function(){setTimeout(nudge,400);});
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-1900</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-2000</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -3634,6 +3634,7 @@ function cpuBoard(k) {
 }
 // オンライン共有 (共有されている人どうし)
 let online = { db: null, id: null, rows: [], state: 'loading', sub: false };
+const IN_APP = typeof navigator !== 'undefined' && /\bLine\/|Instagram|FBAN|FBAV|Twitter|MicroMessenger/i.test(navigator.userAgent || '');
 let rankConnect = (async () => {
   if (!window.claude || !claude.use) return fbConnect();
   const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
@@ -3641,7 +3642,6 @@ let rankConnect = (async () => {
   online.db = db; online.id = await user.id();
   return !!online.id;
 })().catch(() => false);
-const IN_APP = typeof navigator !== 'undefined' && /\bLine\/|Instagram|FBAN|FBAV|Twitter|MicroMessenger/i.test(navigator.userAgent || '');
 // LINEで開いたときは、いつものブラウザに切り替える
 if (IN_APP && /\bLine\//i.test(navigator.userAgent) && typeof location !== 'undefined' && !/openExternalBrowser=1/.test(location.search || '')) location.replace(location.pathname + '?openExternalBrowser=1');
 // 保存したデータがブラウザに消されにくくする
@@ -5841,6 +5841,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 8, date: '12/28', title: 'ランキングの不具合を修正', items: ['はじめて遊ぶ人の記録がランキングに送られない不具合を修正', '画面の端が時計に隠れる不具合を修正'] },
   { id: 7, date: '12/28', title: 'メニューの作り直しとガチャ欄', items: ['画面を競技場の掲示板ふうに', 'ガチャ欄を追加（提供割合つき）', 'バナーの背景と枠を追加', '絞り込みをボタンに', 'ランキングに通信チェックを追加'] },
   { id: 6, date: '12/28', title: 'フレンドとバナー', items: ['硬貨は「スパイクピン」に（押すと説明が出る）', 'フレンドを追加してバナーを見せ合える', 'バッジと装飾ガチャ', '選手の並び替えと絞り込み', '下のボタンもアイコンに'] },
   { id: 5, date: '12/28', title: 'デザインを一新', items: ['スパイクピンがキラキラに', 'ボタンをオリジナルのアイコンに'] },
@@ -6108,7 +6109,7 @@ pickBtn.onclick = () => showPick();
 
 // ===== バッジとバナー =====
 // 開発者のフレンドコード (ここに書いた人だけに開発者バッジが付く)
-const DEV_CODES = [];
+const DEV_CODES = ['18SCVU41'];
 const codeOf = id => { let a = 2166136261, b = 5381; for (const ch of String(id)) { a = Math.imul(a ^ ch.charCodeAt(0), 16777619) >>> 0; b = (Math.imul(b, 33) + ch.charCodeAt(0)) >>> 0; } return (a.toString(36) + b.toString(36)).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); };
 const pbv = k => myBest(k);
 // [ID, 表示, 名前, 色, 条件の説明, 判定]
@@ -6296,6 +6297,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .rt th{color:#8b95a1;font-size:11px}
 .rt td:last-child,.rt th:last-child{text-align:right}
 .pull{display:block;margin:8px auto;padding:10px 34px;background:#e8412c;border:0;color:#fff;font:900 italic 18px 'TFGP Cond',sans-serif}
+.pnl{box-sizing:border-box;padding-left:max(14px,var(--sal,0px)) !important;padding-right:max(14px,var(--sar,0px)) !important}
 </style>`);
 // 白一色の線のアイコン
 const line = d => `<g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square">${d}</g>`;
@@ -6382,7 +6384,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1228-1900';
+const UI_VER = '1228-2000';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -6462,7 +6464,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-1900';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-2000';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
