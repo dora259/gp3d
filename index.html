@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-6900</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-7000</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -6011,6 +6011,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 56, date: '12/28', title: 'スタブロ設定の画面を更新', items: ['ほかの画面と同じ見た目に'] },
   { id: 55, date: '12/28', title: 'スパイクの並び替えとチャレンジの曲', items: ['スパイクをレア度順に', 'チャレンジ中は専用の曲'] },
   { id: 54, date: '12/28', title: '60mの速さを調整', items: ['理論値を世界記録6.34前後に', '速すぎた60mの記録はリセット'] },
   { id: 53, date: '12/28', title: '段位ランキング', items: ['「チャレンジ」の段位戦で順位を確認'] },
@@ -6531,7 +6532,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1228-6900';
+const UI_VER = '1228-7000';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8436,7 +8437,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-6900';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-7000';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== やり込み: ゴースト対戦・参加標準記録・記録ノート =====
@@ -9021,6 +9022,45 @@ refreshShop = function () {
   [...box.querySelectorAll(':scope > [data-id]')].sort((a, b) => rank(b) - rank(a)).forEach(d => box.appendChild(d));
 };
 document.head.insertAdjacentHTML('beforeend', '<style>#sp-sort{display:block;margin:4px 0 8px;padding:8px 14px;background:#151a15;color:var(--amb);border:2px solid #555d66;border-radius:6px;font:400 15px var(--gf)}</style>');
+
+// ===== スタブロ設定を電光掲示板の見た目に =====
+document.head.insertAdjacentHTML('beforeend', `<style>
+#screen-blocks:not(.hidden){display:flex !important;flex-direction:column;justify-content:center !important;align-items:flex-end !important;position:fixed;inset:0;z-index:30;pointer-events:none}
+#screen-blocks > div{pointer-events:auto;display:flex !important;flex-direction:column;width:min(52vw,430px) !important;margin-right:max(4px,var(--sar,0px));box-sizing:border-box;padding:10px 12px !important;gap:8px !important;background:var(--led) !important;border:4px solid #555d66 !important;border-radius:10px !important;box-shadow:0 8px 24px #000b !important;backdrop-filter:none !important;font-family:var(--gf) !important;color:#fff}
+#screen-blocks > div *{font-family:var(--gf) !important;font-weight:400 !important;letter-spacing:0 !important}
+#screen-blocks > div > div:nth-child(1){display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #555d66;padding-bottom:6px !important}
+#screen-blocks h2{margin:0;font-size:20px !important;color:var(--amb) !important;text-shadow:0 0 8px var(--amb)}
+#screen-blocks button{background:#151a15 !important;color:var(--amb) !important;border:2px solid #555d66 !important;border-radius:6px !important;padding:6px 12px !important;font-size:14px !important;margin:0;box-shadow:none !important}
+#screen-blocks > div > div:nth-child(1) button{color:#fff !important}
+#screen-blocks > div > div:nth-child(2){display:grid !important;grid-template-columns:repeat(3,1fr);gap:6px !important}
+#screen-blocks button.on{background:var(--amb) !important;border-color:var(--amb) !important;color:#111 !important}
+#screen-blocks > div > div:nth-child(3){display:grid !important;grid-template-columns:1fr 1fr;gap:6px !important}
+#screen-blocks > div > div:nth-child(3) > div{margin:0 !important;background:#05080acc;border:2px solid #3a4048;border-radius:6px;padding:4px 8px 6px}
+#screen-blocks > div > div:nth-child(3) > div > div{display:flex;justify-content:space-between;align-items:baseline;margin:0 !important;font-size:12px}
+#screen-blocks > div > div:nth-child(3) span:first-child{color:#cfd6dd !important}
+#screen-blocks > div > div:nth-child(3) span:last-child{color:var(--amb) !important;font-size:19px;text-shadow:0 0 6px var(--amb)}
+#screen-blocks input[type=range]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:10px;margin:6px 0 2px;background:#000;border:2px solid #555d66;border-radius:3px}
+#screen-blocks input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:26px;background:var(--amb);border:0;border-radius:3px;box-shadow:0 0 8px var(--amb)}
+#screen-blocks input[type=range]::-moz-range-thumb{width:18px;height:26px;background:var(--amb);border:0;border-radius:3px}
+#screen-blocks > div > div:nth-child(4){background:#05080acc !important;border:2px solid #3a4048 !important;border-radius:6px !important;padding:5px 8px !important;margin:0}
+#screen-blocks > div > div:nth-child(4) > div{display:grid;grid-template-columns:1fr 84px 44px;align-items:center;gap:8px;margin:2px 0 !important;font-size:12px}
+#screen-blocks > div > div:nth-child(4) > div::before{content:'';grid-column:2;grid-row:1;height:10px;background:repeating-linear-gradient(90deg,var(--grn) 0 6px,#1c2a1c 6px 8px);clip-path:inset(0 calc(100% - var(--v,50%)) 0 0)}
+#screen-blocks > div > div:nth-child(4) span:first-child{grid-column:1;grid-row:1;color:#cfd6dd !important}
+#screen-blocks > div > div:nth-child(4) span:last-child{grid-column:3;grid-row:1;color:var(--grn) !important;font-size:16px;text-align:right}
+#screen-blocks > div > button{background:var(--amb) !important;border-color:var(--amb) !important;color:#111 !important;font-size:18px !important;padding:9px !important;width:100%}
+</style>`);
+(function () {
+  const root = document.getElementById('screen-blocks');
+  // 80%〜120%をバーの長さにする
+  ['stat-accel', 'stat-drive'].forEach(id => {
+    const t = document.getElementById(id);
+    const paint = () => t.parentNode.style.setProperty('--v', `${Math.max(5, Math.min(100, (parseFloat(t.textContent) - 80) * 2.5))}%`);
+    new MutationObserver(paint).observe(t, { childList: true, characterData: true, subtree: true }); paint();
+  });
+  const presets = [...root.querySelectorAll('button[onclick^="applyBlockPreset"]')];
+  root.addEventListener('click', e => { if (presets.includes(e.target)) presets.forEach(b => b.classList.toggle('on', b === e.target)); });
+  root.addEventListener('input', () => presets.forEach(b => b.classList.remove('on')));
+})();
 
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
 (function () {
