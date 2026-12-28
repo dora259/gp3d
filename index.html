@@ -178,7 +178,7 @@ window.addEventListener('orientationchange',function(){setTimeout(nudge,400);});
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-3900</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-4000</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -4946,7 +4946,6 @@ function atmosphere() {
 sfx.playCheer = () => {};
 const drawAmb = renderer.render;
 renderer.render = (s, c) => { atmosphere(); drawAmb(s, c); };
-document.addEventListener('visibilitychange', () => { if (document.hidden && amb) amb.g.gain.value = 0; });
 
 // ===== 通過マーク: Q=着順で通過 / q=タイムで拾われて通過 =====
 let qNoise = null;
@@ -5950,6 +5949,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 28, date: '12/28', title: '音の調整', items: ['開いてすぐ音楽が流れないことがある不具合を修正', '閉じるときのプツンという音を抑えた'] },
   { id: 27, date: '12/28', title: 'カメラと実績', items: ['スタートも横からのカメラに', '自己ベストの実績が解除されない不具合を修正'] },
   { id: 26, date: '12/28', title: 'データの復元', items: ['消えたフレンドを自動で戻す', '途中で切れたコードも読める分を戻せる'] },
   { id: 25, date: '12/28', title: '引き継ぎの入力欄を改善', items: ['コードの貼り付け欄を新しくした', '読めないときは理由を表示'] },
@@ -6442,7 +6442,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1228-3900';
+const UI_VER = '1228-4000';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -7898,7 +7898,8 @@ function restoreLost() {
   if (P.fix1228 || !online.id || codeOf(online.id) !== '18SCVU41') return false;
   P.n.races = Math.max(num('races'), 220);
   P.n.wins = Math.max(num('wins'), 150);
-  P.play = Math.max(P.play || 0, 20 * 3600);
+  P.play = Math.max(P.play || 0, 20 * 60);
+  P.fix1228b = 1;
   syncBests();
   P.exp = 60 * 28 * 28 + 60; // レベル29
   P.coin = 5000;
@@ -7910,7 +7911,39 @@ function restoreLost() {
   return true;
 }
 setTimeout(syncBests, 2500);
+// 前の版でプレイ時間を20時間で戻してしまった分を、20分に直す
+if (P.fix1228 && !P.fix1228b && P.play >= 20 * 3600) { P.play += 20 * 60 - 20 * 3600; P.fix1228b = 1; saveP(); }
 const restoreTimer = setInterval(() => { if (game.screen === 'menu' && (restoreLost() || P.fix1228)) clearInterval(restoreTimer); }, 2000);
+
+// ===== 音: 最初のタップで必ず鳴らせるようにする / 閉じるときのプツンを防ぐ =====
+// iPhoneは指を離したとき(touchend/click)でないと音を始められない。途中で止まるタップもあるので、先に受け取る
+const wakeSound = () => {
+  if (document.hidden) return;
+  if (!sfx.ctx || sfx.ctx.state !== 'running') { sfx.init(); if (sfx.ctx) sfx.ctx.resume(); bgmTick(); }
+  if (seCtx && seCtx.state !== 'running') seCtx.resume();
+};
+['touchend', 'pointerup', 'click', 'keydown'].forEach(t => window.addEventListener(t, wakeSound, true));
+let hushTimer = null;
+const hush = () => {
+  const c = sfx.ctx;
+  if (!c) return;
+  [bgmGain, typeof amb !== 'undefined' && amb ? amb.g : null].forEach(g => {
+    if (!g) return;
+    g.gain.cancelScheduledValues(c.currentTime);
+    g.gain.setValueAtTime(g.gain.value, c.currentTime);
+    g.gain.linearRampToValueAtTime(0, c.currentTime + 0.04);
+  });
+  clearTimeout(hushTimer);
+  hushTimer = setTimeout(() => { c.suspend(); if (seCtx) seCtx.suspend(); }, 70);
+};
+const unhush = () => {
+  clearTimeout(hushTimer);
+  if (!sfx.ctx) return;
+  sfx.ctx.resume(); if (seCtx) seCtx.resume();
+  if (bgmGain) { bgmGain.gain.cancelScheduledValues(sfx.ctx.currentTime); applyVol(); }
+};
+document.addEventListener('visibilitychange', () => document.hidden ? hush() : unhush());
+window.addEventListener('pagehide', hush);
 
     window.onload = function() {
       loadBlockConfig();
@@ -7926,7 +7959,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-3900';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-4000';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
