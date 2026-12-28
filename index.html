@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-7800</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-7900</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -6145,6 +6145,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 64, date: '12/28', title: '復元コードを追加', items: ['記録を自動で保存', 'アイコンを消しても、12文字の復元コードで戻せる（設定で確認）', '自己ベスト更新の演出を追加'] },
   { id: 63, date: '12/28', title: 'レースを軽量化', items: ['レース中の動作を軽くしました', '4×100mRの36秒台以下の記録は参考記録に移しました', 'オンラインのフレンドが何をしているか見られる'] },
   { id: 62, date: '12/28', title: 'フレンド表示とスパイクピン', items: ['フレンドの人数と名前が見られる', '完走するたびにスパイクピン（上位はさらに追加）', 'ログインボーナスを300本に', 'デイリーミッションの報酬を2倍に', '段位に初めて昇格すると300本', '実績解除の表示を新しく'] },
   { id: 61, date: '12/28', title: '走り方と見た目を追加', items: ['段位戦は選手を選んでから走る', 'スパイクをレア度ごとに表示', 'レース画面の画質を向上', '選手ごとに走り方が変わる (16種類)', '段位戦のポイント変動中は音楽を小さく', '調整前の世界記録超えは参考記録に移動', 'ランキングの名前からプロフィールを表示', '手のグー・パー'] },
@@ -6680,7 +6681,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1228-7800';
+const UI_VER = '1228-7900';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8584,7 +8585,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-7800';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-7900';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== やり込み: ゴースト対戦・参加標準記録・記録ノート =====
@@ -9749,6 +9750,204 @@ setInterval(() => {
   actSent = actNow();
   heartbeat();
 }, 2000);
+
+// ===== 復元コード: 記録を自動でサーバーに保存する =====
+// 中身は復元コードで暗号化してから送る。コードがないと誰にも読めない
+const BK_KEY = 'tfgp_bkcode', BK_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+let bkSent = '', bkAt = 0, bkState = '', bkBusy = false;
+const bkStored = () => { try { return localStorage.getItem(BK_KEY) || ''; } catch (e) { return ''; } };
+const bkCode = () => {
+  let c = bkStored();
+  if (!c) { c = [...crypto.getRandomValues(new Uint8Array(12))].map(v => BK_CHARS[v % 32]).join(''); try { localStorage.setItem(BK_KEY, c); } catch (e) {} }
+  return c;
+};
+const bkShow = c => c.replace(/(.{4})(?=.)/g, '$1-');
+const bkData = () => { const o = {}; try { Object.keys(localStorage).sort().forEach(k => { if (k.indexOf('tfgp') === 0) o[k] = localStorage.getItem(k); }); } catch (e) {} return JSON.stringify(o); };
+const bkB64 = a => { let s = ''; for (let i = 0; i < a.length; i += 8192) s += String.fromCharCode(...a.subarray(i, i + 8192)); return btoa(s); };
+const bkBytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const bkText = s => new TextEncoder().encode(s);
+async function bkRoom(code) {
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', bkText('gp3d-id:' + code)));
+  return 'bk-' + [...h.slice(0, 16)].map(v => v.toString(16).padStart(2, '0')).join('');
+}
+async function bkKey(code) {
+  const raw = await crypto.subtle.importKey('raw', bkText(code), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: bkText('gp3d-backup'), iterations: 100000, hash: 'SHA-256' }, raw, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function bkSave(force) {
+  if (bkBusy || !PF.name) return false;
+  bkBusy = true;
+  try {
+    await rankConnect;
+    if (!online.base) return false;
+    const code = bkCode(), data = bkData();
+    if (!force && data === bkSent) return true;
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const box = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await bkKey(code), bkText(data)));
+    const r = await fetch(`${online.base}/rooms/${await bkRoom(code)}/${online.id}.json?print=silent&auth=${await online.auth()}`, { method: 'PUT', body: JSON.stringify({ iv: bkB64(iv), data: bkB64(box), ts: { '.sv': 'timestamp' } }) });
+    if (!r.ok) { bkState = `保存できません（${r.status}）`; return false; }
+    bkSent = data; bkAt = Date.now();
+    const d = new Date();
+    bkState = `自動保存 ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+    return true;
+  } catch (e) { bkState = '保存できません（通信）'; return false; } finally { bkBusy = false; }
+}
+// 戻せたら空文字、だめなら理由を返す
+async function bkRestore(text) {
+  const code = String(text).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (code.length !== 12) return '復元コードは12文字です';
+  try {
+    await rankConnect;
+    if (!online.base) return 'サーバーにつながりません';
+    const r = await fetch(`${online.base}/rooms/${await bkRoom(code)}.json?auth=${await online.auth()}`, { cache: 'no-store' });
+    if (!r.ok) return `読み込めません（${r.status}）`;
+    const list = Object.values(await r.json() || {}).filter(v => v && v.data).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    if (!list.length) return 'このコードの記録はありません';
+    const key = await bkKey(code);
+    for (const v of list) {
+      try {
+        const o = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bkBytes(v.iv) }, key, bkBytes(v.data))));
+        Object.keys(o).forEach(k => { if (k.indexOf('tfgp') === 0 && typeof o[k] === 'string') localStorage.setItem(k, o[k]); });
+        // 再読み込みの直前に、今の空のデータで上書きされないようにする
+        Storage.prototype.setItem = () => {};
+        return '';
+      } catch (e) {}
+    }
+    return '記録を読めませんでした';
+  } catch (e) { return '通信できませんでした'; }
+}
+setInterval(() => { if (!document.hidden && game.screen !== 'match' && Date.now() - bkAt > 120000) bkSave(); }, 15000);
+document.addEventListener('visibilitychange', () => { if (document.hidden) bkSave(); });
+
+document.head.insertAdjacentHTML('beforeend', `<style>
+.bkbox{position:fixed;inset:0;z-index:100002;background:#000c;display:flex;align-items:center;justify-content:center;padding:12px;font:400 14px/1.7 var(--gf,'DotGothic16'),monospace;color:#fff;text-align:center}
+.bkbox>div{box-sizing:border-box;width:min(420px,94vw);background:#0a0d0a;border:3px solid #555d66;border-radius:8px;padding:12px 16px}
+.bkbox h3{margin:0 0 6px;font:400 17px var(--gf,'DotGothic16');color:#ffb52e;border-bottom:2px solid #555d66;padding-bottom:6px}
+.bkbox .bkc{font-size:25px;color:#7dff8a;letter-spacing:2px;margin:6px 0;-webkit-user-select:text;user-select:text}
+.bkbox input{box-sizing:border-box;width:100%;margin:8px 0;padding:8px;background:#151a15;border:2px solid #555d66;border-radius:6px;color:#7dff8a;font:20px var(--gf,'DotGothic16'),monospace;text-align:center;text-transform:uppercase;-webkit-user-select:text;user-select:text;touch-action:auto}
+.bkbtn{margin:4px;padding:8px 18px;background:#151a15;border:2px solid #555d66;border-radius:7px;color:#fff;font:400 14px var(--gf,'DotGothic16'),monospace}
+.bkbtn.go{background:#ffb52e;border-color:#ffb52e;color:#111}
+</style>`);
+function bkOpen(html) {
+  const box = document.createElement('div');
+  box.className = 'bkbox';
+  box.innerHTML = `<div>${html}</div>`;
+  ['pointerdown', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'keydown', 'paste', 'click'].forEach(t => box.addEventListener(t, e => e.stopPropagation()));
+  document.body.appendChild(box);
+  return box;
+}
+function bkCopy(b) {
+  const done = () => { b.textContent = 'コピーしました'; };
+  if (navigator.clipboard) navigator.clipboard.writeText(bkShow(bkCode())).then(done, () => {});
+}
+function bkTell(first) {
+  const box = bkOpen(`<h3>復元コード</h3><div>記録は自動で保存されます。<br>アイコンを消しても、このコードで戻せます。</div><div class="bkc">${bkShow(bkCode())}</div><div>メモかスクショをしてね。<br>他の人には教えないで。</div>`
+    + `<div style="color:#9aa59a;font-size:12px">${bkState}</div><button class="bkbtn" data-a="copy">コピー</button><button class="bkbtn go" data-a="ok">${first ? '控えた' : 'OK'}</button>`);
+  box.querySelector('[data-a="copy"]').onclick = e => bkCopy(e.target);
+  box.querySelector('[data-a="ok"]').onclick = () => { if (first) { P.bkTold = 1; saveP(); } box.remove(); };
+}
+function bkAsk() {
+  const box = bkOpen(`<h3>復元コードで戻す</h3><input maxlength="14" placeholder="XXXX-XXXX-XXXX" autocomplete="off" autocorrect="off" spellcheck="false"><div data-a="msg" style="color:#ff8a7a;min-height:1.7em"></div><button class="bkbtn" data-a="no">やめる</button><button class="bkbtn go" data-a="ok">戻す</button>`);
+  const msg = box.querySelector('[data-a="msg"]');
+  box.querySelector('[data-a="no"]').onclick = () => box.remove();
+  box.querySelector('[data-a="ok"]').onclick = async () => {
+    msg.textContent = '読み込み中…';
+    const err = await bkRestore(box.querySelector('input').value);
+    if (err) msg.textContent = err; else location.reload();
+  };
+}
+window.addEventListener('load', () => setTimeout(() => {
+  const w = document.getElementById('welcome');
+  if (w && w.style.display === 'block') {
+    const b = document.createElement('div');
+    b.innerHTML = '<button class="bkbtn">復元コードで戻す</button>';
+    b.firstChild.onclick = e => { e.stopPropagation(); bkAsk(); };
+    w.appendChild(b);
+  }
+  const body = document.getElementById('set-body');
+  if (body) {
+    const a = document.createElement('button'), b = document.createElement('button');
+    a.className = b.className = 'bkbtn';
+    a.textContent = '復元コードを見る'; b.textContent = '復元コードで戻す';
+    a.onclick = async () => { await bkSave(true); bkTell(false); };
+    b.onclick = () => { if (confirm('今の端末のデータは上書きされます。続けますか？')) bkAsk(); };
+    body.append(a, b);
+  }
+}, 300));
+// 保存が成功した人に、1回だけコードを見せる
+const bkFirst = setInterval(async () => {
+  if (P.bkTold) return clearInterval(bkFirst);
+  const upd = document.getElementById('upd');
+  if (game.screen !== 'menu' || !PF.name || document.querySelector('.bkbox') || (upd && getComputedStyle(upd).display !== 'none')) return;
+  if (await bkSave() && !P.bkTold && !document.querySelector('.bkbox') && game.screen === 'menu') bkTell(true);
+}, 5000);
+
+// ===== 自己ベスト更新の演出と、すぐの自動保存 =====
+const PB_EV = [['t60', '60m'], ['t100', '100m'], ['t200', '200m'], ['t110h', '110mH'], ['tR', '4×100mR'], ['lj', '走幅跳']];
+function pbFanfare() {
+  if (!seOn) return;
+  try {
+    if (!seCtx) seCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (seCtx.state === 'suspended') seCtx.resume();
+    [[523, 0, 0.12], [659, 0.11, 0.12], [784, 0.22, 0.12], [1047, 0.34, 0.55], [784, 0.34, 0.55], [1319, 0.34, 0.55]].forEach(([f, at, len]) => {
+      const o = seCtx.createOscillator(), g = seCtx.createGain(), t = seCtx.currentTime + at;
+      o.type = 'square'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.07, t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
+      o.connect(g); g.connect(seCtx.destination); o.start(t); o.stop(t + len);
+    });
+  } catch (e) {}
+}
+document.head.insertAdjacentHTML('beforeend', `<style>
+#pbfx{position:fixed;inset:0;z-index:95;pointer-events:none;overflow:hidden;font-family:var(--gf,'DotGothic16'),monospace}
+#pbfx canvas{position:absolute;inset:0;width:100%;height:100%}
+#pbfx .band{position:absolute;left:0;right:0;top:24%;background:#0a0d0af2;border-top:4px solid #ffb52e;border-bottom:4px solid #ffb52e;text-align:center;padding:6px 0 10px;box-shadow:0 0 30px #ffb52e88;animation:pb-band 3s forwards}
+#pbfx .band div{color:#ffb52e;font-size:26px;letter-spacing:6px;text-shadow:0 0 10px #ffb52e;animation:pb-blink .5s steps(2) 4}
+#pbfx .band b{display:block;font-weight:400;color:#fff;font-size:64px;line-height:1.15;text-shadow:0 0 14px #fff8}
+#pbfx .band span{color:#7dff8a;font-size:18px;text-shadow:0 0 8px #7dff8a}
+@keyframes pb-band{0%{transform:translateX(-100%)}9%{transform:translateX(3%)}13%,88%{transform:translateX(0)}100%{transform:translateX(100%)}}
+@keyframes pb-blink{50%{opacity:.25}}
+</style>`);
+function pbShow(list) {
+  document.getElementById('pbfx')?.remove();
+  const [k, name, before, now] = list[0], unit = k === 'lj' ? 'm' : '';
+  const diff = before === null ? 'はじめての記録' : `${now > before ? '+' : '−'}${Math.abs(now - before).toFixed(2)}${unit}`;
+  const box = document.createElement('div');
+  box.id = 'pbfx';
+  box.innerHTML = `<canvas></canvas><div class="band"><div>自己ベスト更新</div><b>${now.toFixed(2)}${unit}</b><span>${name}　${diff}</span></div>`;
+  document.body.appendChild(box);
+  pbFanfare();
+  // 電光掲示板の粒みたいな四角い紙ふぶき
+  const c = box.querySelector('canvas'), x = c.getContext('2d'), W = c.width = window.innerWidth, H = c.height = window.innerHeight;
+  const bits = Array.from({ length: 130 }, (_, i) => { const left = i % 2; return { x: left ? -5 : W + 5, y: H * 0.75, vx: (left ? 1 : -1) * (W * (0.1 + Math.random() * 0.55)), vy: -H * (0.5 + Math.random() * 1.2), s: 4 + Math.random() * 5, c: ['#ffb52e', '#7dff8a', '#ffffff', '#ffe27a'][i % 4] }; });
+  const t0 = performance.now();
+  let last = t0;
+  const draw = now2 => {
+    if (!box.isConnected) return;
+    const dt = Math.min(0.05, (now2 - last) / 1000); last = now2;
+    x.clearRect(0, 0, W, H);
+    bits.forEach(b => { b.vy += H * 1.3 * dt; b.vx *= 0.99; b.vy *= 0.985; b.x += b.vx * dt; b.y += b.vy * dt; x.fillStyle = b.c; x.fillRect(b.x, b.y, b.s, b.s); });
+    if (now2 - t0 < 3000) requestAnimationFrame(draw); else box.remove();
+  };
+  requestAnimationFrame(draw);
+}
+// 記録は結果画面より先に保存されることがあるので、前回の値を覚えておいて比べる
+let pbSeen = PB_EV.map(([k]) => myBest(k));
+const pbBoard = openScoreboard;
+openScoreboard = function (after, payload) {
+  const raced = after && game.screen === 'match';
+  pbBoard(after, payload);
+  if (!raced || game.screen !== 'scoreboard') return;
+  const up = [];
+  PB_EV.forEach(([k, name], i) => {
+    const now = myBest(k), old = pbSeen[i];
+    if (now !== null && (old === null || (k === 'lj' ? now > old : now < old))) up.push([k, name, old, now]);
+    pbSeen[i] = now;
+  });
+  if (!up.length) return;
+  setTimeout(() => { if (game.screen === 'scoreboard') pbShow(up); }, 600);
+  // 消してしまっても戻せるように、すぐ保存する
+  bkSave();
+};
 
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
 (function () {
