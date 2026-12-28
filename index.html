@@ -35,13 +35,13 @@ window.addEventListener('orientationchange',function(){setTimeout(nudge,400);});
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="GP 3D">
+<meta name="apple-mobile-web-app-title" content="BOL">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180-v2.png">
 <script>document.addEventListener('click',function(){var d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;if(!f||document.fullscreenElement||document.webkitFullscreenElement||!matchMedia('(pointer:coarse)').matches)return;try{var p=f.call(d);if(p&&p.catch)p.catch(function(){});}catch(e){}},true);</script>
 <script>window.TFGP_ONLINE={apiKey:"AIzaSyDgxpDh8e6Xy2uqfIgCoL3d-2v3Yoih_kc",databaseURL:"https://gp-3d-2c44b-default-rtdb.firebaseio.com"};</script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>TRACK & FIELD GRAND PRIX 3D</title>
+  <title>BEAM OF LIGHT</title>
   <meta name="claude:search" content="A 3D track and field game in Japanese. Tap rapidly to run a 100m race or a long jump, adjust starting blocks, and keep personal bests.">
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -192,11 +192,11 @@ setTimeout(function(){if(!window.__booted){document.getElementById('boot-btn').s
 window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.removeItem('tfgp_boot');}catch(e){}};
 })();</script>
 <div id="intro">
-  <div class="tap">タップしてスタート</div>
+  <div class="tap">TAP TO START</div>
   <div class="line"></div>
-  <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
-  <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1229-9000</div>
+  <div class="t">BEAM OF LIGHT</div>
+  <div class="by">© 2026 JIRO GAMES</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1229-9100</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -215,6 +215,16 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
 @keyframes introLine{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @keyframes introIn{from{opacity:0;transform:translateX(-60vw)}to{opacity:1;transform:none}}
 @keyframes introUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+</style>
+<style>
+#intro{background:repeating-linear-gradient(180deg,rgba(124,204,255,0.07) 0px 1px,transparent 1px 5px,rgba(255,90,72,0.08) 5px 7px,transparent 7px 10px,rgba(255,255,255,0.12) 10px 11px,transparent 11px 15px,rgba(255,255,255,0.09) 15px 17px,transparent 17px 20px,rgba(124,204,255,0.10) 20px 23px,transparent 23px 25px,rgba(255,255,255,0.09) 25px 26px,transparent 26px 30px,rgba(124,204,255,0.19) 30px 31px,transparent 31px 35px,rgba(255,181,46,0.10) 35px 36px,transparent 36px 40px,rgba(124,204,255,0.06) 40px 43px,transparent 43px 45px,rgba(124,204,255,0.16) 45px 48px,transparent 48px 50px,rgba(255,181,46,0.08) 50px 53px,transparent 53px 55px,rgba(124,204,255,0.07) 55px 57px,transparent 57px 60px,rgba(124,204,255,0.05) 60px 63px,transparent 63px 65px,rgba(124,204,255,0.19) 65px 67px,transparent 67px 70px,rgba(255,181,46,0.12) 70px 73px,transparent 73px 75px,rgba(124,204,255,0.12) 75px 78px,transparent 78px 80px,rgba(255,181,46,0.10) 80px 81px,transparent 81px 85px,rgba(255,255,255,0.06) 85px 86px,transparent 86px 90px,rgba(124,204,255,0.14) 90px 93px,transparent 93px 95px,rgba(255,90,72,0.17) 95px 98px,transparent 98px 100px,rgba(255,181,46,0.06) 100px 101px,transparent 101px 105px,rgba(255,90,72,0.10) 105px 106px,transparent 106px 110px,rgba(255,90,72,0.18) 110px 112px,transparent 112px 115px,rgba(255,181,46,0.20) 115px 117px,transparent 117px 120px,rgba(255,255,255,0.17) 120px 121px,transparent 121px 125px,rgba(255,181,46,0.07) 125px 127px,transparent 127px 130px,rgba(124,204,255,0.13) 130px 131px,transparent 131px 135px,rgba(124,204,255,0.17) 135px 136px,transparent 136px 140px,rgba(124,204,255,0.05) 140px 142px,transparent 142px 145px,rgba(124,204,255,0.21) 145px 147px,transparent 147px 150px,rgba(255,90,72,0.20) 150px 153px,transparent 153px 155px,rgba(255,255,255,0.10) 155px 158px,transparent 158px 160px,rgba(255,90,72,0.10) 160px 161px,transparent 161px 165px,rgba(255,90,72,0.15) 165px 167px,transparent 167px 170px,rgba(124,204,255,0.15) 170px 171px,transparent 171px 175px,rgba(255,255,255,0.13) 175px 177px,transparent 177px 180px,rgba(124,204,255,0.22) 180px 182px,transparent 182px 185px,rgba(255,255,255,0.12) 185px 188px,transparent 188px 190px,rgba(255,90,72,0.21) 190px 191px,transparent 191px 195px,rgba(255,255,255,0.06) 195px 196px,transparent 196px 200px,transparent 200px),#0a0a0c !important;font-family:var(--gf,'DotGothic16'),monospace !important;align-items:flex-start !important;text-align:left !important}
+#intro .line{position:absolute;right:26%;top:0;bottom:0;width:2px !important;height:auto !important;background:#ff3b30 !important;box-shadow:0 0 8px #ff3b30}
+#intro.go .line{animation:introDrop .5s ease-out both !important;transform-origin:top}
+@keyframes introDrop{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+#intro .line::after{content:'9.99';position:absolute;left:9px;top:13%;font-size:clamp(22px,4vw,34px);color:#ff3b30}
+#intro .t{position:relative;font-style:normal !important;font-weight:400 !important;margin:0 0 0 max(6vw,env(safe-area-inset-left)) !important;padding:6px 20px;background:#0a0a0c;border-left:8px solid #ff3b30;font-size:clamp(34px,8vw,66px) !important;letter-spacing:.04em;white-space:nowrap;color:#fff}
+#intro .by{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:26px;font-size:13px !important;font-weight:400 !important;letter-spacing:.1em !important;color:#999 !important}
+#intro .tap{left:0;right:0;text-align:center;font-weight:400 !important;color:#fff;letter-spacing:.35em !important}
 </style>
 <script>
 // オープニングの効果音: 風切り → ドンッ → キラーン
@@ -259,7 +269,7 @@ el.addEventListener('click',function(e){e.stopPropagation();
         <div class="w-2.5 h-9 bg-gradient-to-b from-amber-400 to-red-600 rounded-sm shadow-lg"></div>
         <div>
           <h1 class="text-xl sm:text-3xl font-black tracking-wider text-white drop-shadow">
-            TRACK & FIELD <span class="text-amber-400">GRAND PRIX 3D</span>
+            BEAM OF <span class="text-amber-400">LIGHT</span>
           </h1>
           <p class="text-[10px] sm:text-xs font-bold tracking-[0.25em] text-slate-300 uppercase">
             400m Standard Track Simulation
@@ -2039,7 +2049,7 @@ window.addEventListener('pointerdown', () => sfx.init(), { once: true });
     newCup();
     function footer() {
       const list = Object.entries(points || {}).sort((a, b) => b[1] - a[1]).slice(0, 4);
-      return list.length ? `RATE ${rate}(${delta >= 0 ? '+' : ''}${delta}) 対抗戦 ` + list.map(([p, v]) => `${p} ${v}点`).join('  ') : 'GRAND PRIX STADIUM';
+      return list.length ? `RATE ${rate}(${delta >= 0 ? '+' : ''}${delta}) 対抗戦 ` + list.map(([p, v]) => `${p} ${v}点`).join('  ') : 'BEAM OF LIGHT';
     }
     const picker = document.createElement('select');
     picker.style.cssText = 'padding:12px;border-radius:12px;background:#0f172a;color:#fff;border:1px solid #fbbf24;font-size:16px';
@@ -6187,6 +6197,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 75, date: '12/29', title: 'ゲームの名前が BEAM OF LIGHT に', items: ['ホーム画面の名前は BOL（追加し直すと変わります）'] },
   { id: 74, date: '12/29', title: 'ランキングの曲を変更', items: ['ランキングと実績の曲を新しく', 'ロッカー・ガチャ・ランキングの音量を下げた'] },
   { id: 73, date: '12/29', title: 'フレンド一覧の表示', items: ['写真の枠にオンラインの文字が入らないように'] },
   { id: 72, date: '12/29', title: '風とピッチの調整', items: ['110mHのCPUにも風がかかるように','ピッチのバーと実際の判定を同じに','走幅跳の追い風参考を表示'] },
@@ -6403,7 +6414,7 @@ const ICON = {
 };
 const svg = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
 const EMOJI = { '🪙': 'coin', '🎁': 'gift', '📢': 'info', '📋': 'list', '🗄': 'locker', '🏅': 'rank', '🏆': 'trophy', '🤝': 'friends', '👥': 'friends', '🫂': 'friends', '⚙': 'gear', '❓': 'help', '👑': 'crown', '🥈': 'silver', '🥉': 'bronze', '🥇': 'first', '🎲': 'dice', '🎰': 'dice', '✏': 'pencil', '📺': 'board', '👤': 'person', '🪪': 'person', '🏃': 'runner', '👟': 'shoe', '🔒': 'lock', '⚡': 'bolt', '🚀': 'bolt', '🔥': 'fire', '🌀': 'wind', '💨': 'wind', '🌪': 'wind', '🍃': 'wind', '🗾': 'place', '🏟': 'place', '🏫': 'place', '🌏': 'place', '🌍': 'place' };
-const EMOJI_RE = /(\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}]{2})\uFE0F?/gu;
+const EMOJI_RE = /((?![©®™])\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}]{2})\uFE0F?/gu;
 function paint(node) {
   if (node.nodeType === 3) {
     const t = node.nodeValue, up = node.parentNode;
@@ -6733,7 +6744,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1229-9000';
+const UI_VER = '1229-9100';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8637,7 +8648,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1229-9000';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1229-9100';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== やり込み: ゴースト対戦・参加標準記録・記録ノート =====
@@ -9642,7 +9653,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 </style>`);
 const upd = document.createElement('div');
 upd.id = 'upd';
-upd.innerHTML = `<div class="box"><h2>今回のアップデートについて</h2><div class="body"><p>いつもGRAND PRIX 3Dをご利用いただきありがとうございます。制作者のKeijiroです。今回のアップデートでは主に以下の5つの点を改善しました。</p><ul>${NOTICE_ITEMS.map(t => `<li>・${t}</li>`).join('')}</ul></div><button>閉じる</button></div>`;
+upd.innerHTML = `<div class="box"><h2>今回のアップデートについて</h2><div class="body"><p>いつもBEAM OF LIGHTをご利用いただきありがとうございます。制作者のJIRO GAMESです。今回のアップデートでは主に以下の5つの点を改善しました。</p><ul>${NOTICE_ITEMS.map(t => `<li>・${t}</li>`).join('')}</ul></div><button>閉じる</button></div>`;
 document.body.appendChild(upd);
 ['pointerdown', 'touchstart'].forEach(n => upd.addEventListener(n, e => e.stopPropagation()));
 upd.querySelector('button').onclick = () => {
@@ -10261,8 +10272,8 @@ myCard = function () { return P.bw ? { ...windCard(), bw: P.bw } : windCard(); }
     const inApp = /\bLine\/|Instagram|FBAN|FBAV|Twitter|MicroMessenger/i.test(ua);
     const steps = list => '<ol style="display:inline-block;text-align:left;margin:8px 0;padding-left:1.4em;list-style:decimal">' + list.map(t => '<li>' + t + '</li>').join('') + '</ol>';
     const how = inApp ? steps([`このアプリの中では追加できません`, `メニューから「${ios ? 'Safari' : 'Chrome'}で開く」を選ぶ`])
-      : ios ? steps(['共有ボタン（□に↑）をタップ（出ていなければ「…」の中）', '「ホーム画面に追加」を選ぶ', '右上の「追加」をタップ', 'ホーム画面の「GP 3D」から開く'])
-        : steps(['下の「インストール」を押す。出ないときはブラウザの「⋮」メニュー', '「ホーム画面に追加」または「アプリをインストール」を選ぶ', 'ホーム画面の「GP 3D」から開く']);
+      : ios ? steps(['共有ボタン（□に↑）をタップ（出ていなければ「…」の中）', '「ホーム画面に追加」を選ぶ', '右上の「追加」をタップ', 'ホーム画面の「BOL」から開く'])
+        : steps(['下の「インストール」を押す。出ないときはブラウザの「⋮」メニュー', '「ホーム画面に追加」または「アプリをインストール」を選ぶ', 'ホーム画面の「BOL」から開く']);
     gate.innerHTML = '<div style="font-size:19px;font-weight:900">ホーム画面に追加して遊んでください</div>' + how
       + `<div><button id="gate-install" ${btn} hidden>インストール</button></div>`
       + (ios && Object.keys(mine()).length ? `<div style="color:#94a3b8">これまでの記録は、コピーして追加したアプリの「引き継ぐ」に貼ると移せます</div><button id="gate-copy" ${sub}>引き継ぎコードをコピー</button>` : '');
@@ -10274,7 +10285,7 @@ myCard = function () { return P.bw ? { ...windCard(), bw: P.bw } : windCard(); }
     const install = gate.querySelector('#gate-install');
     window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); offer = e; install.hidden = false; });
     install.onclick = () => { if (offer) offer.prompt(); };
-    window.addEventListener('appinstalled', () => { install.hidden = true; gate.querySelector('ol').outerHTML = '<div style="margin:12px">追加できました。ホーム画面の「GP 3D」から開いてください</div>'; });
+    window.addEventListener('appinstalled', () => { install.hidden = true; gate.querySelector('ol').outerHTML = '<div style="margin:12px">追加できました。ホーム画面の「BOL」から開いてください</div>'; });
     return;
   }
   // 初回登録の画面に「引き継ぐ」、設定に「コードをコピー」を置く
