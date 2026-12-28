@@ -178,7 +178,7 @@ window.addEventListener('orientationchange',function(){setTimeout(nudge,400);});
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-1500</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-1530</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -3675,10 +3675,11 @@ async function fbConnect() {
   let listen = null, fail = null;
   const pull = async () => {
     try {
-      const all = await call(base + '/ranking.json') || {};
+      const all = await call(base + '/ranking.json', { cache: 'no-store' }) || {};
       listen({ docs: Object.entries(all).map(([id, v]) => ({ id, data: () => v })) });
     } catch (e) { fail(); }
   };
+  online.pull = () => { if (listen) pull(); };
   online.db = {
     doc: path => ({ set: async row => { await call(`${base}/${path}.json?auth=${await auth()}`, { method: 'PUT', body: JSON.stringify(row) }); if (listen) pull(); } }),
     collection: () => ({ onSnapshot: (ok, ng) => { listen = ok; fail = ng; pull(); setInterval(() => { if (rankPanel.style.display === 'block') pull(); }, 30000); } })
@@ -3693,7 +3694,16 @@ async function pushRanking() {
   const text = JSON.stringify(row);
   if (text === sent) return;
   sending = true;
-  try { await online.db.doc('ranking/' + online.id).set(row); sent = text; online.send = 'ok'; } catch (e) { online.state = 'readonly'; online.send = 'ng'; }
+  const put = r => online.db.doc('ranking/' + online.id).set(r);
+  try { await put(row); sent = text; online.send = 'ok'; }
+  catch (e) {
+    const safe = { name: String(row.name).slice(0, 10), club: String(row.club || '').slice(0, 12), pref: row.pref, lv: row.lv };
+    try {
+      await put(safe);
+      for (const [k] of EVENTS) if (k in row) try { await put({ ...safe, [k]: row[k] }); safe[k] = row[k]; } catch (x) {}
+      await put(safe); sent = text; online.send = 'ok';
+    } catch (x) { online.state = 'readonly'; online.send = 'ng'; }
+  }
   sending = false;
 }
 async function watchRanking() {
@@ -5701,6 +5711,42 @@ function cueStep() {
 const drawCue = renderer.render;
 renderer.render = (s, c) => { cueStep(); drawCue(s, c); };
 
+// ===== ランキング: 表彰台つきの表示 =====
+drawRank = function () {
+  if (rankPanel.style.display !== 'block') return;
+  const rows = rankRows(rankEvent), at = rows.findIndex(r => r.me), total = rankEvent === 'total', low = EVENTS.find(e => e[0] === rankEvent)[3];
+  // 本物のプレイヤーのレベルを名前の横に出す
+  const lvOf = r => r.me ? level() : (!r.cpu && (online.rows.find(o => o.id !== online.id && String(o.name || '').slice(0, 10) === r.name) || {}).lv) || 0;
+  const badge = r => r.cpu ? '<small style="opacity:.45;margin-left:5px">CPU</small>' : lvOf(r) ? `<small style="margin-left:5px;padding:0 6px;border-radius:8px;background:#312e81;color:#c7d2fe">Lv.${Number(lvOf(r))}</small>` : '';
+  const gap = r => { if (!rows[0] || r === rows[0]) return ''; const d = Math.abs(r.v - rows[0].v); return total ? `-${Math.round(d)}` : `${low ? '+' : '-'}${d.toFixed(2)}`; };
+  const MEDAL = [['#fbbf24', '#78350f', 62], ['#cbd5e1', '#334155', 46], ['#d97706', '#431407', 34]];
+  const stand = i => { const r = rows[i], [c, dark, h] = MEDAL[i]; if (!r) return '<div style="flex:1"></div>';
+    return `<div style="flex:1;min-width:0;text-align:center"><div style="font-size:${i ? 18 : 26}px;line-height:1.1">${['👑', '🥈', '🥉'][i]}</div>
+<div style="font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${r.me ? '#4ade80' : '#fff'}">${esc(r.name)}</div>
+<div style="font-size:11px;opacity:.75">${esc(r.pref)}${badge(r)}</div>
+<div style="font:800 ${i ? 14 : 17}px monospace;color:${c}">${fmt(rankEvent, r.v)}</div>
+<div style="height:${h}px;margin-top:2px;border-radius:10px 10px 0 0;background:linear-gradient(${c},${dark});font:900 22px sans-serif;color:#fff;display:flex;align-items:center;justify-content:center">${i + 1}</div></div>`; };
+  const line = (r, i) => `<div style="max-width:620px;margin:3px auto;padding:6px 12px;border-radius:10px;display:flex;align-items:center;gap:10px;text-align:left;background:${r.me ? 'linear-gradient(90deg,#b45309,#7c2d12)' : r.cpu ? '#0f172a' : '#1e293b'};border:1px solid ${r.me ? '#fbbf24' : '#ffffff14'}"><b style="width:30px;color:#94a3b8">${i + 1}</b><span style="flex:1;min-width:0">${esc(r.name)} <small style="opacity:.65">${esc(r.pref)}</small>${badge(r)}</span><small style="color:#f87171;font-family:monospace">${gap(r)}</small><b style="font-family:monospace;min-width:70px;text-align:right">${fmt(rankEvent, r.v)}</b></div>`;
+  const note = { loading: '記録を読み込み中…', on: PF.name ? '' : 'プロフィールで名前を決めると、記録が表示されます', off: IN_APP ? 'このアプリ内ではランキングを使えません。SafariかChromeで開いてください' : '今は記録を読めません', readonly: '記録を送れませんでした' }[online.state] || '';
+  const others = online.rows.filter(r => r.id !== online.id), seen = new Set(rows.map(r => r.name));
+  const empty = rankScope === 'players' ? others.filter(r => !seen.has(String(r.name || '').slice(0, 10))) : [];
+  const rest = rows.map((r, i) => i >= 3 && (i < (rankScope === 'players' ? 100 : 20) || r.me || !r.cpu) ? line(r, i) : '').join('');
+  rankPanel.innerHTML = `<div style="font-size:20px;font-weight:900;color:#fbbf24">🏆 ランキング <button ${BTN} data-a="close">閉じる</button></div>
+<div>${EVENTS.map(([k, n]) => tab(k === rankEvent, `data-e="${k}"`, n)).join('')}</div>
+<div>${[['players', 'プレイヤー'], ['all', '全国(CPUあり)'], ['pref', myPref + '内']].map(([k, n]) => tab(k === rankScope, `data-s="${k}"`, n)).join('')}</div>
+<div style="color:#94a3b8;min-height:16px">${note}</div>
+${rows.length ? `<div style="max-width:520px;margin:4px auto 8px;display:flex;gap:6px;align-items:flex-end">${stand(1)}${stand(0)}${stand(2)}</div>` : '<div style="margin:14px">この種目の記録はまだありません</div>'}
+${at >= 0 ? `<div style="color:#fbbf24;margin:4px;font-weight:800">あなたは ${rows.length}人中 ${at + 1}位${at > 0 ? `　ひとつ上まで ${total ? Math.round(rows[at - 1].v === rows[at].v ? 0 : Math.abs(rows[at - 1].v - rows[at].v)) + '点' : Math.abs(rows[at - 1].v - rows[at].v).toFixed(2)}` : ''}</div>` : ''}
+${rest}
+${empty.map(r => `<div style="max-width:620px;margin:3px auto;padding:6px 12px;border-radius:10px;text-align:left;background:#1e293b;opacity:.65">${esc(String(r.name || '').slice(0, 10))} <small>この種目の記録なし</small></div>`).join('')}
+<div style="color:#94a3b8;margin-top:8px;font-size:12px">${online.state === 'on' ? `記録を送っているほかのプレイヤー: ${others.length}人<br>` : ''}${!PF.name ? 'あなた: 名前が未登録のため送っていません' : online.send === 'ok' ? 'あなたの記録: 送信できています' : online.send === 'ng' ? 'あなたの記録: 送れませんでした' : online.state === 'off' ? 'サーバーにつながっていません' : ''}</div>`;
+};
+// 開くたびに最新の記録を取り直す
+const rankOpen = showRank;
+showRank = function () { rankOpen(); if (online.pull) online.pull(); };
+document.querySelectorAll('#home-sub > button').forEach(b => { if (b.textContent.includes('ランキング')) b.onclick = () => showRank(); });
+welcome.addEventListener('click', () => setTimeout(pushRanking, 500));
+
     window.onload = function() {
       loadBlockConfig();
       refreshMenuPB();
@@ -5715,7 +5761,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-1500';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-1530';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
