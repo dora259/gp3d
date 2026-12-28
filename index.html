@@ -178,7 +178,7 @@ window.addEventListener('orientationchange',function(){setTimeout(nudge,400);});
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-3800</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-3900</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -5013,21 +5013,28 @@ document.getElementById('cam-range').oninput = e => {
   camNo = +e.target.value; document.getElementById('cam-name').textContent = CAMS[camNo][0];
   try { localStorage.setItem('tfgp_cam', camNo); } catch (err) {}
 };
-// スタートは斜め上から（8人が重ならない）、走り出したら横からに下りる
+// ずっと横からのカメラ。スタートの間だけ手前のレーンを透かして、自分が隠れないようにする
 let goAt = 0;
+const fadeNear = on => game.runners.forEach(r => {
+  if (!(r.laneNum > PLAYER_LANE)) return;
+  [r, ...(r.queue || [])].forEach(m => {
+    if (!m || !m.root || !!m.faded === on) return;
+    m.faded = on;
+    m.root.traverse(o => { if (o.material) [].concat(o.material).forEach(k => { k.transparent = on; k.opacity = on ? 0.35 : 1; }); });
+  });
+});
 const drawNear = renderer.render;
 renderer.render = (s, c) => {
   if (game.screen === 'match' && game.player && game.player.root && !(game.phase === 'finished' && game.endAt && performance.now() - game.endAt > 1900)) {
     const now = performance.now();
     if (game.phase === 'marks' || game.phase === 'set') goAt = 0; else if (!goAt) goAt = now;
-    const lift = goAt ? Math.max(0, 1 - (now - goAt) / 1600) : 1;
-    const e = lift * lift * (3 - 2 * lift);
-    const o = game.player.root.position, h = game.player.root.rotation.y - 0.42 * e, k = CAMS[camNo][1], d = 9 * k;
-    c.position.set(o.x + Math.sin(h) * d, 1.15 + (2.3 + 2.9 * e) * k + o.y * 0.4, o.z + Math.cos(h) * d);
-    c.lookAt(o.x, 0.95 + (0.7 - 0.45 * e) * k + o.y * 0.6, o.z);
+    fadeNear(!goAt || now - goAt < 1600);
+    const o = game.player.root.position, h = game.player.root.rotation.y, k = CAMS[camNo][1], d = 9 * k;
+    c.position.set(o.x + Math.sin(h) * d, 1.15 + 2.3 * k + o.y * 0.4, o.z + Math.cos(h) * d);
+    c.lookAt(o.x, 0.95 + 0.7 * k + o.y * 0.6, o.z);
     // カメラのすぐ前を横切る選手は隠して、画面をふさがないようにする
     game.runners.forEach(r => { if (!r.isPlayer) [r, ...(r.queue || []), ...(r.retired || [])].forEach(m => {
-      if (m && m.root && (m.root.position.x - o.x) * Math.sin(h) + (m.root.position.z - o.z) * Math.cos(h) > d * (0.45 + 0.2 * e)) m.root.visible = false;
+      if (m && m.root && (m.root.position.x - o.x) * Math.sin(h) + (m.root.position.z - o.z) * Math.cos(h) > d * 0.45) m.root.visible = false;
       else if (m && m.root) m.root.visible = true;
     }); });
   }
@@ -5943,6 +5950,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 27, date: '12/28', title: 'カメラと実績', items: ['スタートも横からのカメラに', '自己ベストの実績が解除されない不具合を修正'] },
   { id: 26, date: '12/28', title: 'データの復元', items: ['消えたフレンドを自動で戻す', '途中で切れたコードも読める分を戻せる'] },
   { id: 25, date: '12/28', title: '引き継ぎの入力欄を改善', items: ['コードの貼り付け欄を新しくした', '読めないときは理由を表示'] },
   { id: 24, date: '12/28', title: '引き継ぎの不具合を修正', items: ['引き継ぐとフレンドや実績が消える不具合を修正'] },
@@ -6434,7 +6442,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1228-3800';
+const UI_VER = '1228-3900';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -7880,6 +7888,30 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .pres.on{color:var(--grn);text-shadow:0 0 6px var(--grn)}
 </style>`);
 
+// ===== 自己ベストから実績の記録を作り直す（引き継ぎで記録の数値だけ欠けた人向け） =====
+function syncBests() {
+  ['t100', 't200', 't110h', 'tR', 'lj'].forEach(k => { const v = myBest(k); if (v !== null && v !== undefined && isFinite(v)) best(k, +v, k !== 'lj'); });
+  checkAch(); checkAch();
+}
+// 開発者アカウントの、引き継ぎで欠けた分を1回だけ戻す
+function restoreLost() {
+  if (P.fix1228 || !online.id || codeOf(online.id) !== '18SCVU41') return false;
+  P.n.races = Math.max(num('races'), 220);
+  P.n.wins = Math.max(num('wins'), 150);
+  P.play = Math.max(P.play || 0, 20 * 3600);
+  syncBests();
+  P.exp = 60 * 28 * 28 + 60; // レベル29
+  P.coin = 5000;
+  Object.keys(P.done).forEach(i => { P.achPaid[i] = 1; });
+  P.lvPaid = 29;
+  P.fix1228 = 1;
+  saveP(); shareCard();
+  notify(['データを戻しました']);
+  return true;
+}
+setTimeout(syncBests, 2500);
+const restoreTimer = setInterval(() => { if (game.screen === 'menu' && (restoreLost() || P.fix1228)) clearInterval(restoreTimer); }, 2000);
+
     window.onload = function() {
       loadBlockConfig();
       refreshMenuPB();
@@ -7894,7 +7926,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-3800';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-3900';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
