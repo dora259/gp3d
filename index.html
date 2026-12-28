@@ -178,7 +178,7 @@ window.addEventListener('orientationchange',function(){setTimeout(nudge,400);});
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-1630</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-1700</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -5836,6 +5836,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 5, date: '12/28', title: 'デザインを一新', items: ['硬貨がキラキラに', 'ボタンをオリジナルのアイコンに'] },
   { id: 4, date: '12/28', title: '硬貨・ミッション・プレゼントボックス', items: ['ガチャは硬貨100枚で1回', '毎日のミッションとログインボーナスで硬貨をゲット', 'レベルアップと実績でもプレゼントが届く', 'お知らせ欄ができた'] },
   { id: 3, date: '12/28', title: 'ヘルプと音楽', items: ['操作方法と種目ごとのコツを追加', 'メニュー画面の曲を変更'] },
   { id: 2, date: '12/28', title: '対戦とランキング', items: ['友達対戦で100m・200m・4×100mR（予選→決勝も）', 'ランキングが表彰台の表示に', '4走でもトルソー'] },
@@ -5936,6 +5937,93 @@ const menuCoin = returnToMenu;
 returnToMenu = function () { menuCoin(); rewards(); };
 rewards();
 
+// ===== デザインしたアイコン (画面の絵文字はすべてこれに置き換える) =====
+document.body.insertAdjacentHTML('beforeend', `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+${[['gold', '#fff7c2', '#fbbf24', '#b45309'], ['silver', '#ffffff', '#cbd5e1', '#64748b'], ['bronze', '#fed7aa', '#d97706', '#7c2d12'], ['red', '#fda4af', '#ef4444', '#991b1b'], ['blue', '#bae6fd', '#38bdf8', '#1d4ed8'], ['green', '#bbf7d0', '#22c55e', '#166534'], ['violet', '#e9d5ff', '#a855f7', '#581c87']]
+  .map(([n, a, b, c]) => `<linearGradient id="ig-${n}" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="0.45" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient>`).join('')}
+<clipPath id="ic-coin"><circle cx="12" cy="12" r="10.5"/></clipPath></defs></svg>`);
+document.head.insertAdjacentHTML('beforeend', `<style>
+.ic{display:inline-block;width:1.3em;height:1.3em;vertical-align:-0.3em;overflow:visible;filter:drop-shadow(0 1px 1px #0009)}
+.ic-shine{animation:icShine 1.9s ease-in-out infinite}
+.ic-twinkle{transform-box:fill-box;transform-origin:center;animation:icTwinkle 1.9s ease-in-out infinite}
+.ic-glow{animation:icGlow 1.9s ease-in-out infinite}
+@keyframes icShine{0%,25%{transform:translateX(-22px)}70%,100%{transform:translateX(26px)}}
+@keyframes icTwinkle{0%,45%,100%{transform:scale(0) rotate(0deg)}70%{transform:scale(1) rotate(45deg)}}
+@keyframes icGlow{0%,100%{filter:drop-shadow(0 0 1px #fbbf24)}55%{filter:drop-shadow(0 0 5px #fde047)}}
+.ic-fly{position:fixed;z-index:200;pointer-events:none;font-size:22px;transition:transform .7s cubic-bezier(.45,-.35,.7,1),opacity .7s ease-in}
+</style>`);
+const G = n => `url(#ig-${n})`;
+const star = (x, y, r, fill = '#fff', cls = 'ic-twinkle', delay = 0) => `<path class="${cls}" style="animation-delay:${delay}s" fill="${fill}" d="M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}Z"/>`;
+const medal = (c, n) => `<path d="M7 1h4l3 8h-4zM17 1h-4l-3 8h4z" fill="${G('red')}"/><circle cx="12" cy="15" r="7.5" fill="${G(c)}" stroke="#0006" stroke-width=".6"/><text x="12" y="18.4" font-size="9.5" font-weight="900" text-anchor="middle" fill="#3b1d04">${n}</text>`;
+const ICON = {
+  coin: `<g class="ic-glow"><circle cx="12" cy="12" r="11" fill="${G('gold')}" stroke="#92400e" stroke-width="1"/><circle cx="12" cy="12" r="7.6" fill="none" stroke="#fff3b0" stroke-width="1.4"/><path d="M12 6.8l1.5 3.3 3.6.4-2.7 2.4.8 3.6-3.2-1.9-3.2 1.9.8-3.6-2.7-2.4 3.6-.4z" fill="#fffbe0" stroke="#d97706" stroke-width=".7"/><g clip-path="url(#ic-coin)"><path class="ic-shine" d="M8 0h5L7 24H2z" fill="#fff" opacity=".65"/></g></g>${star(20, 4, 5)}${star(3, 19, 3.5, '#fff', 'ic-twinkle', .9)}`,
+  gift: `<rect x="3" y="10" width="18" height="12" rx="1.5" fill="${G('red')}"/><rect x="1.5" y="6.5" width="21" height="5" rx="1.2" fill="${G('red')}" stroke="#7f1d1d" stroke-width=".6"/><path d="M10 6.5h4V22h-4z" fill="${G('gold')}"/><path d="M12 6.5C8 7 5 5 6.5 2.8S11 3 12 6.5C13 3 16 .6 17.500 2.800S16 7 12 6.500Z" fill="${G('gold')}" stroke="#92400e" stroke-width=".7"/>${star(19.5, 15, 3.5)}`,
+  info: `<circle cx="12" cy="12" r="11" fill="${G('blue')}" stroke="#fff" stroke-width="1.4"/><circle cx="12" cy="6.8" r="2.1" fill="#fff"/><path d="M9.3 10.3h4.6v7.2h1.5v2.2H8.7v-2.2h1.6v-5h-1z" fill="#fff"/>`,
+  list: `<rect x="3.5" y="3.5" width="17" height="19" rx="2.5" fill="${G('green')}"/><rect x="5.8" y="6" width="12.4" height="14.2" rx="1" fill="#f8fafc"/><rect x="8" y="1.5" width="8" height="4.6" rx="1.4" fill="${G('gold')}"/><path d="M7.6 10.4l1.4 1.4 2.4-2.6M7.6 15.6l1.4 1.4 2.4-2.6" fill="none" stroke="#166534" stroke-width="1.7"/><path d="M13 11h3.6M13 16.200h3.600" stroke="#64748b" stroke-width="1.700"/>`,
+  locker: `<rect x="3" y="2" width="18" height="20" rx="2" fill="${G('blue')}"/><path d="M12 3v18" stroke="#0c2a5e" stroke-width="1.2"/><path d="M5.5 6h4M5.500 8.500h4M14.500 6h4M14.500 8.500h4" stroke="#e0f2fe" stroke-width="1.200"/><circle cx="9.5" cy="14" r="1.3" fill="${G('gold')}"/><circle cx="14.500" cy="14" r="1.300" fill="${G('gold')}"/>`,
+  rank: medal('gold', '★'),
+  trophy: `<path d="M6 2h12v6a6 6 0 01-12 0z" fill="${G('gold')}"/><path d="M6 4H2.500c0 4 2 5.500 4.500 5.500M18 4h3.500c0 4-2 5.500-4.500 5.500" fill="none" stroke="#f59e0b" stroke-width="1.700"/><path d="M10.500 13.500h3V18h-3z" fill="#d97706"/><rect x="6.500" y="18" width="11" height="4" rx="1" fill="${G('bronze')}"/>${star(10, 5.5, 3)}`,
+  friends: `<circle cx="16.500" cy="7" r="3.800" fill="${G('green')}"/><path d="M10.500 21c0-9 12.500-9 12.500 0z" fill="${G('green')}"/><circle cx="8" cy="8" r="4.300" fill="${G('blue')}"/><path d="M1 22.500c0-10.500 14-10.500 14 0z" fill="${G('blue')}" stroke="#0f172a" stroke-width="1"/>`,
+  gear: `<path d="M10.200 1.500h3.600l.5 2.8 1.8.8 2.4-1.700 2.600 2.600-1.700 2.400.8 1.800 2.800.5v3.600l-2.800.5-.8 1.800 1.700 2.400-2.600 2.600-2.400-1.700-1.800.8-.5 2.8h-3.600l-.5-2.800-1.8-.8-2.4 1.700-2.600-2.600 1.700-2.400-.8-1.800-2.800-.5v-3.600l2.800-.5.8-1.8-1.700-2.400 2.6-2.6 2.4 1.7 1.800-.8z" fill="${G('silver')}"/><circle cx="12" cy="12.500" r="3.800" fill="#334155"/>`,
+  help: `<circle cx="12" cy="12" r="11" fill="${G('violet')}" stroke="#fff" stroke-width="1.400"/><text x="12" y="17.500" font-size="15" font-weight="900" text-anchor="middle" fill="#fff">?</text>`,
+  crown: `<path d="M2 7l5.500 4.500L12 3l4.500 8.500L22 7l-2.500 12h-15z" fill="${G('gold')}" stroke="#92400e" stroke-width=".8"/><rect x="4.500" y="19" width="15" height="3" rx="1" fill="${G('gold')}"/><circle cx="12" cy="14.500" r="1.800" fill="${G('red')}"/>${star(19, 5, 4)}`,
+  silver: medal('silver', '2'), bronze: medal('bronze', '3'), first: medal('gold', '1'),
+  dice: `<rect x="2.500" y="2.500" width="19" height="19" rx="4.500" fill="${G('silver')}" stroke="#475569" stroke-width=".8"/>${[[7.500, 7.500], [16.500, 7.500], [12, 12], [7.500, 16.500], [16.500, 16.500]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.900" fill="#b91c1c"/>`).join('')}`,
+  pencil: `<path d="M3 21l1.500-6L16 3.500 20.500 8 9 19.500z" fill="${G('gold')}" stroke="#92400e" stroke-width=".8"/><path d="M3 21l1.500-6L9 19.500z" fill="#fde7c3"/><path d="M14.500 5L19 9.500" stroke="#b91c1c" stroke-width="2.500"/>`,
+  board: `<rect x="1.500" y="3" width="21" height="15" rx="2" fill="#111827" stroke="${G('silver')}" stroke-width="1.800"/><path d="M5 7.500h14M5 11h10M5 14.500h12" stroke="#fbbf24" stroke-width="1.700"/><path d="M8 22h8M12 18v4" stroke="#94a3b8" stroke-width="2"/>`,
+  person: `<circle cx="12" cy="7" r="5" fill="${G('gold')}"/><path d="M2.500 22.500c0-12 19-12 19 0z" fill="${G('gold')}"/>`,
+  runner: `<circle cx="15.500" cy="4" r="2.800" fill="${G('gold')}"/><path d="M13 8l-4 6 5 2.500-1.500 6M13 8l4 4 4-.500M12.500 9l-5-.500-2.500 3.500M9 14l-2.500 4-4.500.500" fill="none" stroke="#fbbf24" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>`,
+  shoe: `<path d="M2 8l6 1 3 4 8 2c3 .800 3 2.500 3 4H2z" fill="${G('red')}"/><path d="M2 19h20v2H2z" fill="#f8fafc"/><path d="M5 21v1.800M9 21v1.800M13 21v1.800" stroke="#cbd5e1" stroke-width="1.400"/><path d="M8 12.500l3-1M10 15l3-1" stroke="#fff" stroke-width="1.300"/>`,
+  lock: `<path d="M7 11V7.500a5 5 0 0110 0V11" fill="none" stroke="${G('silver')}" stroke-width="2.600"/><rect x="4" y="10.500" width="16" height="12" rx="2.500" fill="${G('silver')}"/><circle cx="12" cy="15.500" r="2" fill="#334155"/><path d="M11 16h2v3.500h-2z" fill="#334155"/>`,
+  bolt: `<path d="M14 1L4 14h6.500L9 23l11-14h-7z" fill="${G('gold')}" stroke="#92400e" stroke-width=".8"/>`,
+  fire: `<path d="M12 1c1 5 8 7 8 14a8 8 0 01-16 0c0-4 2-6 3.500-8 .500 2 1.500 3 2.500 3 1-3 0-6 2-9z" fill="${G('red')}"/><path d="M12 12c3 3 4 4.500 4 6.500a4 4 0 01-8 0c0-2.500 2.500-3 4-6.500z" fill="${G('gold')}"/>`,
+  wind: `<path d="M2 8h11a3 3 0 10-3-3M2 13h17a3 3 0 11-3 3M2 18h8" fill="none" stroke="#7dd3fc" stroke-width="2.400" stroke-linecap="round"/>`,
+  place: `<path d="M12 1.500a8 8 0 018 8c0 6-8 13-8 13s-8-7-8-13a8 8 0 018-8z" fill="${G('red')}"/><circle cx="12" cy="9.500" r="3.200" fill="#fff"/>`,
+  star: `<path d="M12 1.500l3.200 6.700 7.300 1-5.300 5 1.400 7.300L12 18l-6.600 3.500 1.400-7.300-5.300-5 7.300-1z" fill="${G('gold')}" stroke="#92400e" stroke-width=".8"/>${star(17, 6, 3)}`
+};
+const svg = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
+const EMOJI = { '🪙': 'coin', '🎁': 'gift', '📢': 'info', '📋': 'list', '🗄': 'locker', '🏅': 'rank', '🏆': 'trophy', '🤝': 'friends', '👥': 'friends', '🫂': 'friends', '⚙': 'gear', '❓': 'help', '👑': 'crown', '🥈': 'silver', '🥉': 'bronze', '🥇': 'first', '🎲': 'dice', '🎰': 'dice', '✏': 'pencil', '📺': 'board', '👤': 'person', '🪪': 'person', '🏃': 'runner', '👟': 'shoe', '🔒': 'lock', '⚡': 'bolt', '🚀': 'bolt', '🔥': 'fire', '🌀': 'wind', '💨': 'wind', '🌪': 'wind', '🍃': 'wind', '🗾': 'place', '🏟': 'place', '🏫': 'place', '🌏': 'place', '🌍': 'place' };
+const EMOJI_RE = /(\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}]{2})\uFE0F?/gu;
+function paint(node) {
+  if (node.nodeType === 3) {
+    const t = node.nodeValue, up = node.parentNode;
+    if (!up || /^(SCRIPT|STYLE|OPTION|TEXTAREA|TITLE)$/.test(up.nodeName) || !(EMOJI_RE.lastIndex = 0, EMOJI_RE.test(t))) return;
+    const span = document.createElement('span');
+    // ♪ ✓ ✕ ★ のような記号はそのまま
+    span.innerHTML = t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(EMOJI_RE, (m, c) => /[♪✓✕★]/.test(c) ? m : svg(EMOJI[c] || 'star'));
+    if (span.querySelector('svg')) up.replaceChild(span, node);
+  } else if (node.nodeType === 1 && !/^(svg|SCRIPT|STYLE|SELECT)$/.test(node.nodeName)) [...node.childNodes].forEach(paint);
+}
+if (typeof MutationObserver !== 'undefined') paint(document.body);
+if (typeof MutationObserver !== 'undefined') new MutationObserver(list => list.forEach(m => m.type === 'characterData' ? paint(m.target) : m.addedNodes.forEach(paint))).observe(document.body, { childList: true, subtree: true, characterData: true });
+
+// 右上のボタンは形そのものをアイコンにする
+badges = function () {
+  const dot = t => t ? `<i style="position:absolute;top:-4px;right:-6px;min-width:17px;padding:0 4px;border-radius:9px;background:#ef4444;border:1.5px solid #fff;font:800 10px/15px sans-serif;text-align:center">${t}</i>` : '';
+  const open = MISSIONS.filter(m => !P.got[m[0]]).length;
+  coinBar.innerHTML = [['news', 'info', 'お知らせ', P.seen === NEWS[0].id ? '' : 'NEW'], ['box', 'gift', 'プレゼント', P.box.length || ''], ['mission', 'list', 'ミッション', open ? '' : '✓']]
+    .map(([k, icon, label, n]) => `<button data-k="${k}" aria-label="${label}" style="position:relative;width:54px;background:none;border:0;padding:0;color:#fff;font:800 9px sans-serif;text-shadow:0 1px 3px #000"><span style="font-size:27px;display:block;line-height:1.35">${svg(icon)}</span>${label}${dot(n)}</button>`).join('')
+    + `<span id="coin-pill" style="align-self:center;display:flex;align-items:center;gap:5px;background:linear-gradient(#1f1605f0,#3b2a07f0);border:1.5px solid #fbbf24;border-radius:20px;padding:3px 12px 3px 6px;box-shadow:0 0 10px #fbbf2466;color:#fde68a;font:900 15px sans-serif"><span style="font-size:18px">${svg('coin')}</span>${P.coin}</span>`;
+};
+badges();
+// 受け取ると、硬貨が所持枚数へ飛んでいく
+const takeCoin = coinPanel.onclick;
+coinPanel.onclick = e => {
+  const b = e.target.closest('button'), from = b && /^(take|all)$/.test(b.dataset.a) && b.getBoundingClientRect();
+  takeCoin(e);
+  if (!from) return;
+  for (let i = 0; i < 16; i++) {
+    const c = document.createElement('span');
+    c.className = 'ic-fly'; c.innerHTML = svg('coin');
+    c.style.left = from.left + from.width / 2 + 'px'; c.style.top = from.top + 'px';
+    document.body.appendChild(c);
+    const x = (Math.random() - 0.5) * 220, y = (Math.random() - 0.3) * 120;
+    c.animate([{ transform: 'translate(0,0) scale(.6)', opacity: 1 }, { transform: `translate(${x}px,${y}px) scale(1.25)`, opacity: 1, offset: 0.45 }, { transform: `translate(${window.innerWidth / 2 - from.left - from.width / 2}px,${40 - from.top}px) scale(.7)`, opacity: 0.2 }], { duration: 750 + i * 25, easing: 'ease-in-out', fill: 'forwards' });
+    setTimeout(() => c.remove(), 800 + i * 25);
+  }
+  if (sfx.ctx) [0, 1, 2, 3].forEach(i => { const c = sfx.ctx, o = c.createOscillator(), g = c.createGain(), t = c.currentTime + i * 0.07; o.type = 'triangle'; o.frequency.value = 1320 + i * 330; g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.2); });
+};
+
     window.onload = function() {
       loadBlockConfig();
       refreshMenuPB();
@@ -5950,7 +6038,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-1630';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-1700';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
