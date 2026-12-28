@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1229-8900</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1229-9000</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -4333,7 +4333,7 @@ function bgmTick() {
     gachaLoading = true;
     let dec = c;
     try { dec = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 1, 24000); } catch (e) {}
-    loadAudio('gacha.mp3', dec, b => { gachaBuf = b; gachaLoading = false; }, () => { gachaLoading = false; });
+    loadAudio('gacha2.mp3', dec, b => { gachaBuf = b; gachaLoading = false; }, () => { gachaLoading = false; });
   }
   // ランキング・実績を開いている間の曲
   const ksn = menu && !chal && !gsn && [...document.querySelectorAll('[data-ksnd]')].some(e => e.style.display && e.style.display !== 'none');
@@ -4341,7 +4341,7 @@ function bgmTick() {
     rankLoading = true;
     let dec = c;
     try { dec = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 1, 32000); } catch (e) {}
-    loadAudio('rank.mp3', dec, b => { rankBuf = b; rankLoading = false; }, () => { rankLoading = false; });
+    loadAudio('rank2.mp3', dec, b => { rankBuf = b; rankLoading = false; }, () => { rankLoading = false; });
   }
   if (game.screen === 'match' || chal || gsn) rankBuf = null;
   if (ksn) chalBuf = gachaBuf = null;
@@ -6187,6 +6187,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 74, date: '12/29', title: 'ランキングの曲を変更', items: ['ランキングと実績の曲を新しく', 'ロッカー・ガチャ・ランキングの音量を下げた'] },
   { id: 73, date: '12/29', title: 'フレンド一覧の表示', items: ['写真の枠にオンラインの文字が入らないように'] },
   { id: 72, date: '12/29', title: '風とピッチの調整', items: ['110mHのCPUにも風がかかるように','ピッチのバーと実際の判定を同じに','走幅跳の追い風参考を表示'] },
   { id: 71, date: '12/28', title: '110mHのスタート', items: ['CPUの出遅れを直した'] },
@@ -6732,7 +6733,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1229-8900';
+const UI_VER = '1229-9000';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8636,7 +8637,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1229-8900';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1229-9000';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== やり込み: ゴースト対戦・参加標準記録・記録ノート =====
