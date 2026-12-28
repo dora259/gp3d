@@ -140,7 +140,7 @@
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-1200</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-1210</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -4854,7 +4854,15 @@ animateRunnerPose = function (r, dt) {
     && !(game.mode === '100m' && !relay && (game.phase === 'finished' || r.finished) && r.x >= TRACK_FINISH_X && r.vx < 4.5);
   const f = r.form || (r.style && r.style.form) || BASE_FORM, K = SHAPE[r.kind] || SHAPE.all;
   const t = r.phase / (Math.PI * 2) * f.freq * K.freq;
-  if (!on) { r.run = null; return; }
+  const head = r.head || (r.head = r.torso.children.find(o => o.isGroup && o.position.y > 0.7));
+  if (!on) {
+    r.run = null;
+    r.hips.rotation.x = r.torso.rotation.x = 0;
+    if (!r.clear) r.legL.hipJoint.rotation.x = r.legR.hipJoint.rotation.x = 0;
+    if (head) head.rotation.set(0, 0, 0);
+    r.armL.shoulder.position.y = r.armR.shoulder.position.y = 0.49;
+    return;
+  }
   const run = r.run || (r.run = { t, rate: 4.4, pw: 0, legs: [{}, {}], x: r.x });
   if (dt > 0) {
     const now = Math.max(0, Math.min(7, (t - run.t) * 2 / dt));
@@ -4870,13 +4878,19 @@ animateRunnerPose = function (r, dt) {
   const lift = Math.max(0.5, Math.min(1, v / 9)) * (1 + (f.lift * K.front - 1) * 0.25);
   const blend = (o, k, want) => { o[k] += (want - o[k]) * run.pw; };
   let hip = H, arms = [0, 0];
+  // 上半身の動き (資料: 最高速で体幹のひねりは約21度、骨盤の左右の傾きの幅は約15度)
+  const wave = Math.max(0.5, Math.min(1, v / 9)) * run.pw, ph = ((t % 1) + 1) % 1;
+  const pelvis = -0.17 * Math.cos(2 * Math.PI * (ph - 0.82)) * wave;     // 脚と一緒に腰が回る
+  const chest = -0.2 * Math.cos(2 * Math.PI * (ph - 0.26)) * wave;       // 肩は腰と逆に回る
+  const list = 0.13 * Math.sin(2 * Math.PI * (ph - duty / 2)) * wave;    // 浮いている側の腰が下がる
   [r.legL, r.legR].forEach((leg, i) => {
     const u = (((t + i * 0.5) % 1) + 1) % 1, st = run.legs[i];
     let a, b, foot;
     if (u < duty) {
       // 接地中: 足は地面の一点に固定され、体がその上を通り過ぎる
       if (st.plant === undefined) st.plant = r.x + land * size - v * u * period;
-      const x = Math.max(-0.62, Math.min(0.45, (st.plant - r.x) / size)), p = u / duty;
+      // 腰が回っても足の位置がずれないように打ち消す
+      const x = (Math.max(-0.62, Math.min(0.45, (st.plant - r.x) / size)) - (i ? 0.098 : -0.098) * Math.sin(pelvis)) / Math.cos(pelvis), p = u / duty;
       const heel = Math.max(0, Math.min(1, (-x - 0.18) / 0.4));
       hip = H - 0.015 * Math.sin(Math.PI * p);
       [a, b] = legIK(x, ANKLE_H + 0.16 * heel * heel - hip);
@@ -4910,8 +4924,16 @@ animateRunnerPose = function (r, dt) {
   });
   blend(r.hips.position, 'y', hip);
   blend(r.hips.position, 'x', 0);
-  r.hips.rotation.y = 0;
-  r.torso.rotation.y = 0.08 * Math.cos(2 * Math.PI * (t - 0.26)) * run.pw;
+  r.hips.rotation.y = pelvis;
+  r.hips.rotation.x = list;
+  r.legL.hipJoint.rotation.x = r.legR.hipJoint.rotation.x = -list;
+  r.torso.rotation.y = chest - pelvis;
+  r.torso.rotation.x = -list * 0.6;
+  // 接地で上体がかぶさり、蹴り出して浮くと起きる
+  const nod = (0.065 + 0.05 * drive) * Math.cos(4 * Math.PI * (t - duty / 2)) * wave;
+  r.torso.rotation.z -= nod;
+  // 頭は揺れを打ち消して、前を見続ける
+  if (head) head.rotation.set(list * 0.5, -chest * 0.9, nod * 0.8);
   if (r.ex) return;
   const amp = Math.max(0.45, Math.min(1, v / 9)) * (1 + (f.arm * K.arm - 1) * 0.2);
   [r.armL, r.armR].forEach((arm, i) => {
@@ -4919,6 +4941,8 @@ animateRunnerPose = function (r, dt) {
     // 肩の振り幅は約130度、肘は前で深く曲がり後ろで開く
     blend(arm.shoulder.rotation, 'z', lean * 0.9 + (-0.16 + (sw > 0 ? 1.0 : 1.12) * sw) * amp);
     blend(arm.elbow.rotation, 'z', 1.62 + 0.48 * sw * amp);
+    // 腕を振る勢いで肩が持ち上がる
+    arm.shoulder.position.y = 0.49 + 0.022 * Math.abs(sw) * amp * run.pw;
   });
 };
 
@@ -5007,7 +5031,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-1200';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-1210';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 </body>
 </html>
