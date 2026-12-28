@@ -178,7 +178,7 @@ window.addEventListener('orientationchange',function(){setTimeout(nudge,400);});
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-1600</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-1630</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -3759,7 +3759,7 @@ function showProfile() {
   profPanel.style.display = 'block';
   profPanel.innerHTML = `<div style="font-size:18px">プロフィール <button ${BTN} data-a="close">閉じる</button></div>
 <div><input ${FIELD} data-f="name" maxlength="10" placeholder="名前" value="${esc(PF.name)}"><input ${FIELD} data-f="club" maxlength="12" placeholder="所属（学校・クラブ）" value="${esc(PF.club)}"><select ${FIELD} data-f="pref">${PREFS.map(p => `<option${p === myPref ? ' selected' : ''}>${p}</option>`).join('')}</select></div>
-<div style="font-size:16px">Lv.<b style="color:#fbbf24;font-size:22px">${l}</b></div>
+<div style="font-size:16px">Lv.<b style="color:#fbbf24;font-size:22px">${l}</b>　<small style="color:#94a3b8">次まで経験値 ${Math.ceil(to - P.exp)}</small></div>
 <div style="max-width:420px;height:8px;margin:2px auto;background:#334155;border-radius:4px"><div style="width:${(P.exp - from) / (to - from) * 100}%;height:8px;border-radius:4px;background:#fbbf24"></div></div>
 <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-width:620px;margin:8px auto">${card('完走', num('races'))}${card('1着', num('wins'))}${card('実績', `${Object.keys(P.done).length}/${ACH.length}`)}${card('使用選手', esc(active().name))}
 ${EVENTS.map(([k, n, u]) => card(k === 'total' ? '総合得点' : n + ' 自己ベスト', myBest(k) === null ? '—' : fmt(k, myBest(k)))).join('')}</div>
@@ -5828,6 +5828,114 @@ helpBtn.style.cssText = helpHome.lastElementChild.style.cssText;
 helpBtn.style.display = '';
 helpHome.appendChild(helpBtn);
 
+// ===== 硬貨・ミッション・プレゼントボックス・お知らせ =====
+const GACHA_COST = 100;
+P.coin = P.coin || 0; P.box = P.box || []; P.miss = P.miss || {}; P.got = P.got || {}; P.achPaid = P.achPaid || {}; P.lvPaid = P.lvPaid || 1;
+// [ID, 内容, 回数, 硬貨]
+const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走する', 5, 150], ['win', '1着を1回とる', 1, 100], ['sprint', '100mか200mを2回走る', 2, 80],
+  ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
+// 新しい更新はここの一番上に足す
+const NEWS = [
+  { id: 4, date: '12/28', title: '硬貨・ミッション・プレゼントボックス', items: ['ガチャは硬貨100枚で1回', '毎日のミッションとログインボーナスで硬貨をゲット', 'レベルアップと実績でもプレゼントが届く', 'お知らせ欄ができた'] },
+  { id: 3, date: '12/28', title: 'ヘルプと音楽', items: ['操作方法と種目ごとのコツを追加', 'メニュー画面の曲を変更'] },
+  { id: 2, date: '12/28', title: '対戦とランキング', items: ['友達対戦で100m・200m・4×100mR（予選→決勝も）', 'ランキングが表彰台の表示に', '4走でもトルソー'] },
+  { id: 1, date: '12/28', title: 'レースの改善', items: ['バトンパスは上スライドでPERFECT・GOOD・BAD', '走幅跳の空中動作、着地、砂ぼこり'] }
+];
+const give = (title, coin) => { if (coin > 0) P.box.push({ t: title, c: coin, at: Date.now() }); };
+const today = () => new Date().toDateString();
+function rewards() {
+  if (!P.gift) { P.gift = 1; give('はじめてのプレゼント', 500); }
+  if (P.day !== today()) { P.day = today(); P.miss = {}; P.got = {}; give('ログインボーナス', 100); }
+  let lv = 0;
+  while (level() > P.lvPaid) { P.lvPaid++; lv++; }
+  if (lv) give(`レベルアップ（Lv.${P.lvPaid}）`, 100 * lv);
+  let ach = 0, n = 0;
+  ACH.forEach((a, i) => { if (P.done[i] && !P.achPaid[i]) { P.achPaid[i] = 1; ach += a[2]; n++; } });
+  if (n) give(`実績の達成 ${n}個`, Math.round(ach / 2));
+  saveP(); badges();
+}
+function missionAdd(id) {
+  const m = MISSIONS.find(x => x[0] === id);
+  P.miss[id] = (P.miss[id] || 0) + 1;
+  if (P.miss[id] >= m[2] && !P.got[id]) { P.got[id] = 1; give(`ミッション「${m[1]}」`, m[3]); P.exp += 30; notify([`📋 ${m[1]} 達成！`]); }
+}
+const boardCoin = openScoreboard;
+openScoreboard = function (after, payload) {
+  const was = { r: num('races'), w: num('wins'), p: num('pbs') };
+  const out = boardCoin(after, payload);
+  if (num('races') > was.r) {
+    if (P.day !== today()) rewards();
+    missionAdd('race1'); missionAdd('race5');
+    if (num('wins') > was.w) missionAdd('win');
+    if (num('pbs') > was.p) missionAdd('pb');
+    if (game.mode === 'longjump') missionAdd('jump'); else if (relay) missionAdd('relay'); else if (hur) missionAdd('hur'); else missionAdd('sprint');
+    rewards(); refreshChip();
+  }
+  return out;
+};
+
+const coinPanel = panel();
+let coinView = 'news';
+const rowBox = 'max-width:620px;margin:5px auto;padding:9px 12px;border-radius:10px;background:#0f172a;text-align:left;display:flex;gap:10px;align-items:center';
+function drawCoin() {
+  const head = t => `<div style="font-size:18px;font-weight:900;color:#fbbf24">${t} <button ${BTN} data-a="close">閉じる</button></div><div style="margin:2px">🪙 ${P.coin}</div>`;
+  if (coinView === 'news') {
+    coinPanel.innerHTML = head('📢 お知らせ') + NEWS.map(n => `<div style="${rowBox};display:block"><b style="color:#fbbf24">${n.date}　${n.title}</b><div style="line-height:1.7;margin-top:2px">${n.items.map(i => '・' + i).join('<br>')}</div></div>`).join('');
+  } else if (coinView === 'box') {
+    coinPanel.innerHTML = head('🎁 プレゼントボックス') + (P.box.length ? `<button ${BTN} data-a="all">まとめて受け取る</button>` : '<div style="margin:16px">届いているプレゼントはありません</div>')
+      + P.box.map((b, i) => `<div style="${rowBox}"><span style="flex:1">${b.t}</span><b style="color:#fbbf24">🪙 ${b.c}</b><button ${BTN} data-a="take" data-i="${i}">受け取る</button></div>`).join('');
+  } else {
+    coinPanel.innerHTML = head('📋 今日のミッション') + MISSIONS.map(([id, text, goal, coin]) => { const n = Math.min(goal, P.miss[id] || 0); return `<div style="${rowBox};opacity:${P.got[id] ? 0.55 : 1}"><span style="flex:1">${text}<div style="height:6px;margin-top:4px;border-radius:3px;background:#334155"><div style="width:${n / goal * 100}%;height:6px;border-radius:3px;background:#4ade80"></div></div></span><small>${n}/${goal}</small><b style="color:#fbbf24;min-width:64px;text-align:right">${P.got[id] ? '達成' : '🪙 ' + coin}</b></div>`; }).join('')
+      + '<small style="color:#94a3b8">毎日0時にリセット。達成した分はプレゼントボックスに届きます</small>';
+  }
+}
+function openCoin(view) {
+  rewards(); coinView = view; coinPanel.style.display = 'block'; coinPanel.scrollTop = 0;
+  if (view === 'news') { P.seen = NEWS[0].id; saveP(); }
+  drawCoin(); badges();
+}
+coinPanel.onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.a === 'close') { coinPanel.style.display = 'none'; return; }
+  if (b.dataset.a === 'take') { const [x] = P.box.splice(+b.dataset.i, 1); if (x) P.coin += x.c; }
+  if (b.dataset.a === 'all') { P.coin += P.box.reduce((s, x) => s + x.c, 0); P.box = []; }
+  saveP(); drawCoin(); badges();
+};
+const coinBar = document.createElement('div');
+coinBar.style.cssText = 'position:absolute;right:max(20px, var(--sar, 0px));top:58px;display:flex;gap:6px';
+document.getElementById('screen-menu').appendChild(coinBar);
+function badges() {
+  const dot = t => t ? `<i style="position:absolute;top:-6px;right:-5px;min-width:16px;padding:0 4px;border-radius:9px;background:#ef4444;font:800 10px/16px sans-serif;font-style:normal;text-align:center">${t}</i>` : '';
+  const open = MISSIONS.filter(m => !P.got[m[0]]).length;
+  const html = [['news', '📢 お知らせ', P.seen === NEWS[0].id ? '' : 'NEW'], ['box', '🎁 プレゼント', P.box.length || ''], ['mission', `📋 ミッション`, open ? '' : '✓']]
+    .map(([k, label, n]) => `<button data-k="${k}" style="position:relative;background:#0f172ad9;border:1px solid #fff3;border-radius:10px;padding:5px 9px;color:#fff;font:800 12px sans-serif">${label}${dot(n)}</button>`).join('')
+    + `<span style="background:#0f172ad9;border:1px solid #fbbf2466;border-radius:10px;padding:5px 9px;color:#fbbf24;font:800 12px sans-serif">🪙 ${P.coin}</span>`;
+  coinBar.innerHTML = html;
+}
+coinBar.onclick = e => { const b = e.target.closest('button'); if (b) openCoin(b.dataset.k); };
+
+// ガチャは硬貨で引く
+const lockerCoin = showLocker;
+showLocker = function () {
+  lockerCoin();
+  const b = gacha.querySelector('[data-a="roll"]');
+  if (b) { b.innerHTML = `🎲 ガチャを引く　🪙${GACHA_COST}`; b.insertAdjacentHTML('afterend', `<div style="color:#fbbf24">所持 🪙 ${P.coin}${locker.length >= 30 ? '　（ロッカーがいっぱいです）' : P.coin < GACHA_COST ? '　（硬貨が足りません）' : ''}</div>`); }
+};
+const clickCoin = gacha.onclick;
+gacha.onclick = e => {
+  if (e.target.closest('[data-a="roll"]')) {
+    if (P.coin < GACHA_COST || locker.length >= 30) return showLocker();
+    P.coin -= GACHA_COST; saveP(); badges();
+  }
+  clickCoin(e);
+  // 引いた選手は、アプリを閉じても残す
+  P.drawn = drawn; rewards();
+};
+if (P.drawn) drawn = P.drawn;
+const menuCoin = returnToMenu;
+returnToMenu = function () { menuCoin(); rewards(); };
+rewards();
+
     window.onload = function() {
       loadBlockConfig();
       refreshMenuPB();
@@ -5842,7 +5950,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-1600';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-1630';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
