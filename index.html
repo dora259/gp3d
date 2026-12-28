@@ -172,7 +172,7 @@ window.addEventListener('orientationchange',function(){setTimeout(nudge,400);});
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-1400</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-1430</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -2382,7 +2382,7 @@ function stepTap(side) {
 }
 function dip() {
   const p = game.player, gap = TRACK_FINISH_X - p.x;
-  if (game.screen !== 'match' || game.mode !== '100m' || relay || game.phase !== 'running' || C.dipped || gap > 9) return;
+  if (game.screen !== 'match' || game.mode !== '100m' || (relay && game.player.legNo < 3) || game.phase !== 'running' || C.dipped || gap > 9) return;
   C.dipped = true;
   if (gap < 4) { p.x += has('dip') ? 0.55 : 0.35; say('ナイストルソー！'); } else { p.vx *= 0.94; say('早すぎた'); }
 }
@@ -3278,7 +3278,7 @@ openScoreboard = function (after, payload = {}) {
   if (racing && after && payload.standings) {
     const id = myGo.id, since = payload.since || (payload.since = performance.now());
     game.runners.forEach(r => { if (r.peer) { const run = peerRun(r); if (run && Number(run.fin) > 5) r.finishTime = Number(run.fin); else r.finishTime = null; } });
-    if (game.runners.some(r => !r.finishTime) && performance.now() - since < 9000) return setTimeout(() => { if (racing && myGo.id === id) openScoreboard(after, payload); }, 400);
+    if (game.runners.some(r => !r.finishTime) && performance.now() - since < 20000) return setTimeout(() => { if (racing && myGo.id === id) openScoreboard(after, payload); }, 400);
     payload.standings = payload.standings.filter(r => r.finishTime).sort((a, b) => a.finishTime - b.finishTime);
     const place = payload.standings.findIndex(r => r.isPlayer) + 1;
     payload.subText = `${place}着`;
@@ -3665,6 +3665,7 @@ async function fbConnect() {
     return token;
   };
   await auth();
+  online.auth = auth; online.base = base;
   let listen = null, fail = null;
   const pull = async () => {
     try {
@@ -4641,8 +4642,6 @@ if (built.miyagi) { scene.remove(built.miyagi); delete built.miyagi; }
 setStadium(stadiumId);
 applyChar(active()); setupEntities();
 
-// 部屋の対戦はClaudeの中でだけ使える
-if (window.TFGP_ONLINE) document.querySelectorAll('#home-sub > button').forEach(b => { if (b.textContent.includes('友達対戦')) b.style.display = 'none'; });
 
 // ===== 初回プロフィール入力 =====
 const welcome = panel();
@@ -5507,6 +5506,195 @@ setupEntities = function () {
 };
 setupEntities();
 
+// ===== 部屋レース: Firebase版の通信と、種目・予選決勝の選択 =====
+function fbRoom(name) {
+  const path = `${online.base}/rooms/${name}`, me = online.id, cbs = [];
+  let mine = {}, data = {}, offset = 0, busy = null, dirty = false, es = null, ready = false, beat = null, gone = false;
+  const notify = () => { if (ready && !gone) cbs.forEach(f => f()); };
+  const send = async () => {
+    const r = await fetch(`${path}/${me}.json?auth=${await online.auth()}`, { method: 'PUT', body: JSON.stringify({ ...mine, ts: { '.sv': 'timestamp' } }) });
+    if (!r.ok) throw new Error(r.status);
+    const v = await r.json(); if (v && v.ts) offset = v.ts - Date.now();
+  };
+  // 送信は1本ずつ。送っている間の変更は、次の1回にまとめる
+  const write = () => {
+    if (busy) { dirty = true; return; }
+    busy = send().catch(() => {}).then(() => { busy = null; if (dirty && !gone) { dirty = false; write(); } });
+  };
+  const apply = (kind, d) => {
+    const keys = d.path.split('/').filter(Boolean);
+    const set = (ks, v) => {
+      if (!ks.length) { data = v || {}; return; }
+      let o = data;
+      ks.slice(0, -1).forEach(k => { if (!o[k] || typeof o[k] !== 'object') o[k] = {}; o = o[k]; });
+      if (v === null) delete o[ks[ks.length - 1]]; else o[ks[ks.length - 1]] = v;
+    };
+    if (kind === 'put') set(keys, d.data); else Object.entries(d.data || {}).forEach(([k, v]) => set(keys.concat(k.split('/')), v));
+  };
+  const open = async () => {
+    es = new EventSource(`${path}.json?auth=${await online.auth()}`);
+    ['put', 'patch'].forEach(k => es.addEventListener(k, e => { apply(k, JSON.parse(e.data)); ready = true; notify(); }));
+    es.addEventListener('auth_revoked', () => { es.close(); if (!gone) open(); });
+  };
+  const bye = async () => { try { await fetch(`${path}/${me}.json?auth=${await online.auth()}`, { method: 'DELETE', keepalive: true }); } catch (e) {} };
+  const room = {
+    name,
+    peers: () => {
+      const now = Date.now() + offset, ids = Object.keys(data).filter(id => id !== me && data[id] && now - data[id].ts < 15000);
+      return [{ peer: me, isMe: true, sameTab: true, presence: mine }, ...ids.map(id => ({ peer: id, isMe: false, sameTab: false, presence: data[id] }))];
+    },
+    presence: patch => { Object.assign(mine, patch); write(); notify(); },
+    onPeers: f => { cbs.push(f); notify(); },
+    leave: () => { gone = true; if (es) es.close(); clearInterval(beat); window.removeEventListener('pagehide', bye); bye(); }
+  };
+  return send().then(open).then(() => { beat = setInterval(() => { write(); notify(); }, 4000); window.addEventListener('pagehide', bye); return room; });
+}
+if (window.TFGP_ONLINE && !(window.claude && claude.use)) rankConnect.then(ok => { if (ok) lobbyRoom = { join: fbRoom }; if (roomPanel.style.display === 'block') showRoom(); });
+
+const ROOM_EV = { '100m': ['100m', 10.5, 11.6], '200': ['200m', 21.2, 23.6], relay: ['4×100mR', 40.8, 44] };
+const ROOM_FMT = { one: '1本勝負', rounds: '予選→決勝' };
+let roomCfg = { ev: '100m', fmt: 'one' }, goSeen, lastQual = null, roomHtml = '';
+const roomSeed = s => () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; };
+const evOf = v => ROOM_EV[v] ? v : '100m';
+showRoom = function () {
+  roomPanel.style.display = 'block';
+  const put = html => { if (html === roomHtml && roomPanel.innerHTML) return false; roomHtml = html; roomPanel.innerHTML = html; return true; };
+  if (!race) {
+    const code = roomPanel.querySelector('input')?.value || '';
+    roomHtml = '';
+    put(`<div style="font-size:18px">部屋レース</div>`
+      + (lobbyRoom ? `<input inputmode="numeric" maxlength="4" placeholder="部屋番号" style="color:#000;width:7em;padding:8px;text-align:center;border-radius:8px"><br><button ${BTN} data-a="make">部屋を作る</button><button ${BTN} data-a="join">この番号に入る</button>`
+        : '<div style="margin:8px">接続しています…<br>このままつながらない場合は、SafariかChromeで開いてください</div>')
+      + `<div style="color:#f87171">${roomMsg}</div><button ${BTN} data-a="close">閉じる</button>`);
+    if (lobbyRoom) roomPanel.querySelector('input').value = code;
+    return;
+  }
+  const list = members(), host = list[0] && list[0].isMe && list[0].sameTab;
+  const cfg = host ? roomCfg : (list[0] && list[0].presence.cfg) || roomCfg;
+  const pick = (key, table) => `<div>${(key === 'ev' ? ['100m', '200', 'relay'] : Object.keys(table)).map(k => host ? tab(cfg[key] === k, `data-a="cfg" data-k="${key}" data-v="${k}"`, Array.isArray(table[k]) ? table[k][0] : table[k]) : cfg[key] === k ? `<b style="margin:0 8px;color:#fbbf24">${Array.isArray(table[k]) ? table[k][0] : table[k]}</b>` : '').join('')}</div>`;
+  const final = lastQual && cfg.fmt === 'rounds' && cfg.ev === lastQual.ev;
+  put(`<div style="font-size:26px;color:#fbbf24">部屋 ${race.name.slice(5)}</div>`
+    + list.map((p, i) => `<div style="color:${p.sameTab ? '#4ade80' : '#fff'}">${i + 1}　${clean(p.presence.name)}（${PREFS.includes(p.presence.pref) ? p.presence.pref : '?'}）</div>`).join('')
+    + pick('ev', ROOM_EV) + pick('fmt', ROOM_FMT)
+    + `<div style="color:#f87171">${roomMsg}</div>`
+    + (host ? (final ? `<button ${BTN} data-a="final">決勝スタート</button><button ${BTN} data-a="go">予選からやり直す</button>` : `<button ${BTN} data-a="go">スタート</button>`) : '<div>ホストのスタートを待っています</div>')
+    + `<button ${BTN} data-a="leave">部屋を出る</button><button ${BTN} data-a="close">閉じる</button>`);
+};
+enter = async function (code) {
+  if (!/^\d{4}$/.test(code)) { roomMsg = '4けたの数字を入れてください'; return showRoom(); }
+  try {
+    race = await lobbyRoom.join('race-' + code);
+    roomMsg = ''; goSeen = undefined; lastQual = null;
+    race.presence(Object.assign(myInfo(), { go: null, run: null, cfg: roomCfg }));
+    race.onPeers(() => {
+      const list = members(), g = list[0] && list[0].presence.go, id = g ? Number(g.id) : 0;
+      // 入る前に始まっていたレースには加わらない
+      if (goSeen === undefined) goSeen = id;
+      else if (id && id !== goSeen) { goSeen = id; return beginRoomRace(g, list); }
+      if (roomPanel.style.display === 'block') showRoom();
+    });
+  } catch (e) { race = null; roomMsg = /401|403/.test(e.message) ? '部屋の準備がまだです（Firebaseのルール追加が必要）' : '部屋に入れませんでした'; }
+  showRoom();
+};
+beginRoomRace = function (g, list) {
+  if (!list.some(p => p.sameTab)) return;
+  const ev = evOf(g.ev), q = Array.isArray(g.q) ? g.q : [], round = Number(g.round) === 1 ? 1 : 0;
+  if (round && !list.find(p => p.sameTab && q.includes(p.peer))) { roomMsg = '予選敗退（決勝の結果を待っています）'; return showRoom(); }
+  const humans = round ? list.filter(p => q.includes(p.peer)) : list;
+  const others = humans.filter(p => !p.sameTab).map(p => ({ peer: p.peer, info: p.presence }));
+  // 予選→決勝は、足りないレーンをCPUで埋める (どの端末でも同じ記録になる)
+  if (g.fmt === 'rounds') {
+    const rnd = roomSeed(Number(g.id) % 2147483647), [, fast, slow] = ROOM_EV[ev];
+    const names = ['佐藤', '鈴木', '高橋', '田中', '伊藤', '渡辺', '山本', '中村', '小林', '加藤', '吉田', '山田'].sort((a, b) => a.charCodeAt(0) - b.charCodeAt(0));
+    for (let i = humans.length; i < 8; i++) {
+      const T = (fast + rnd() * (slow - fast)) * (round ? 0.975 : 1);
+      others.push({ peer: 'cpu' + i, info: { name: names.splice(Math.floor(rnd() * names.length), 1)[0], pref: PREFS[Math.floor(rnd() * PREFS.length)], cm: 165 + Math.floor(rnd() * 22) }, ghost: { T, rt: 0.13 + rnd() * 0.08 } });
+    }
+  }
+  roomPanel.style.display = gacha.style.display = shop.style.display = 'none';
+  roomMsg = '';
+  myGo = { id: Number(g.id), delay: Math.max(1.1, Math.min(2.6, Number(g.delay) || 1.8)), wind: Number(g.wind) || 0, others, ev, fmt: g.fmt, round };
+  selectMode(ev);
+  racing = true;
+  race.presence(Object.assign(myInfo(), { run: null }));
+  startMatch();
+  clearInterval(sendTimer);
+  sendTimer = setInterval(() => {
+    const p = game.player;
+    if (!racing || !race || !p) return;
+    race.presence({ run: { id: myGo.id, d: p.x - TRACK_START_X, v: p.vx, t: game.time, fin: p.finishTime || null, rt: game.reactionTime || null } });
+  }, 100);
+};
+const humanRun = peerRun;
+peerRun = function (r) {
+  const o = myGo.others.find(x => x.peer === r.peer);
+  if (!o || !o.ghost) return humanRun(r);
+  const { T, rt } = o.ghost, tau = 1.1, shape = t => t - tau * (1 - Math.exp(-t / tau));
+  const V = (TRACK_FINISH_X - TRACK_START_X) / shape(T - rt), t = Math.max(0, game.time - rt);
+  return { id: myGo.id, d: V * shape(t), v: V * (1 - Math.exp(-t / tau)), t: game.time, fin: T, rt };
+};
+const setupGhost = setupEntities;
+setupEntities = function () {
+  setupGhost();
+  if (!racing || !myGo) return;
+  game.runners.forEach(r => { if (r.peer) (r.queue || []).forEach(m => { m.torso.children[0].material = r.torso.children[0].material; }); });
+};
+const startNamed = startMatch;
+startMatch = function () {
+  startNamed();
+  if (!racing) return;
+  const title = `部屋 ${race.name.slice(5)} ${ROOM_EV[myGo.ev][0]} ${myGo.fmt === 'rounds' ? ['予選', '決勝'][myGo.round] : ''}`;
+  document.getElementById('hud-event-name').textContent = title;
+};
+const boardRounds = openScoreboard;
+openScoreboard = function (after, payload) {
+  const out = boardRounds(after, payload);
+  if (!racing || !after || game.screen !== 'scoreboard' || !payload || !payload.standings) return out;
+  const place = payload.standings.findIndex(r => r.isPlayer) + 1, sub = document.getElementById('sb-sub-status');
+  if (myGo.fmt !== 'rounds') { lastQual = null; sub.textContent = place ? `${place}着` : '失格'; }
+  else if (myGo.round === 0) {
+    const q = payload.standings.slice(0, 4).map(r => r.isPlayer ? online.id || (members().find(p => p.sameTab) || {}).peer : r.peer).filter(id => id && !String(id).startsWith('cpu'));
+    lastQual = { ev: myGo.ev, q };
+    sub.textContent = place && place <= 4 ? `${place}着 Q 決勝進出！` : place ? `${place}着 予選敗退` : '失格';
+  } else { lastQual = null; sub.textContent = place === 1 ? '優勝！' : place ? `決勝 ${place}着` : '失格'; }
+  return out;
+};
+roomPanel.onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const a = b.dataset.a;
+  if (a === 'close') { roomPanel.style.display = 'none'; return; }
+  if (a === 'make') return enter(String(1000 + Math.floor(Math.random() * 9000)));
+  if (a === 'join') return enter(roomPanel.querySelector('input').value.trim());
+  if (a === 'leave') { race.leave(); race = null; lastQual = null; }
+  if (a === 'cfg') { roomCfg = { ...roomCfg, [b.dataset.k]: b.dataset.v }; race.presence({ cfg: roomCfg }); }
+  if (a === 'go' || a === 'final') {
+    const n = members().length;
+    if (n < 2) { b.textContent = '友達が入るのを待ってください'; return; }
+    race.presence({ go: { id: Date.now(), delay: 1.2 + Math.random() * 1.3, wind: Math.round((Math.random() * 3 - 1) * 10) / 10, ev: roomCfg.ev, fmt: roomCfg.fmt, round: a === 'final' ? 1 : 0, q: a === 'final' ? lastQual.q : null } });
+    return;
+  }
+  showRoom();
+};
+if (window.TFGP_ONLINE) document.querySelectorAll('#home-sub > button').forEach(b => { if (b.textContent.includes('部屋レース')) b.style.display = ''; });
+
+// ===== バトンの合図 (文字なし): 輪が縮んで金色になったら上へ =====
+const cue = document.createElement('div');
+cue.style.cssText = 'position:fixed;left:50%;bottom:8%;width:0;height:0;z-index:34;display:none;pointer-events:none';
+cue.innerHTML = '<svg viewBox="-80 -80 160 160" width="160" height="160" style="position:absolute;left:-80px;top:-120px;overflow:visible"><circle class="goal" r="30" fill="#0007" stroke="#fff" stroke-width="3"/><circle class="ring" r="60" fill="none" stroke-width="7"/><g class="arrows" fill="none" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="M-15 16 L0 2 L15 16"/><path d="M-15 0 L0 -14 L15 0"/></g></svg>';
+document.body.appendChild(cue);
+function cueStep() {
+  const p = game.player, on = relay && game.screen === 'match' && game.phase === 'running' && p && p.queue && p.queue[0] && !p.ex && !p.swiped && p.gap < 6;
+  cue.style.display = on ? 'block' : 'none';
+  if (!on) return;
+  const color = p.late > 0.15 ? '#f87171' : p.gap <= 1.9 ? '#fbbf24' : p.gap <= 2.8 ? '#4ade80' : '#94a3b8';
+  cue.querySelector('.ring').setAttribute('r', (30 + Math.max(0, p.gap - 1.9) * 11).toFixed(1));
+  cue.querySelector('.ring').setAttribute('stroke', color);
+  cue.querySelector('.arrows').setAttribute('stroke', color);
+  cue.querySelector('.arrows').setAttribute('transform', `translate(0 ${8 - (performance.now() / 25) % 16})`);
+}
+const drawCue = renderer.render;
+renderer.render = (s, c) => { cueStep(); drawCue(s, c); };
+
     window.onload = function() {
       loadBlockConfig();
       refreshMenuPB();
@@ -5521,7 +5709,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-1400';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-1430';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
