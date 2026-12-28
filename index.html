@@ -178,7 +178,7 @@ window.addEventListener('orientationchange',function(){setTimeout(nudge,400);});
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-4500</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-4600</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -5989,6 +5989,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 34, date: '12/28', title: '試合後の表示を変更', items: ['経験値・実績・ピンを右下にまとめて表示'] },
   { id: 33, date: '12/28', title: 'トルソーが4種類に', items: ['両腕引き・パンチング・肩入れ・胸張り', 'ロッカーの「カスタマイズ」で選べます', 'ほかの選手もそれぞれのトルソーをします'] },
   { id: 32, date: '12/28', title: 'トルソーを改良', items: ['胸を深く出して両腕を後ろへ', 'ゴール後は腕を回してバランスを取る'] },
   { id: 31, date: '12/28', title: 'トルソー', items: ['ゴールの胸の突き出しをリアルな動きに'] },
@@ -6487,7 +6488,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1228-4500';
+const UI_VER = '1228-4600';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8001,6 +8002,51 @@ window.addEventListener('pagehide', hush);
 const poseDip = animateRunnerPose;
 animateRunnerPose = function (r, dt) { poseDip(r, dt); if (game.screen !== 'blocks') dipPose(r, dt); };
 
+// ===== 試合後のもらいもの: 右に内訳を積む (黒だけ薄く) =====
+const gainBox = document.createElement('div');
+gainBox.id = 'gain-box';
+gainBox.style.cssText = "position:fixed;right:calc(env(safe-area-inset-right) + 58px);bottom:8px;width:min(220px,30vw);z-index:90;pointer-events:none;display:none;color:#fff;font:13px/1.3 'DotGothic16',monospace";
+document.body.appendChild(gainBox);
+const gain = { rows: null };
+function drawGain() {
+  const rank = r => r[0] === '完走ボーナス' ? 0 : r[0] === 'スパイクピン' ? 1 : 2;
+  const rows = [...gain.rows].sort((x, y) => rank(x) - rank(y)), shown = rows.slice(0, 4);
+  if (rows.length > 4) shown[3] = [`ほか${rows.length - 3}件`, '', '#8b95a1'];
+  const l = Math.floor(Math.sqrt(P.exp / 60)) + 1, from = 60 * (l - 1) * (l - 1), to = 60 * l * l;
+  const card = 'background:#0009;border:2px solid #555d66;margin-top:4px;';
+  gainBox.innerHTML = shown.map(([name, v, c]) => `<div style="${card}border-left:6px solid ${c};padding:3px 8px;display:flex;justify-content:space-between;gap:6px"><span style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${esc(name)}</span><span style="color:#7dff8a">${v}</span></div>`).join('')
+    + `<div style="${card}padding:4px 8px 6px"><span style="color:#ffb52e">Lv.${l}</span><div style="height:9px;margin-top:3px;background:#0006;border:1px solid #555d66"><i style="display:block;height:100%;width:${Math.max(0, Math.min(100, (P.exp - from) / (to - from) * 100))}%;background:repeating-linear-gradient(90deg,#ffb52e 0 7px,#0000 7px 9px)"></i></div></div>`;
+  gainBox.style.display = 'block';
+}
+const gainRow = line => {
+  let m;
+  if ((m = line.match(/^経験値 \+(\d+)/))) return ['完走ボーナス', '+' + m[1], '#7dff8a'];
+  if ((m = line.match(/^🏆(.*) \+(\d+)$/))) return ['実績 ' + m[1], '+' + m[2], '#ffb52e'];
+  if ((m = line.match(/^📋 (.*) 達成/))) return [m[1], '+30', '#ffb52e'];
+  return [line, '', '#8b95a1'];
+};
+const notifyPlain = notify;
+let caught = null;
+notify = function (lines) {
+  if (caught) caught.push(...lines);
+  else if (gain.rows && game.screen === 'scoreboard') { if (lines.length) { gain.rows.push(...lines.map(gainRow)); drawGain(); } }
+  else notifyPlain(lines);
+};
+const boardGain = openScoreboard;
+openScoreboard = function (after, payload) {
+  if (!after || game.screen !== 'match') return boardGain(after, payload);
+  const coin = P.coin || 0;
+  let lines;
+  toast.style.display = 'none';
+  caught = [];
+  try { boardGain(after, payload); } finally { lines = caught; caught = null; }
+  if (game.screen !== 'scoreboard') return notifyPlain(lines);
+  gain.rows = lines.map(gainRow);
+  if ((P.coin || 0) > coin) gain.rows.push(['スパイクピン', '+' + ((P.coin || 0) - coin), '#38bdf8']);
+  if (gain.rows.length) drawGain();
+};
+setInterval(() => { if (gain.rows && game.screen !== 'scoreboard') { gain.rows = null; gainBox.style.display = 'none'; } }, 200);
+
     window.onload = function() {
       loadBlockConfig();
       refreshMenuPB();
@@ -8015,7 +8061,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-4500';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-4600';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
