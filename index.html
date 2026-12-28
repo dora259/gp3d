@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1229-9200</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1229-9400</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -1605,7 +1605,7 @@ function windMul(r, v = r.vx) {
                 r.phase += legRate(r.vx) * dt;
                 if (r.x >= TRACK_FINISH_X) {
                   r.finished = true;
-                  r.finishTime = r.peer ? r.fin || game.time : game.time;
+                  r.finishTime = r.peer ? r.fin || game.time : r.isPlayer ? officialTime(game.time) : game.time;
                   if (r.isPlayer) {
                     const flash = document.getElementById('photo-flash');
                     flash.style.opacity = '0.9';
@@ -1643,7 +1643,7 @@ function windMul(r, v = r.vx) {
             }
           } else if (game.phase === 'finished') {
             game.time += dt;
-            game.runners.forEach(r => { if (!r.finishTime && r.x >= TRACK_FINISH_X) { r.finishTime = game.time; raceBoard(); } });
+            game.runners.forEach(r => { if (!r.finishTime && r.x >= TRACK_FINISH_X) { r.finishTime = r.isPlayer ? officialTime(game.time) : game.time; raceBoard(); } });
             game.runners.forEach(r => {
               if (r.peer && r.x < TRACK_FINISH_X) remoteStep(r, dt);
               if (r.isPlayer || r.x >= TRACK_FINISH_X) r.vx = Math.max(0, r.vx - dt * (r.vx > 3 ? 2.6 : 0.9));
@@ -1678,6 +1678,7 @@ function windMul(r, v = r.vx) {
               game.jumpDistance = Math.max(0, p.x - LJ_BOARD_X);
               // 追い風2.0mで約+0.058m
               if (game.jumpDistance > 0) game.jumpDistance += 0.058 * windShape(game.wind);
+              if (game.jumpDistance > 0) game.jumpDistance = officialTime(game.jumpDistance);
               sfx.playLandSand();
               sfx.playCheer();
               spawn3DSand(p.x, getLaneZ(PLAYER_LANE));
@@ -2614,6 +2615,26 @@ function stepTap(side) {
   if (C.taps.length > 5) C.taps.shift();
   sfx.playStep(game.player.vx / 11);
 }
+// 世界記録が天井。そこに近づくほど伸びにくくする (M はその種目で全部そろえたときの素の限界)
+const RECORD_CAP = { t60: [6.34, 6.01], t100: [9.58, 9.45], t200: [19.19, 18.99], t110h: [12.75, 12.68], tR: [36.84, 36.52], lj: [8.95, 8.76] };
+function eventKey() {
+  if (game.mode === 'longjump') return 'lj';
+  if (typeof relay !== 'undefined' && relay) return 'tR';
+  if (typeof hur !== 'undefined' && hur) return 't110h';
+  if (typeof m200 !== 'undefined' && m200) return 't200';
+  if (typeof m60 !== 'undefined' && m60) return 't60';
+  return 't100';
+}
+function officialTime(v) {
+  const k = eventKey(), [W, M] = RECORD_CAP[k], lj = k === 'lj';
+  if (!M) return v;
+  const start = lj ? W / 1.044 : W * 1.044, cap = x => Math.round((lj ? Math.min(W, x) : Math.max(W, x)) * 100) / 100;
+  // 当日の調子: 絶好調はめったに来ない (現実と同じで、同じ走りでも記録がぶれる)
+  v *= 1 + (lj ? -0.018 : 0.012) * Math.sqrt(Math.random());
+  const u = (v - start) / (M - start);
+  if (u <= 0) return cap(v);
+  return cap((lj ? M > W : M < W) ? start + (W - start) * Math.pow(u, 1.6) : v);
+}
 function dip() {
   const p = game.player, gap = TRACK_FINISH_X - p.x;
   if (game.screen !== 'match' || game.mode !== '100m' || (relay && game.player.legNo < 3) || game.phase !== 'running' || C.dipped || gap > 9) return;
@@ -3354,7 +3375,7 @@ applyChar(active());
 // ピッチ5.0が最速。ずれるほど遅くなる
 function cadSpeed(cad) {
   const type = currentType().id, soft = has('steady') ? 0.6 : 1, d = Math.max(0, Math.abs(cad - idealCad()) - 0.1);
-  const slope = cad > idealCad() ? 0.13 * (has('stiff') ? 1.6 : 1) : 0.11;
+  const slope = cad > idealCad() ? 0.2 * (has('stiff') ? 1.6 : 1) : 0.17;
   return Math.max(0.45, 1.01 - d * slope * soft);
 }
 function abilityBoost(gone) {
@@ -3746,8 +3767,8 @@ const under = (k, t) => () => P.n[k] !== undefined && P.n[k] < t, over = (k, t) 
 // [名前, 条件の説明, 経験値, 判定]
 const ACH = [
   ['はじめの一歩', 'はじめて完走する', 50, over('races', 1)], ['走りなれた', '10回完走する', 100, over('races', 10)], ['走り込み', '50回完走する', 300, over('races', 50)], ['鉄人', '100回完走する', 500, over('races', 100)],
-  ['12秒の壁', '100mで12秒を切る', 60, under('t100', 12)], ['10秒台', '100mで11秒を切る', 100, under('t100', 11)], ['インハイ級', '100mで10秒50を切る', 150, under('t100', 10.5)], ['サブテン', '100mで10秒を切る', 300, under('t100', 10)], ['超人', '100mで9秒80を切る', 400, under('t100', 9.8)], ['世界記録超え', '100mで9秒58を切る', 800, under('t100', 9.58)],
-  ['200m 21秒切り', '200mで21秒を切る', 100, under('t200', 21)], ['200m 20秒切り', '200mで20秒を切る', 250, under('t200', 20)], ['200mの王', '200mで19秒19を切る', 600, under('t200', 19.19)],
+  ['12秒の壁', '100mで12秒を切る', 60, under('t100', 12)], ['10秒台', '100mで11秒を切る', 100, under('t100', 11)], ['インハイ級', '100mで10秒50を切る', 150, under('t100', 10.5)], ['サブテン', '100mで10秒を切る', 300, under('t100', 10)], ['超人', '100mで9秒80を切る', 400, under('t100', 9.8)], ['世界記録タイ', '100mで9秒58を出す', 800, under('t100', 9.58)],
+  ['200m 21秒切り', '200mで21秒を切る', 100, under('t200', 21)], ['200m 20秒切り', '200mで20秒を切る', 250, under('t200', 20)], ['200mの王', '200mで19秒19を出す', 600, under('t200', 19.19)],
   ['つないだバトン', 'リレーを完走する', 80, over('relays', 1)], ['40秒切り', 'リレーで40秒を切る', 150, under('tR', 40)], ['最強の4人', 'リレーで37秒50を切る', 400, under('tR', 37.5)],
   ['6mジャンパー', '走幅跳で6m', 60, over('lj', 6)], ['7mジャンパー', '走幅跳で7m', 120, over('lj', 7)], ['8mの空', '走幅跳で8m', 300, over('lj', 8)], ['伝説の跳躍', '走幅跳で8m96', 800, over('lj', 8.96)],
   ['初優勝', '1着になる', 80, over('wins', 1)], ['勝ち癖', '10回1着になる', 200, over('wins', 10)], ['常勝', '30回1着になる', 500, over('wins', 30)],
@@ -6197,6 +6218,8 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 77, date: '12/29', title: '難易度を現実に近づけた', items: ['どの種目も世界記録が限界', '世界記録の近くは、調子と風がそろわないと出ない', '能力とスパイクの差、リズムのずれがタイムに響く', 'これまでの記録はそのまま'] },
+  { id: 76, date: '12/29', title: 'SSRバッジの条件を変更', items: ['世界王者は世界大会で1000回優勝', 'グランドスラムはすべての大会で100回ずつ優勝'] },
   { id: 75, date: '12/29', title: 'ゲームの名前が BEAM OF LIGHT に', items: ['タイトル画面を新しく'] },
   { id: 74, date: '12/29', title: 'ランキングの曲を変更', items: ['ランキングと実績の曲を新しく', 'ロッカー・ガチャ・ランキングの音量を下げた'] },
   { id: 73, date: '12/29', title: 'フレンド一覧の表示', items: ['写真の枠にオンラインの文字が入らないように'] },
@@ -6538,11 +6561,11 @@ const pbv = k => myBest(k);
 // [ID, 表示, 名前, 色, 条件の説明, 判定]
 const BADGES = [
   ['dev', 'DEV', '開発者', 'violet', '開発者だけ', () => DEV_CODES.includes(codeOf(online.id))],
-  ['wr100', 'WR', '100m 世界記録超え', 'gold', '100mで9秒58を切る', () => pbv('t100') !== null && pbv('t100') < 9.58],
-  ['wr200', 'WR', '200m 世界記録超え', 'gold', '200mで19秒19を切る', () => pbv('t200') !== null && pbv('t200') < 19.19],
-  ['wr110', 'WR', '110mH 世界記録超え', 'gold', '110mHで12秒75を切る', () => pbv('t110h') !== null && pbv('t110h') < 12.75],
-  ['wrlj', 'WR', '走幅跳 世界記録超え', 'gold', '走幅跳で8m95を超える', () => pbv('lj') !== null && pbv('lj') > 8.95],
-  ['wrr', 'WR', 'リレー 世界記録超え', 'gold', 'リレーで36秒84を切る', () => pbv('tR') !== null && pbv('tR') < 36.84],
+  ['wr100', 'WR', '100m 世界記録タイ', 'gold', '100mで9秒58を出す', () => pbv('t100') !== null && pbv('t100') <= 9.58],
+  ['wr200', 'WR', '200m 世界記録タイ', 'gold', '200mで19秒19を出す', () => pbv('t200') !== null && pbv('t200') <= 19.19],
+  ['wr110', 'WR', '110mH 世界記録タイ', 'gold', '110mHで12秒75を出す', () => pbv('t110h') !== null && pbv('t110h') <= 12.75],
+  ['wrlj', 'WR', '走幅跳 世界記録タイ', 'gold', '走幅跳で8m95を出す', () => pbv('lj') !== null && pbv('lj') >= 8.95],
+  ['wrr', 'WR', 'リレー 世界記録タイ', 'gold', 'リレーで36秒84を出す', () => pbv('tR') !== null && pbv('tR') <= 36.84],
   ['sub10', '9"', '9秒台', 'red', '100mで10秒を切る', () => pbv('t100') !== null && pbv('t100') < 10],
   ['jump8', '8m', '8mジャンパー', 'blue', '走幅跳で8m', () => pbv('lj') !== null && pbv('lj') >= 8],
   ['ih', 'IH', 'インハイ王者', 'red', 'インターハイで優勝', () => num('win_ih') > 0],
@@ -6744,7 +6767,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1229-9200';
+const UI_VER = '1229-9400';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -7914,6 +7937,12 @@ legBtn.onclick = openRelay;
 document.getElementById('home-main').prepend(legBtn);
 
 // ===== 理想のリズムから外れた連打は速くならない =====
+// 能力とスパイクの不足ぶんは遅くなる (能力99+URで以前と同じ速さ)
+const gearRate = sp => {
+  const d = 1 - (0.6 * stat('最高速') + 0.25 * stat('加速') + 0.15 * stat('持久'));
+  const sd = sp.id === 'basic' ? 0.022 : { N: 0.019, R: 0.016, SR: 0.01, SSR: 0.004, UR: 0 }[sp.tier] ?? 0.012;
+  return 1 - 0.13 * d - sd;
+};
 kick = function (p) {
   const now = C.taps[C.taps.length - 1], ideal = idealCad();
   const gap = Math.max(0.05, gait.last ? (now - gait.last) / 1000 : 1 / ideal);
@@ -7923,7 +7952,7 @@ kick = function (p) {
   const sp = currentSpike(), ty = currentType(), gone = p.x - TRACK_START_X, eff = getBlockEfficiency();
   const vmax = p.topSpeed * PACE * (gone < 30 ? eff.accel : eff.drive) * playerPace(gone);
   const tired = 1 - Math.max(0, 0.65 - C.stam) * 0.2;
-  const goal = limitTop(1.012 * vmax * cadSpeed(cad) * abilityBoost(gone) * (has('guts') ? (1 + tired) / 2 : tired));
+  const goal = limitTop(1.012 * vmax * cadSpeed(cad) * abilityBoost(gone) * (has('guts') ? (1 + tired) / 2 : tired)) * gearRate(sp);
   const push = sp.acc * ty.acc * (0.9 + stat('加速') * 0.2);
   const rate = goal > p.vx ? 1.5 * (push > 1 ? 1 + (push - 1) * 0.5 : push) : 0.8;
   const lost = dragOf(p.vx) * T;
@@ -7971,7 +8000,7 @@ ACH.push(
 );
 BADGES.push(
   ['ur', 'UR', '超激レア持ち', 'violet', 'URのスパイクを持つ', () => spikeN('UR') > 0],
-  ['sub950', '9.5', '9秒50の壁', 'gold', '100mで9秒50を切る', () => pbv('t100') !== null && pbv('t100') < 9.5],
+  ['sub950', '9.5', '9秒58の壁', 'gold', '100mで9秒58以内', () => pbv('t100') !== null && pbv('t100') <= 9.58],
   ['deco30', '彩', '装飾あつめ', 'blue', '背景と枠を30個集める', () => ownN() >= 30],
   ['fr5', '友', '人気者', 'green', 'フレンドが5人', () => P.friends.length >= 5],
   ['lv30', 'Lv', 'ベテラン', 'silver', 'レベル30になる', () => level() >= 30],
@@ -8407,7 +8436,7 @@ return module; };
     ['日本選手権王者', '日本選手権で優勝', () => n('win_jc') > 0], ['大親友', 'フレンドが10人', at(fr, 10)], ['全競技場制覇', '5つの競技場で走る', () => P.stadiums.length >= 5], ['厳選の鬼', 'ガチャを500回引く', c('rolls', 500)], ['虹の装飾', 'SSRの背景を持つ', () => P.own.some(id => BGS.some(b => b[0] === id && b[2] === 'SSR'))],
     ['鬼コーチ', 'レベル60になる', at(lv, 60)], ['50時間', 'プレイ時間50時間', at(hr, 50)], ['実績100', '実績を100個達成', at(ach, 100)], ['15連勝', '15回続けて1着', c('streakMax', 15)], ['五種目の王', '5種目すべてR級の記録', all(R5)]];
   const SSR = [
-    ['千本桜', '3000回完走する', c('races', 3000)], ['1500勝', '1500回1着になる', c('wins', 1500)], ['世界王者', '世界大会で優勝', () => n('win_world') > 0], ['グランドスラム', 'すべての大会で優勝', () => LEVELS.every(l => n('win_' + l.id) > 0)], ['9秒55', '100mで9秒55以内', tm('t100', 9.55)],
+    ['千本桜', '3000回完走する', c('races', 3000)], ['1500勝', '1500回1着になる', c('wins', 1500)], ['世界王者', '世界大会で1000回優勝', c('win_world', 1000)], ['グランドスラム', 'すべての大会で100回ずつ優勝', () => LEVELS.every(l => n('win_' + l.id) >= 100)], ['9秒60', '100mで9秒60以内', tm('t100', 9.6)],
     ['19秒19', '200mで19秒19以内', tm('t200', 19.19)], ['12秒80', '110mHで12秒80以内', tm('t110h', 12.8)], ['8m95', '走幅跳で8m95', lj(8.95)], ['伝説', 'レベル100になる', at(lv, 100)], ['200時間', 'プレイ時間200時間', at(hr, 200)]];
   const meta = {};
   let no = 0;
@@ -8648,7 +8677,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1229-9200';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1229-9400';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== やり込み: ゴースト対戦・参加標準記録・記録ノート =====
