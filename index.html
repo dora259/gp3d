@@ -178,7 +178,7 @@ window.addEventListener('orientationchange',function(){setTimeout(nudge,400);});
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-3600</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-3700</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -5943,6 +5943,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 25, date: '12/28', title: '引き継ぎの入力欄を改善', items: ['コードの貼り付け欄を新しくした', '読めないときは理由を表示'] },
   { id: 24, date: '12/28', title: '引き継ぎの不具合を修正', items: ['引き継ぐとフレンドや実績が消える不具合を修正'] },
   { id: 23, date: '12/28', title: 'レース画面とアイコン', items: ['光・影・トラックの質感を改善', 'スタートは斜め上からの視点に', '実績の画面を整理', 'フレンドのオンライン表示を追加', 'ホーム画面のアイコンを変更'] },
   { id: 22, date: '12/28', title: '見た目の調整', items: ['結果画面の名前を白に', 'リプレイのボタンを新しいデザインに', 'プロフィールの掲示板ボタンを削除'] },
@@ -6432,7 +6433,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1228-3600';
+const UI_VER = '1228-3700';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -7886,7 +7887,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-3600';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-3700';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
@@ -7898,17 +7899,19 @@ if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setIte
   // 保存データをまとめたコード (別の保存場所や新しい端末に移すため)
   const mine = () => { const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.indexOf('tfgp') === 0) o[k] = localStorage.getItem(k); } } catch (e) {} return o; };
   const makeCode = () => 'TFGP1.' + btoa(unescape(encodeURIComponent(JSON.stringify(mine()))));
+  // 前後に余分な文字があっても、コードの部分だけを読む。ダメなときは理由を返す
   const readCode = text => {
-    const m = String(text).replace(/\s/g, '').match(/^TFGP1\.([A-Za-z0-9+/=]+)$/);
-    if (!m) return false;
+    const t = String(text).replace(/[\s\u200B-\u200D\u2060\uFEFF]/g, ''), n = t.length;
+    const m = t.match(/TFGP1[.．。]([A-Za-z0-9+\/]+={0,2})/i);
+    if (!m) return `「TFGP1.」で始まる部分がありません（貼られた文字数 ${n}）`;
     try {
       const o = JSON.parse(decodeURIComponent(escape(atob(m[1])))), keys = Object.keys(o).filter(k => k.indexOf('tfgp') === 0 && typeof o[k] === 'string');
-      if (!keys.length) return false;
+      if (!keys.length) return 'データが入っていません';
       keys.forEach(k => localStorage.setItem(k, o[k]));
       // 再読み込みの直前に、今の空のデータで上書きされないようにする
       Storage.prototype.setItem = () => {};
-      return true;
-    } catch (e) { return false; }
+      return '';
+    } catch (e) { return `コードが途中で切れているか、一部が変わっています（${m[0].length}文字）`; }
   };
   const btn = 'style="background:#fbbf24;border:0;border-radius:12px;padding:10px 22px;color:#111827;font:900 15px sans-serif;margin:4px"';
   const sub = 'style="background:#1e293b;border:1px solid #475569;border-radius:10px;padding:8px 16px;color:#fff;font:800 13px sans-serif;margin:4px"';
@@ -7918,9 +7921,18 @@ if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setIte
     if (navigator.clipboard) navigator.clipboard.writeText(code).then(done, manual); else manual();
   };
   const paste = () => {
-    const text = prompt('引き継ぎコードを貼り付けてください');
-    if (text === null) return;
-    if (readCode(text)) location.reload(); else alert('コードが正しくありません');
+    const box = document.createElement('div');
+    box.id = 'code-box';
+    box.style.cssText = 'position:fixed;inset:0;z-index:100001;background:#0f172af2;color:#fff;text-align:center;padding:14px;overflow:auto;font:700 14px/1.7 sans-serif';
+    box.innerHTML = '<div>メモのコードを全部コピーして、下の欄に貼り付けてください</div>'
+      + '<textarea autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" style="display:block;width:92%;height:90px;margin:8px auto;padding:8px;border-radius:10px;color:#111827;background:#fff;font:16px monospace;-webkit-user-select:text;user-select:text;touch-action:auto"></textarea>'
+      + `<div id="code-msg" style="color:#fca5a5"></div><button data-a="ok" ${btn}>引き継ぐ</button><button data-a="no" ${sub}>やめる</button>`;
+    document.body.appendChild(box);
+    ['pointerdown', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'keydown', 'paste', 'click'].forEach(t => box.addEventListener(t, e => e.stopPropagation()));
+    const area = box.querySelector('textarea'), msg = box.querySelector('#code-msg');
+    area.oninput = () => { msg.textContent = `${area.value.length}文字`; };
+    box.querySelector('[data-a="no"]').onclick = () => box.remove();
+    box.querySelector('[data-a="ok"]').onclick = () => { const err = readCode(area.value); if (err) msg.textContent = err; else location.reload(); };
   };
 
   if ((ios || android) && !installed && window.top === window.self) {
