@@ -2,6 +2,21 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
+<script>/* 縦持ちでも横画面で表示する (ホーム画面から開いたスマホ・タブレット) */
+(function(){
+var ua=navigator.userAgent||'',mobile=/iPhone|iPad|iPod|Android/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+if(!mobile||window.top!==window.self)return;
+if(!(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches))return;
+window.stop();
+var q=location.search?location.search+'&in=1':'?in=1';
+document.documentElement.innerHTML='<head><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"><style>'
++'html,body{margin:0;padding:0;background:#0f172a;overflow:hidden;width:100%;height:100%}'
++'iframe{position:fixed;border:0;top:0;left:env(safe-area-inset-left);width:calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right));height:100vh}'
++'@media (orientation:portrait){iframe{left:0;top:env(safe-area-inset-top);width:calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom));height:100vw;transform-origin:0 0;transform:translateX(100vw) rotate(90deg)}}'
++'</style></head><body></body>';
+var f=document.createElement('iframe');f.setAttribute('allow',"autoplay; clipboard-write; fullscreen 'none'");f.src=location.pathname+q;document.body.appendChild(f);
+})();
+</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="GP 3D">
@@ -142,7 +157,7 @@
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-1300</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-1310</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -2249,20 +2264,23 @@ createRunner = function (d) {
   const put = (geo, mat, x, y, z, sx = 1, sy = 1, sz = 1, rz = 0, rx = 0) => { const m = mesh(parts, geo, mat, x, y, z, sx, sy, sz); m.rotation.set(rx, 0, rz); return m; };
   put(sph(0.102, 30, 22), skin, 0, 0.01, 0, 1.02, 1.1, 0.94);
   put(sph(0.07, 24, 16), skin, 0.022, -0.045, 0, 1.1, 0.95, 1.05);
-  put(sph(0.02), skin, 0.1, -0.012, 0, 1.15, 1.15, 0.85);
-  [-1, 1].forEach(s => {
-    put(sph(0.021), white, 0.087, 0.018, s * 0.036, 0.55, 0.85, 1.1);
-    put(sph(0.011), iris, 0.099, 0.017, s * 0.035, 0.6, 1, 1);
-    put(sph(0.0055), dark, 0.105, 0.017, s * 0.035);
-    put(sph(0.0028), white, 0.109, 0.022, s * 0.032);
-    put(sph(0.012), hair, 0.094, 0.047, s * 0.037, 0.55, 0.38, 2.1, 0, -s * 0.13);
-    put(sph(0.025), skin, -0.008, 0.002, s * 0.098, 0.75, 1.2, 0.5);
-  });
-  put(sph(0.011), lip, 0.089, -0.052, 0, 0.55, 0.45, 2);
-  const style = d.isPlayer ? +custom.hair : Math.random() * 3 | 0;
-  put(new THREE.SphereGeometry(0.11, 30, 18, 0, Math.PI * 2, 0, Math.PI * (style === 0 ? 0.4 : 0.47)), hair, -0.008, 0.02, 0, 1.04, 1.12, 0.99, 0.38);
+  [-1, 1].forEach(s => put(sph(0.025), skin, -0.008, 0.002, s * 0.098, 0.75, 1.2, 0.5));
+  // 相手は毎回ちがう見た目にする
+  const look = d.isPlayer ? null : {
+    style: Math.random() * 9 | 0, skin: pick([0xf0c4a0, 0xe3b08a, 0xd29a72, 0xc08a62, 0xa9714b, 0x8a5a3a]),
+    hair: pick([0x0d0a08, 0x14100e, 0x2a1a10, 0x4a2c17, 0x8a5a2b, 0xc9a15a, 0x7a2e18]), shoe: pick([0xbef264, 0xf472b6, 0x22d3ee, 0xfb923c, 0xef4444, 0x111827, 0xfacc15, 0xa78bfa, 0xe2e8f0]),
+    wide: 0.92 + Math.random() * 0.18
+  };
+  if (look) { skin.color.setHex(look.skin); hair.color.setHex(look.hair); shoe.color.setHex(look.shoe); }
+  const style = look ? look.style : +custom.hair;
+  if (style !== 3) put(new THREE.SphereGeometry(style === 4 ? 0.105 : 0.11, 30, 18, 0, Math.PI * 2, 0, Math.PI * (style === 0 ? 0.4 : style === 4 ? 0.22 : 0.47)), hair, -0.008, 0.02, 0, 1.04, 1.12, 0.99, 0.38);
   if (style === 1) for (let i = 0; i < 7; i++) put(new THREE.ConeGeometry(0.034, 0.09, 10), hair, 0.06 - i * 0.012, 0.115 - Math.abs(i - 3) * 0.006, (i % 3 - 1) * 0.038, 1, 1, 1, -0.9 + i * 0.1);
   if (style === 2) for (let i = 0; i < 26; i++) { const a = i * 2.4, b = 0.16 + (i % 7) * 0.13; put(sph(0.036, 10, 8), hair, -0.012 + Math.cos(a) * Math.sin(b) * 0.1, 0.035 + Math.cos(b) * 0.1, Math.sin(a) * Math.sin(b) * 0.095); }
+  if (style === 4) for (let i = 0; i < 8; i++) put(new THREE.ConeGeometry(0.03, 0.1, 8), hair, 0.075 - i * 0.022, 0.13 - Math.abs(i - 3) * 0.008, 0, 1, 1, 0.55, -0.35 + i * 0.13);
+  if (style === 5) put(sph(0.045, 14, 10), hair, -0.035, 0.145, 0);
+  if (style === 6) { put(sph(0.04, 12, 10), hair, -0.11, 0.045, 0); put(sph(0.032, 12, 10), hair, -0.145, 0.005, 0, 0.9, 1.9, 0.9, -0.6); }
+  if (style === 7) put(new THREE.CylinderGeometry(0.082, 0.098, 0.065, 20), hair, -0.01, 0.11, 0);
+  if (style === 8) { put(sph(0.125, 22, 16), hair, -0.028, 0.065, 0, 1, 0.95, 1.05); }
   // 同じ色の部品はひとつにまとめて、描画を軽くする
   const groups = new Map();
   parts.children.forEach(m => { m.updateMatrix(); const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); g.applyMatrix4(m.matrix); if (!groups.has(m.material)) groups.set(m.material, []); groups.get(m.material).push(g); });
@@ -2295,11 +2313,20 @@ createRunner = function (d) {
     return { shoulder, elbow };
   };
   const legL = leg(-0.098), legR = leg(0.098), armL = arm(-0.215), armR = arm(0.215);
+  if (look) {
+    const chance = p => Math.random() < p, tone = () => M(pick([0xffffff, 0x111827, 0xdc2626, 0x2563eb, 0xfacc15, 0x10b981, 0xec4899]), 0.5);
+    if (chance(0.3)) { const band = mesh(head, new THREE.TorusGeometry(0.1, 0.011, 8, 28), tone(), -0.004, 0.058, 0); band.rotation.set(Math.PI / 2, 0.22, 0); band.scale.set(1.05, 0.97, 1.5); }
+    if (chance(0.3)) { const m = tone(); (chance(0.5) ? [armL] : [armL, armR]).forEach(a => mesh(a.elbow, lathe([[-0.255, 0.031], [-0.16, 0.037], [-0.07, 0.048], [-0.02, 0.041]]), m)); }
+    else if (chance(0.3)) { const m = tone(); [armL, armR].forEach(a => mesh(a.elbow, new THREE.CylinderGeometry(0.035, 0.033, 0.05, 12), m, 0, -0.23, 0)); }
+    if (chance(0.3)) { const m = tone(); [legL, legR].forEach(l => mesh(l.knee, lathe([[-0.42, 0.04], [-0.33, 0.046], [-0.2, 0.067], [-0.12, 0.066], [-0.1, 0.05]]), m, -0.008)); }
+    if (chance(0.25)) [legL, legR].forEach(l => mesh(l.hipJoint, lathe([[-0.445, 0.056], [-0.38, 0.064], [-0.28, 0.082], [-0.24, 0.07]]), pants));
+    look.pants = pants;
+  }
   root.position.set(TRACK_START_X, 0, getLaneZ(d.laneNum));
   root.updateMatrixWorld(true);
   skinned.forEach(([m, j0, j1]) => m.bind(new THREE.Skeleton([j0, j1]), m.matrixWorld));
   scene.add(root);
-  return { ...d, skinMat: skin, hairMat: hair, root, hips, torso, legL, legR, armL, armR,
+  return { ...d, kit: look, skinMat: skin, hairMat: hair, root, hips, torso, legL, legR, armL, armR,
     rt: 0.12 + Math.random() * 0.07, x: TRACK_START_X, y: 0, vx: 0, phase: 0, finished: false, finishTime: null };
 };
 
@@ -5244,6 +5271,51 @@ setupEntities = function () {
 };
 setupEntities();
 
+// ===== 相手の見た目: 毎レースちがう選手にする =====
+const KIT_COLORS = [0x2563eb, 0xdc2626, 0x059669, 0x7c3aed, 0xdb2777, 0x0891b2, 0xf8fafc, 0x111827, 0xea580c, 0x65a30d, 0x9f1239, 0x1e3a8a, 0x0d9488, 0xfacc15, 0x6b7280, 0x38bdf8];
+const shuffle = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]);
+const hex = c => '#' + c.toString(16).padStart(6, '0');
+function kit(main, sub, pattern, pref, bib) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+  const x = c.getContext('2d');
+  x.fillStyle = hex(main); x.fillRect(0, 0, 512, 256);
+  x.fillStyle = hex(sub);
+  if (pattern === 0) { x.fillRect(0, 200, 512, 16); x.fillRect(0, 226, 512, 8); }
+  if (pattern === 1) for (let y = 20; y < 256; y += 56) x.fillRect(0, y, 512, 22);
+  if (pattern === 2) for (let u = 10; u < 512; u += 46) x.fillRect(u, 0, 14, 256);
+  if (pattern === 3) for (let u = -256; u < 512; u += 256) { x.beginPath(); x.moveTo(u, 256); x.lineTo(u + 70, 256); x.lineTo(u + 326, 0); x.lineTo(u + 256, 0); x.fill(); }
+  if (pattern === 4) x.fillRect(0, 150, 512, 106);
+  if (pattern === 5) [0, 256, 512].forEach(u => x.fillRect(u - 34, 0, 68, 256));
+  if (pattern === 6) { x.beginPath(); x.moveTo(0, 40); for (let u = 0; u <= 512; u += 64) x.lineTo(u, u % 128 ? 90 : 40); for (let u = 512; u >= 0; u -= 64) x.lineTo(u, u % 128 ? 120 : 70); x.fill(); }
+  x.textAlign = 'center'; x.font = '900 54px sans-serif'; x.lineWidth = 8; x.strokeStyle = '#000a'; x.fillStyle = '#fff';
+  [0, 256, 512].forEach(u => { x.strokeText(pref, u, 110); x.fillText(pref, u, 110); });
+  [128, 384].forEach(u => { x.fillStyle = '#fff'; x.fillRect(u - 45, 70, 90, 80); x.fillStyle = '#111'; x.fillText(bib, u, 130); });
+  return new THREE.CanvasTexture(c);
+}
+const setupDress = setupEntities;
+setupEntities = function () {
+  setupDress();
+  const colors = shuffle(KIT_COLORS), patterns = shuffle([0, 1, 2, 3, 4, 5, 6, 0, 3, 1]);
+  game.runners.forEach((r, i) => {
+    if (r.isPlayer || r.peer) return;
+    const main = colors[i % colors.length];
+    const sub = pick(KIT_COLORS.filter(c => c !== main));
+    const pants = pick([0x111827, 0x111827, 0x0b1f4d, main === 0xf8fafc ? 0x7f1d1d : main, 0x374151]);
+    [r, ...(r.queue || [])].forEach(m => {
+      if (!m || !m.root) return;
+      if (m.kit) m.kit.pants.color.setHex(pants);
+      const chest = m.torso.children[0];
+      // 体格
+      if (m.kit) chest.scale.set(0.72 * m.kit.wide, 1, 1.14 * m.kit.wide);
+      // 総体は学校のユニフォームのまま
+      if (sotai) return;
+      const old = chest.material;
+      chest.material = new THREE.MeshStandardMaterial({ map: kit(main, sub, patterns[i % patterns.length], r.pref || '', r.bib), transparent: old.transparent, opacity: old.opacity });
+    });
+  });
+};
+setupEntities();
+
     window.onload = function() {
       loadBlockConfig();
       refreshMenuPB();
@@ -5258,7 +5330,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-1300';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-1310';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
@@ -5293,7 +5365,7 @@ if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setIte
     if (readCode(text)) location.reload(); else alert('コードが正しくありません');
   };
 
-  if ((ios || android) && !installed) {
+  if ((ios || android) && !installed && window.top === window.self) {
     const gate = document.createElement('div');
     gate.id = 'install-gate';
     gate.style.cssText = 'position:fixed;inset:0;z-index:100000;background:#0f172a;color:#fff;overflow:auto;text-align:center;padding:18px;font:700 14px/1.8 sans-serif';
