@@ -140,7 +140,7 @@
   <div class="line"></div>
   <div class="t">TRACK &amp; FIELD<br>GRAND PRIX 3D</div>
   <div class="by">制作：Keijiro</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-0650</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1228-1120</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -3829,14 +3829,17 @@ const hashForm = s => FORMS[[...String(s)].reduce((h, c) => (h * 31 + c.charCode
 stride = function (m, phase, amt, st) {
   const f = m.form || st.form || BASE_FORM, K = SHAPE[m.kind] || SHAPE.all, lean = -m.torso.rotation.z, t = phase / (Math.PI * 2) * f.freq * K.freq;
   const legs = [legs3(t), legs3(t + 0.5)];
+  // ピッチ: 1.0 で小さくゆったり、5.0 以上で大きく激しく
+  const q = m.cad === undefined ? 1 : Math.max(0, Math.min(1.15, (m.cad - 1.5) / 3.5));
+  const big = 0.5 + 0.5 * q, arms = 0.4 + 0.6 * q;
   [[m.legL, m.armL, 0], [m.legR, m.armR, 1]].forEach(([leg, arm, i]) => {
     const [hip, knee, ankle] = legs[i];
     if (leg.ankle) leg.ankle.rotation.z = ankle * amt;
     // 前は「もも上げ」、後ろは「蹴り出し」の大きさ
-    const h = hip > 0 ? Math.min(1.68, hip * 1.14 * f.lift * K.front) : Math.max(-0.95, hip * (f.back || 1) * K.back);
+    const h = hip > 0 ? Math.min(1.72, hip * 1.28 * f.lift * K.front * big) : Math.max(-1.12, hip * 1.2 * (f.back || 1) * K.back * big);
     leg.hipJoint.rotation.z = h * amt - 0.3 * Math.max(0, lean - 0.3);
-    leg.knee.rotation.z = -0.1 + (Math.max(-2.5, knee * f.heel * K.heel) + 0.1) * amt;
-    const swing = Math.max(-1.85, Math.min(1.05, (legs[1 - i][0] - 0.36) * 1.45 * f.arm * K.arm - 0.3)) * amt;
+    leg.knee.rotation.z = -0.1 + (Math.max(-2.55, knee * f.heel * K.heel * (0.6 + 0.4 * q)) + 0.1) * amt;
+    const swing = Math.max(-2.05, Math.min(1.25, ((legs[1 - i][0] - 0.36) * 1.72 * f.arm * K.arm - 0.3) * arms)) * amt;
     arm.shoulder.rotation.z = lean + swing;
     arm.elbow.rotation.z = f.elbow + 0.1 + swing * (0.285 + 0.165 * Math.tanh(swing * 4));
   });
@@ -4342,7 +4345,7 @@ function lively() {
   const zoom = 1 + 0.2 * speed;
   if (Math.abs(camera.zoom - zoom) > 0.002) { camera.zoom += (zoom - camera.zoom) * Math.min(1, dt * 3); camera.updateProjectionMatrix(); }
   shake = Math.max(0, shake - dt);
-  if (shake > 0) { camera.position.x += (Math.random() - 0.5) * shake * 0.25; camera.position.y += (Math.random() - 0.5) * shake * 0.25; }
+  if (shake > 0) camera.position.y += Math.sin(now / 24) * shake * 0.09;
   flash = Math.max(0, flash - dt * 3.5); flashEl.style.opacity = flash;
   streaks.forEach(s => {
     const a = Math.max(0, speed - 0.65) * 1.6;
@@ -4461,10 +4464,12 @@ setupEntities = function () {
 const poseTap = animateRunnerPose;
 animateRunnerPose = function (r, dt) {
   if (r.isPlayer && game.phase === 'running' && game.screen !== 'blocks') {
-    // 脚はタップした歩数ぶんだけ回る。やめると振りの勢いが弱まって止まる
-    if (gait.pos >= gait.goal) gait.w *= Math.exp(-dt / 0.3);
-    gait.vw = (gait.vw || 0) + (gait.w - (gait.vw || 0)) * Math.min(1, dt * 9);
-    gait.pos = Math.min(gait.goal + 0.6, gait.pos + gait.vw * dt);
+    // 脚の回転はピッチに合わせてなめらかに変える。遅いピッチはゆったり、速いピッチは一気に回る
+    const tapped = gait.last && performance.now() - gait.last < 450;
+    const want = C.cad ? 5 * Math.pow(C.cad / 5, 1.5) : tapped ? 3 : 0;
+    gait.vw = (gait.vw || 0) + (want - (gait.vw || 0)) * (1 - Math.exp(-dt * (want ? 5 : 3)));
+    gait.pos += gait.vw * dt;
+    r.cad = (r.cad ?? 3) + ((C.cad || (tapped ? 3 : 1)) - (r.cad ?? 3)) * (1 - Math.exp(-dt * 4));
     const f = r.form || (r.style && r.style.form) || BASE_FORM, K = SHAPE[r.kind] || SHAPE.all;
     r.phase = Math.PI * gait.pos / (f.freq * K.freq);
   }
@@ -4798,6 +4803,79 @@ setupEntities = function () {
   })));
 };
 
+
+// ===== カメラの距離 (設定で変えられる) =====
+const CAMS = [['とても近い', 0.46], ['近い', 0.6], ['ふつう', 0.74], ['遠い', 0.98], ['とても遠い', 1.28]];
+let camNo = 2;
+try { const v = localStorage.getItem('tfgp_cam'); if (v !== null && CAMS[+v]) camNo = +v; } catch (e) {}
+document.getElementById('vol-range').parentElement.insertAdjacentHTML('afterend', `<label style="display:block;text-align:left">カメラの距離 <b id="cam-name">${CAMS[camNo][0]}</b><input id="cam-range" type="range" min="0" max="4" step="1" value="${camNo}" style="width:100%"></label>`);
+document.getElementById('cam-range').oninput = e => {
+  camNo = +e.target.value; document.getElementById('cam-name').textContent = CAMS[camNo][0];
+  try { localStorage.setItem('tfgp_cam', camNo); } catch (err) {}
+};
+const drawNear = renderer.render;
+renderer.render = (s, c) => {
+  if (game.screen === 'match' && game.player && game.player.root && !(game.phase === 'finished' && game.endAt && performance.now() - game.endAt > 1900)) {
+    const o = game.player.root.position, h = game.player.root.rotation.y, k = CAMS[camNo][1], d = 9 * k;
+    c.position.set(o.x + Math.sin(h) * d, 1.15 + 2.3 * k + o.y * 0.4, o.z + Math.cos(h) * d);
+    c.lookAt(o.x, 0.95 + 0.7 * k + o.y * 0.6, o.z);
+  }
+  drawNear(s, c);
+};
+
+// ===== 足が地面をとらえて、蹴ったら浮く =====
+const poseGround = animateRunnerPose;
+animateRunnerPose = function (r, dt) {
+  poseGround(r, dt);
+  if (game.screen === 'blocks' || !(game.phase === 'running' || game.phase === 'finished') || r.vx < 1 || r.y > 0.08 || r.clear) return;
+  const reachOf = l => { const a = l.hipJoint.rotation.z, b = l.knee.rotation.z; return 0.45 * Math.cos(a) + 0.43 * Math.cos(a + b); };
+  const f = r.form || (r.style && r.style.form) || BASE_FORM, K = SHAPE[r.kind] || SHAPE.all;
+  const t = r.phase / (Math.PI * 2) * f.freq * K.freq, u = ((t % 0.5) + 0.5) % 0.5;
+  const air = u > 0.22 ? Math.sin(Math.PI * (u - 0.22) / 0.28) : 0;
+  const want = Math.max(reachOf(r.legL), reachOf(r.legR)) + 0.075 + 0.11 * air * K.bounce * f.bounce * Math.min(1, r.vx / 8);
+  // 号砲直後は少しずつ切り替える
+  const w = Math.min(1, r.soft ? r.soft.t / 0.5 : 0) * Math.min(1, (r.vx - 1) / 3);
+  r.hips.position.y += (want - r.hips.position.y) * w;
+};
+
+// ===== 軽くする: 同じ関節の同じ色の部品をまとめる =====
+const runnerHeavy = createRunner;
+createRunner = function (d) {
+  const r = runnerHeavy(d), chest = r.torso.children[0], groups = [];
+  r.root.traverse(o => { if (o.isGroup) groups.push(o); });
+  groups.forEach(g => {
+    const by = new Map();
+    g.children.forEach(m => { if (m.isMesh && !m.isSkinnedMesh && m !== chest && !m.material.map && !m.children.length) { if (!by.has(m.material)) by.set(m.material, []); by.get(m.material).push(m); } });
+    by.forEach((list, mat) => {
+      if (list.length < 2) return;
+      const parts = list.map(m => { m.updateMatrix(); const x = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); x.applyMatrix4(m.matrix); return x; });
+      const geo = new THREE.BufferGeometry();
+      ['position', 'normal'].forEach(n => { const a = new Float32Array(parts.reduce((s, x) => s + x.attributes[n].array.length, 0)); let o = 0; parts.forEach(x => { a.set(x.attributes[n].array, o); o += x.attributes[n].array.length; }); geo.setAttribute(n, new THREE.BufferAttribute(a, 3)); });
+      const one = new THREE.Mesh(geo, mat); one.castShadow = true;
+      list.forEach(m => g.remove(m)); g.add(one);
+    });
+  });
+  return r;
+};
+// 画面の上のぼかし効果は重いので試合中は切る
+document.head.insertAdjacentHTML('beforeend', '<style>#screen-match * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }</style>');
+// それでも重い端末では、解像度を少し下げてなめらかさを優先する
+let lastAt = 0, slow = 0, frames = 0, ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+const drawPace = renderer.render;
+renderer.render = (s, c) => {
+  const now = performance.now();
+  if (game.screen === 'match' && game.phase === 'running' && now - lastAt < 200) {
+    frames++; if (now - lastAt > 22) slow++;
+    if (frames >= 90) {
+      if (slow > 30 && ratio > 1) { ratio = Math.max(1, ratio - 0.25); renderer.setPixelRatio(ratio); renderer.setSize(window.innerWidth, window.innerHeight); }
+      frames = slow = 0;
+    }
+  }
+  lastAt = now;
+  drawPace(s, c);
+};
+setupEntities();
+
     window.onload = function() {
       loadBlockConfig();
       refreshMenuPB();
@@ -4812,7 +4890,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1228-0650';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1228-1120';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 </body>
 </html>
