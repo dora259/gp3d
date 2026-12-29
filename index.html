@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1229-10070</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1229-10080</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -3008,8 +3008,8 @@ startMatch = function () {
     // ===== 選手タイプ (キャラクリエイト) =====
 var TYPES = [
   { id: 'all', name: 'バランス型', acc: 1, drain: 1, top: 1, pitch: 0, note: 'くせがない' },
-  { id: 'early', name: '前半型', acc: 1.2, drain: 1.35, top: 1, pitch: 0, note: '飛び出しが速いが体力が減りやすい' },
-  { id: 'late', name: '後半型', acc: 0.86, drain: 0.6, top: 1.01, pitch: 0, note: '出だしは遅いが終盤に強い' },
+  { id: 'early', name: '前半型', acc: 1.5, drain: 1.35, top: 1, pitch: 0, note: '飛び出しが速いが体力が減りやすい' },
+  { id: 'late', name: '後半型', acc: 0.9, drain: 0.6, top: 1.01, pitch: 0, note: '出だしは遅いが終盤に強い' },
   { id: 'pitch', name: 'ピッチ型', acc: 1.08, drain: 1.1, top: 1.004, pitch: 0, note: '5.0より速く刻んでも落ちにくい' },
   { id: 'stride', name: 'ストライド型', acc: 0.94, drain: 0.95, top: 1.012, pitch: 0, note: '5.0より遅くても落ちにくい' }
 ];
@@ -3398,11 +3398,23 @@ function spec(c) {
   return SPECS[all.indexOf(Math.max(...all))];
 }
 const hasS = c => STATS.some(k => c.iv[k] >= 90);
-const specTag = c => `<i class="spec">${spec(c)}</i>`;
+const specTag = c => `<span class="tags">${rankTag(c)}<i class="spec">${spec(c)}</i></span>`;
 const raceEv = () => relay ? 'リレー' : game.mode === 'longjump' ? '走幅跳' : hur ? '110mH' : m200 ? '200m' : m60 ? '60m' : '100m';
-document.head.insertAdjacentHTML('beforeend', '<style>i.spec{display:inline-block;font-style:normal;font-weight:700;font-size:11px;line-height:1.5;color:#111;background:#ffb52e;border-radius:4px;padding:0 4px;white-space:nowrap;text-shadow:none;justify-self:start}</style>');
+document.head.insertAdjacentHTML('beforeend', '<style>i.spec{display:inline-block;font-style:normal;font-weight:700;font-size:11px;line-height:1.5;color:#111;background:#ffb52e;border-radius:4px;padding:0 4px;white-space:nowrap;text-shadow:none;justify-self:start}.tags{display:inline-flex;align-items:center;gap:4px;justify-self:start}b.rkt{font-size:18px;font-weight:900;min-width:14px}</style>');
 const stat = (k, c = me()) => Math.min(99, (c.iv[k] ?? 50) + (c.id !== 'iku-run' && spec(c) === raceEv() ? 8 : 0)) / 99;
-const overall = c => letter(STATS.reduce((s, k) => s + c.iv[k], 0) / STATS.length);
+// ランクは一番高い能力で決まる (下のランクの選手は、上のランクの能力を持たない)
+const overall = c => letter(Math.max(15, ...STATS.map(k => c.iv[k] ?? 15)));
+// [ランク, 能力の下限, ランクの下限, 上限, ガチャの確率]
+const RANKS = [['S', 75, 90, 99, 0.0001], ['A', 60, 75, 89, 0.01], ['B', 45, 60, 74, 0.25], ['C', 30, 45, 59, 0.34], ['D', 15, 30, 44, 0.26], ['E', 15, 15, 29, 0.1399]];
+function rollStats() {
+  let x = Math.random(), r = RANKS[RANKS.length - 1];
+  for (const t of RANKS) { if (x < t[4]) { r = t; break; } x -= t[4]; }
+  const iv = Object.fromEntries(STATS.map(k => [k, rnd(r[1], r[3])]));
+  iv[pick(STATS)] = rnd(r[2], r[3]); // 1つは必ずそのランクの能力
+  return iv;
+}
+const rankRate = () => `<table class="rt"><tr><th>ランク</th><th>提供割合</th></tr>${RANKS.map(r => `<tr><td><b style="color:${LCOL[r[0]]}">${r[0]}</b></td><td>${pct(r[4])}</td></tr>`).join('')}</table>`;
+const rankTag = c => `<b class="rkt" style="color:${LCOL[overall(c)]}">${overall(c)}</b>`;
 function applyChar(c) { Object.assign(custom, Object.fromEntries(LOOK.map(k => [k, c[k]])), { name: c.name }); scaleH(); }
 applyChar(active());
 // ピッチ5.0が最速。ずれるほど遅くなる
@@ -3434,7 +3446,7 @@ const gacha = panel();
 function roll() {
   const some = (o, n) => Object.keys(o).sort(() => Math.random() - 0.5).slice(0, n);
   const good = some(GOOD, pick([0, 1, 1, 1, 2, 2, 3])), bad = some(BAD, pick([0, 0, 1, 1, 2])).filter(k => !(k === 'slow' && good.includes('rocket')) && !(k === 'fade' && good.includes('kick')) && !(k === 'butter' && good.includes('baton')) && !(k === 'nervous' && good.includes('big')));
-  return { id: newId(), name: randomName(), iv: Object.fromEntries(STATS.map(k => [k, rnd(1, 99)])), ab: [...good, ...bad], drive: rnd(15, 27), type: pick(TYPES).id, cm: rnd(158, 192), hair: String(rnd(0, 2)), haircolor: pick(['#14100e', '#2b1d12', '#4a2c17', '#8a5a2b']), skin: pick(['#c98e68', '#e0ac7e', '#a9714b', '#d49a6a']) };
+  return { id: newId(), name: randomName(), iv: rollStats(), ab: [...good, ...bad], drive: rnd(15, 27), type: pick(TYPES).id, cm: rnd(158, 192), hair: String(rnd(0, 2)), haircolor: pick(['#14100e', '#2b1d12', '#4a2c17', '#8a5a2b']), skin: pick(['#c98e68', '#e0ac7e', '#a9714b', '#d49a6a']) };
 }
 const chip = k => { const g = GOOD[k], a = g || BAD[k]; return a ? `<span style="display:inline-block;margin:2px;padding:2px 8px;border-radius:6px;background:${g ? '#1d4ed8' : '#b91c1c'}">${a[0]}<small style="opacity:.8">　${a[1]}</small></span>` : ''; };
 const card = (c, buttons) => `<div style="max-width:640px;margin:8px auto;padding:8px;border:2px solid ${c.id === activeId ? '#4ade80' : '#334155'};border-radius:12px;background:#0f172a">
@@ -4198,7 +4210,7 @@ refreshChip(); checkAch(); pushRanking();
 document.head.insertAdjacentHTML('beforeend', `<style>
 #btn-jump-action { display: none !important; }
 #locker-list { max-width: 720px; margin: 8px auto; }
-.lk { display: grid; grid-template-columns: 50px 1.6fr 1fr 52px 52px 52px 52px 52px; gap: 4px; align-items: center; width: 100%; padding: 8px; border: 2px solid #334155; border-radius: 10px; background: #0f172a; color: #fff; font: 700 13px sans-serif; text-align: left; margin-top: 4px; }
+.lk { display: grid; grid-template-columns: 80px 1.6fr 1fr 52px 52px 52px 52px 52px; gap: 4px; align-items: center; width: 100%; padding: 8px; border: 2px solid #334155; border-radius: 10px; background: #0f172a; color: #fff; font: 700 13px sans-serif; text-align: left; margin-top: 4px; }
 .lk span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lk span:nth-child(n+4) { text-align: right; font-family: monospace; }
 .lk.head { background: none; border-color: transparent; color: #94a3b8; font-size: 11px; padding-top: 0; padding-bottom: 0; }
@@ -5580,12 +5592,12 @@ setupEntities();
 // [レースの進み具合, その地点で出せる速さの倍率]
 const PACES = {
   all: [[0, 1], [0.55, 1.008], [1, 0.99]],
-  early: [[0, 1.07], [0.25, 1.05], [0.5, 1.01], [0.75, 0.965], [1, 0.92]],
-  late: [[0, 0.925], [0.3, 0.95], [0.55, 1], [0.75, 1.055], [1, 1.05]],
+  early: [[0, 1.11], [0.3, 1.08], [0.5, 0.99], [0.75, 0.92], [1, 0.885]],
+  late: [[0, 0.932], [0.3, 0.95], [0.55, 1.02], [0.75, 1.1], [1, 1.125]],
   pitch: [[0, 1.03], [0.5, 1.012], [1, 0.97]],
   stride: [[0, 0.955], [0.35, 0.985], [0.65, 1.04], [1, 1.01]]
 };
-const PACE_ACC = { all: 1, early: 1.1, late: 0.92, pitch: 1.04, stride: 0.96 };
+const PACE_ACC = { all: 1, early: 1.25, late: 0.9, pitch: 1.04, stride: 0.96 };
 const sprintRace = () => game.mode === '100m' && !relay && !hur;
 function paceAt(kind, u) {
   const k = PACES[kind] || PACES.all;
@@ -5594,7 +5606,8 @@ function paceAt(kind, u) {
   return k[k.length - 1][1];
 }
 const paceCPU = (r, gone) => sprintRace() && r.paced ? 1 + (paceAt(r.kind, gone / (m60 ? 100 : TRACK_FINISH_X - TRACK_START_X)) - 1) * r.paced : 1;
-const playerPace = gone => sprintRace() ? paceAt(currentType().id, gone / (TRACK_FINISH_X - TRACK_START_X)) : 1;
+// 型の差は100mではっきり出す。60mと200mは半分の強さ
+const playerPace = gone => sprintRace() ? 1 + (paceAt(currentType().id, gone / (TRACK_FINISH_X - TRACK_START_X)) - 1) * (m60 || m200 ? 0.5 : 1) : 1;
 const typeTag = r => { const t = sprintRace() && TYPES.find(o => o.id === (r.isPlayer ? currentType().id : r.kind)); return t ? ` <small style="color:#94a3b8">${t.name}</small>` : ''; };
 // 型を入れてもゴールタイムの実力は変えず、展開だけが変わるように最高速を合わせる
 function goalTime(r) {
@@ -5643,7 +5656,7 @@ setupEntities = function () {
     r.paced = 0;
     let want = goalTime(r);
     if (times) { want = times[dealt++]; r.fade = Math.min(r.fade || 0, 0.01); r.accelFactor = 1.15 + Math.random() * 0.2; r.delay = 0.12 + Math.random() * 0.05; r.rt = r.delay; r.kick = 3.6; }
-    r.paced = 0.55 + Math.random() * 0.3;
+    r.paced = r.kind === 'early' || r.kind === 'late' ? 0.85 + Math.random() * 0.15 : 0.55 + Math.random() * 0.3;
     r.accelFactor *= PACE_ACC[r.kind] || 1;
     let lo = r.topSpeed * 0.6, hi = r.topSpeed * 1.6;
     for (let i = 0; i < 16; i++) { r.topSpeed = (lo + hi) / 2; if (goalTime(r) > want) lo = r.topSpeed; else hi = r.topSpeed; }
@@ -6293,6 +6306,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+    { id: 89, date: '12/29', title: 'ランク制の復活と走りの型の強化', items: ['選手はS〜Eランク。下のランクはSやAの能力を持ちません(今いる選手の能力もそろえました)', '前半型は序盤、後半型は終盤の速さがはっきり出ます', '記録が関わる実績とバッジは一からになります', '選手ガチャの1回引きが動かない不具合を直しました'] },
     { id: 88, date: '12/29', title: '公式記録とランキングを新しくしました', items: ['今の難易度の記録だけを公式記録にします', 'これまでの自己ベストは参考記録に移しました(記録ノートで見られます)', '育成モードは入部候補3人から選びます'] },
     { id: 87, date: '12/29', title: '育成モードの大会が予選からに', items: ['大会が予選・準決勝・決勝の勝ち上がりになりました', 'プロテインとテーピングは使い切るまで次が使えません', '宮城の学校名を一部変更しました'] },
     { id: 86, date: '12/29', title: '専門種目と見やすさの改善', items: ['選手ごとに専門種目を追加(専門種目を走ると強くなる)', '選手の総合評価をなくしました', '60mのランキングにフレンドの記録も表示', 'ハードルの操作をやさしくしました', 'ロッカー画面をすっきりさせました', '結果の掲示板の学校名を見やすくしました'] },
@@ -6803,11 +6817,11 @@ function drawShop() {
   const own = `<div>所持 ${svg('coin')} <b style="font-size:18px">${P.coin}</b></div>`;
   if (shopTab === 'run') {
     const full = locker.length >= 30;
-    body = own + `<button class="pull" data-a="run">選手ガチャを引く　${svg('coin')} ${GACHA_COST}</button><div style="color:#f87171">${full ? 'ロッカーがいっぱいです' : shopMsg}</div>`
+    body = own + rankRate() + `<button class="pull" data-a="run">選手ガチャを引く　${svg('coin')} ${GACHA_COST}</button><div style="color:#f87171">${full ? 'ロッカーがいっぱいです' : shopMsg}</div>`
       + (drawn ? card(drawn, `<div><button ${BTN} data-a="keep">ロッカーに入れる（${locker.length}/30）</button></div>`) : '')
       + `<table class="rt"><tr><th>型</th><th>提供割合</th></tr>${TYPES.map(t => `<tr><td>${t.name}</td><td>${pct(1 / TYPES.length)}</td></tr>`).join('')}</table>`
       + `<table class="rt"><tr><th>得意な特殊能力の数（目安）</th><th>割合</th></tr>${[[0, 1], [1, 3], [2, 2], [3, 1]].map(([n, w]) => `<tr><td>${n}個</td><td>${pct(w / 7)}</td></tr>`).join('')}</table>`
-      + `<div style="color:#8b95a1;font-size:11px">能力は5項目それぞれ1〜99が同じ確率で決まります</div>`;
+      + `<div style="color:#8b95a1;font-size:11px">下のランクの選手は、上のランクの能力を持ちません</div>`;
   } else {
     const rows = Object.entries(RARE).map(([r, [col, w]]) => {
       const items = [...BGS.map(x => [x, '背景']), ...BFRAMES.map(x => [x, '枠'])].filter(([x]) => x[2] === r && !x[4] && x[0] !== 'navy' && x[0] !== 'none');
@@ -6820,7 +6834,8 @@ function drawShop() {
 <div>${[['run', '選手'], ['deco', 'バナー装飾']].map(([k, n]) => tab(k === shopTab, `data-t="${k}"`, n)).join('')}</div>${body}`;
 }
 // ロッカー側の処理(支払い・実績・保存)をそのまま使う
-const lockerPress = a => { showLocker(); const b = gacha.querySelector(`[data-a="${a}"]`); if (b) b.click(); gacha.style.display = 'none'; };
+// ロッカー側にボタンが無くても動くように、無ければその場で作って押す
+const lockerPress = a => { showLocker(); let b = gacha.querySelector(`[data-a="${a}"]`); if (!b) { b = document.createElement('button'); b.dataset.a = a; gacha.appendChild(b); } b.click(); gacha.style.display = 'none'; };
 shopPanel.onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   const { a, t } = b.dataset;
@@ -6851,7 +6866,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1229-10070';
+const UI_VER = '1229-10080';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -7238,7 +7253,7 @@ shopPanel.onclick = e => {
   gachaPress(e);
   if (a === 'run' && drawn && drawn !== was) {
     const c = drawn, rank = overall(c);
-    showGot(LCOL[rank], `<div class="nm">${specTag(c)} ${clean(c.name)}</div><div class="sub">${(TYPES.find(t => t.id === c.type) || TYPES[0]).name}　${+c.cm}cm</div><div class="sts">${STATS.map(k => `<div>${k}<b style="color:${LCOL[letter(c.iv[k])]}">${letter(c.iv[k])}</b>${+c.iv[k]}</div>`).join('')}</div><div>${c.ab.map(chip).join('')}</div>`,
+    showGot(LCOL[rank], `<div class="rk">${rank}</div><div class="nm"><i class="spec">${spec(c)}</i> ${clean(c.name)}</div><div class="sub">${(TYPES.find(t => t.id === c.type) || TYPES[0]).name}　${+c.cm}cm</div><div class="sts">${STATS.map(k => `<div>${k}<b style="color:${LCOL[letter(c.iv[k])]}">${letter(c.iv[k])}</b>${+c.iv[k]}</div>`).join('')}</div><div>${c.ab.map(chip).join('')}</div>`,
       (locker.length < 30 ? '<button class="main" data-g="keep">ロッカーに入れる</button>' : '') + '<button data-g="ok">とじる</button>');
     if (rank === 'S' || rank === 'A') se('rare');
   }
@@ -7487,9 +7502,9 @@ pickPanel.onclick = e => {
 let rateOpen = '';
 const gArt = (body, col) => `<svg class="gart" viewBox="0 0 512 512" style="color:${col}">${body}</svg>`;
 function rateTables(k) {
-  if (k === 'run') return `<table class="rt"><tr><th>型</th><th>提供割合</th></tr>${TYPES.map(t => `<tr><td>${t.name}</td><td>${pct(1 / TYPES.length)}</td></tr>`).join('')}</table>
+  if (k === 'run') return rankRate() + `<table class="rt"><tr><th>型</th><th>提供割合</th></tr>${TYPES.map(t => `<tr><td>${t.name}</td><td>${pct(1 / TYPES.length)}</td></tr>`).join('')}</table>
 <table class="rt"><tr><th>得意な特殊能力の数（目安）</th><th>割合</th></tr>${[[0, 1], [1, 3], [2, 2], [3, 1]].map(([n, w]) => `<tr><td>${n}個</td><td>${pct(w / 7)}</td></tr>`).join('')}</table>
-<div class="note">能力は5項目それぞれ1〜99が同じ確率で決まります</div>`;
+<div class="note">下のランクの選手は、上のランクの能力を持ちません</div>`;
   return '<div class="note">持っている物が出たら30本戻ります。付け替えは「フレンド → マイバナー」</div>' + Object.entries(RARE).map(([r, [col, w]]) => {
     const items = [...BGS.map(x => [x, '背景']), ...BFRAMES.map(x => [x, '枠'])].filter(([x]) => x[2] === r && !x[4] && x[0] !== 'navy' && x[0] !== 'none');
     return `<table class="rt"><tr><th style="color:${col}">${r}　合計 ${w}%</th><th>1つあたり</th></tr>${items.map(([x, kind]) => `<tr><td><span class="sw" style="${kind === '背景' ? 'background:' + x[3] : x[3] + ';border-width:3px'}"></span>${kind}「${x[1]}」${P.own.includes(x[0]) ? ' <small style="color:#4ade80">所持</small>' : ''}</td><td>${pct(w / 100 / items.length)}</td></tr>`).join('')}</table>`;
@@ -7501,7 +7516,7 @@ drawShop = function () {
 <h3 style="color:${col};text-shadow:0 0 10px ${col}">${title}</h3>${gArt(art, col)}<p>${sub}</p><button class="pull" data-a="${a}">引く　${svg('coin')} ${a === 'run' ? GACHA_COST : 100}</button></div>`;
   const full = locker.length >= 30;
   shopPanel.innerHTML = `<div class="ptop"><span>ガチャ</span><em>${svg('coin')} ${P.coin}</em></div><button ${BTN} data-a="close">閉じる</button>
-<div class="gwrap">${card2('run', 'run', '選手ガチャ', '#ffb52e', "<path fill=\"currentColor\" d=\"M169.53 16.344L259.345 88L337 92.28l-1.03 18.657l-161.376-8.906l-118.78-4.905l227.28 68.03l-197.72 246.75l-14.53-17.655l-49.22 96.625l248.69-202.78l51.81 11.592l-38.78 40.594L270.5 329.5l-57.28 84.125L444.843 273.47L328 241.06l100.22-81.718c1.132.46 2.3.898 3.5 1.22c23.324 6.248 49.764-16.835 59.06-51.533c9.298-34.695-2.08-67.874-25.405-74.124s-49.765 16.802-59.063 51.5a95.4 95.4 0 0 0-2.875 16.22z\"/>", 'S〜F の選手が1人')}${card2('deco', 'deco', '装飾ガチャ', '#7dff8a', "<path fill=\"currentColor\" d=\"M234.7 18.05c-21 .2-38.8 2.5-62 10.2c-4.1 2-8.2 4.1-12.2 6.2c.8 5.26 3.2 10.77 5.5 14.7c-4.9 4.2-9.6 8.4-14.1 12.8c-3.7-5.5-6.6-11.4-8.3-17.4c-14.2 9.2-27.7 19.6-40.1 31.4c1.9 9.5 9.2 18.21 15.2 24.15c-3.7 5.2-7.2 10.4-10.5 15.7c-8.22-7.2-15.12-15.5-19.32-24.65C74.97 108.1 61.92 126 53.08 142.3c5.29 13 19.01 22.7 29.8 28.4c-2 6.1-3.7 12.2-5.1 18.4c-13.5-6.4-26.3-15.7-34.5-26.6c-8.7 20.1-14.7 40.7-18.2 61.4c9.63 15.5 30.57 22.9 46 25.9q.15 9.6.9 19.2c-17.79-2.7-37.26-9.6-49.9-20.4c-1.6 22.3-.5 44.5 3.4 66.2c15.25 13.7 41.14 15.3 58.6 13.7c2 6.1 4.1 12.2 6.5 18.1c-18.61 4.5-43.29 1.1-59.3-6.2c6.6 23.7 16.4 46.4 29.2 67.4c19.33 8.6 44.52 3.6 61.72-2.5c3.7 5.3 7.6 10.5 11.6 15.5c-17.8 9.5-39.9 11.5-57.52 10.1c12.3 16.3 26.62 31.2 42.72 44.4c4.9 1.1 10.5 1.1 16.7.3c11.7-1.7 25.2-7 37.9-14.7c16.7 13.5 34.9 24.7 54.1 33.1l7.5-17.2c-16-6.9-31.3-16.2-45.6-27.3c13.3-10.9 24.3-24 30.2-36.5c4.7-9.7 6.3-18.4 4.5-26.3c-10.7-5.7-20.6-12.5-29.5-20.3c-7.8 20.8-26.4 36.1-43.5 46c-4-4.9-7.9-9.9-11.6-15c16.8-9.8 39.9-27.5 39.1-47.1c-8.9-10.3-16.6-21.8-22.9-34.1c-12 14-30.7 22.5-46.5 26.7c-2.4-5.8-4.6-11.6-6.6-17.6c16.8-5.2 37.9-13 44.1-29.7c-4.3-11.5-7.5-23.6-9.7-36c-13.8 8.4-32 11.1-46.32 10.9c-.6-6.2-1-12.4-1.2-18.7c15.52-.6 33.92-2.5 44.92-14.3c-.8-12.6-.5-25.5.9-38.5c-13.4 2.8-29 .3-40.42-3.2c1.3-6 2.9-12.1 4.8-18.1c12.82 3.2 27.12 6.7 38.82.8c2.7-13.6 6.7-27.3 12-40.8c-9.9-1.8-20.2-6.3-27.7-10.7c3.3-5.3 6.8-10.5 10.5-15.7c8.1 4.2 16.3 8.8 25.2 8.4c5.7-11.6 12.3-22.65 19.5-32.75c-5.1-2.7-10-6.4-14.4-10.6c4.4-4.3 9.1-8.5 13.9-12.7c3.8 3.54 8 6.18 12.3 8.2c15.9-18.6 35.9-36.23 49-53.8zm38.4 0c15.4 20.75 33.8 35.63 48.9 53.7c4.6-1.76 9.1-5.23 12.3-8.1c4.9 4.2 9.5 8.4 13.9 12.7c-4.4 4.2-9.2 7.9-14.4 10.6c7.3 10.1 13.9 21.05 19.6 32.65c9-.1 18.4-4.4 25.2-8.4c3.7 5.2 7.2 10.4 10.4 15.7c-8.8 5.9-18.2 9.6-27.6 10.7c5.3 13.5 9.3 27.2 12 40.8c12.3 5.4 27.3 2.7 38.7-.8c1.9 6 3.5 12.1 4.9 18.1c-14.2 3.4-27.3 6.2-40.4 3.3c1.4 12.9 1.6 25.8.8 38.5c11.4 12.3 30.2 14.4 44.9 14.2c-.2 6.3-.5 12.5-1.2 18.7c-17.1-.5-32.8-2.5-46.3-10.9c-2.1 12.4-5.3 24.5-9.6 36.1c8.2 17.4 27.8 25.3 44.1 29.6c-2 6-4.2 11.8-6.6 17.6c-18.5-5.6-34.9-13-46.6-26.7c-6.3 12.4-13.9 23.8-22.9 34.1c1.5 22.4 22.4 37.8 39.2 47.1c-3.7 5.1-7.6 10.1-11.6 15c-19-11.8-36.6-25.8-43.5-46c-9 7.8-18.8 14.6-29.6 20.3c-1.8 7.9-.1 16.6 4.5 26.3c6 12.5 17 25.6 30.3 36.5c-14.3 11.1-29.6 20.4-45.6 27.3l7.4 17.2c19.3-8.4 37.4-19.6 54.1-33.2c12.7 7.8 26.2 13.1 38 14.8c6.2.8 11.8.8 16.7-.3c16.1-13.2 30.4-28.1 42.7-44.4c-18 1.7-37.9-2.3-56.5-9.7c-.3-.1-.7-.3-1.1-.4c4.1-5 7.9-10.2 11.7-15.5c18.2 7.8 43.7 11.7 61.6 2.5c12.8-21 22.6-43.7 29.2-67.4c-.4.2-.8.4-1.2.5c-20.5 6.4-40.1 7.6-58.1 5.7c2.4-5.9 4.5-12 6.5-18c19.1 1.7 45.2.1 58.6-13.8c3.9-21.7 5.1-43.9 3.4-66.2c-14.4 10.7-34.9 17.9-49.9 20.4c.5-6.4.9-12.8 1-19.2c16.8-4.8 37.9-10 45.9-25.9c-3.5-20.7-9.5-41.3-18.2-61.4c-9.4 11.6-23.1 21-34.4 26.5c-1.5-6.1-3.2-12.2-5.2-18.3c12-7.4 25.1-15.3 29.9-28.4c-10.1-18.7-22.2-35.8-35.9-51.05c-4.2 9.05-11.1 17.45-19.2 24.65c-3.3-5.3-6.8-10.5-10.6-15.7c6.2-7.17 14.2-14.71 15.2-24.15c-12.4-11.8-25.8-22.2-40-31.4c-1.8 6-4.7 11.9-8.3 17.4c-4.5-4.4-9.2-8.6-14.1-12.8c2.7-4.82 4.7-9.62 5.4-14.7c-4-2.1-8.1-4.2-12.2-6.2c-24.7-8.2-43.3-10.3-66.2-10.2\"/>", 'バナーの背景か枠が1つ')}</div>
+<div class="gwrap">${card2('run', 'run', '選手ガチャ', '#ffb52e', "<path fill=\"currentColor\" d=\"M169.53 16.344L259.345 88L337 92.28l-1.03 18.657l-161.376-8.906l-118.78-4.905l227.28 68.03l-197.72 246.75l-14.53-17.655l-49.22 96.625l248.69-202.78l51.81 11.592l-38.78 40.594L270.5 329.5l-57.28 84.125L444.843 273.47L328 241.06l100.22-81.718c1.132.46 2.3.898 3.5 1.22c23.324 6.248 49.764-16.835 59.06-51.533c9.298-34.695-2.08-67.874-25.405-74.124s-49.765 16.802-59.063 51.5a95.4 95.4 0 0 0-2.875 16.22z\"/>", 'S〜E の選手が1人')}${card2('deco', 'deco', '装飾ガチャ', '#7dff8a', "<path fill=\"currentColor\" d=\"M234.7 18.05c-21 .2-38.8 2.5-62 10.2c-4.1 2-8.2 4.1-12.2 6.2c.8 5.26 3.2 10.77 5.5 14.7c-4.9 4.2-9.6 8.4-14.1 12.8c-3.7-5.5-6.6-11.4-8.3-17.4c-14.2 9.2-27.7 19.6-40.1 31.4c1.9 9.5 9.2 18.21 15.2 24.15c-3.7 5.2-7.2 10.4-10.5 15.7c-8.22-7.2-15.12-15.5-19.32-24.65C74.97 108.1 61.92 126 53.08 142.3c5.29 13 19.01 22.7 29.8 28.4c-2 6.1-3.7 12.2-5.1 18.4c-13.5-6.4-26.3-15.7-34.5-26.6c-8.7 20.1-14.7 40.7-18.2 61.4c9.63 15.5 30.57 22.9 46 25.9q.15 9.6.9 19.2c-17.79-2.7-37.26-9.6-49.9-20.4c-1.6 22.3-.5 44.5 3.4 66.2c15.25 13.7 41.14 15.3 58.6 13.7c2 6.1 4.1 12.2 6.5 18.1c-18.61 4.5-43.29 1.1-59.3-6.2c6.6 23.7 16.4 46.4 29.2 67.4c19.33 8.6 44.52 3.6 61.72-2.5c3.7 5.3 7.6 10.5 11.6 15.5c-17.8 9.5-39.9 11.5-57.52 10.1c12.3 16.3 26.62 31.2 42.72 44.4c4.9 1.1 10.5 1.1 16.7.3c11.7-1.7 25.2-7 37.9-14.7c16.7 13.5 34.9 24.7 54.1 33.1l7.5-17.2c-16-6.9-31.3-16.2-45.6-27.3c13.3-10.9 24.3-24 30.2-36.5c4.7-9.7 6.3-18.4 4.5-26.3c-10.7-5.7-20.6-12.5-29.5-20.3c-7.8 20.8-26.4 36.1-43.5 46c-4-4.9-7.9-9.9-11.6-15c16.8-9.8 39.9-27.5 39.1-47.1c-8.9-10.3-16.6-21.8-22.9-34.1c-12 14-30.7 22.5-46.5 26.7c-2.4-5.8-4.6-11.6-6.6-17.6c16.8-5.2 37.9-13 44.1-29.7c-4.3-11.5-7.5-23.6-9.7-36c-13.8 8.4-32 11.1-46.32 10.9c-.6-6.2-1-12.4-1.2-18.7c15.52-.6 33.92-2.5 44.92-14.3c-.8-12.6-.5-25.5.9-38.5c-13.4 2.8-29 .3-40.42-3.2c1.3-6 2.9-12.1 4.8-18.1c12.82 3.2 27.12 6.7 38.82.8c2.7-13.6 6.7-27.3 12-40.8c-9.9-1.8-20.2-6.3-27.7-10.7c3.3-5.3 6.8-10.5 10.5-15.7c8.1 4.2 16.3 8.8 25.2 8.4c5.7-11.6 12.3-22.65 19.5-32.75c-5.1-2.7-10-6.4-14.4-10.6c4.4-4.3 9.1-8.5 13.9-12.7c3.8 3.54 8 6.18 12.3 8.2c15.9-18.6 35.9-36.23 49-53.8zm38.4 0c15.4 20.75 33.8 35.63 48.9 53.7c4.6-1.76 9.1-5.23 12.3-8.1c4.9 4.2 9.5 8.4 13.9 12.7c-4.4 4.2-9.2 7.9-14.4 10.6c7.3 10.1 13.9 21.05 19.6 32.65c9-.1 18.4-4.4 25.2-8.4c3.7 5.2 7.2 10.4 10.4 15.7c-8.8 5.9-18.2 9.6-27.6 10.7c5.3 13.5 9.3 27.2 12 40.8c12.3 5.4 27.3 2.7 38.7-.8c1.9 6 3.5 12.1 4.9 18.1c-14.2 3.4-27.3 6.2-40.4 3.3c1.4 12.9 1.6 25.8.8 38.5c11.4 12.3 30.2 14.4 44.9 14.2c-.2 6.3-.5 12.5-1.2 18.7c-17.1-.5-32.8-2.5-46.3-10.9c-2.1 12.4-5.3 24.5-9.6 36.1c8.2 17.4 27.8 25.3 44.1 29.6c-2 6-4.2 11.8-6.6 17.6c-18.5-5.6-34.9-13-46.6-26.7c-6.3 12.4-13.9 23.8-22.9 34.1c1.5 22.4 22.4 37.8 39.2 47.1c-3.7 5.1-7.6 10.1-11.6 15c-19-11.8-36.6-25.8-43.5-46c-9 7.8-18.8 14.6-29.6 20.3c-1.8 7.9-.1 16.6 4.5 26.3c6 12.5 17 25.6 30.3 36.5c-14.3 11.1-29.6 20.4-45.6 27.3l7.4 17.2c19.3-8.4 37.4-19.6 54.1-33.2c12.7 7.8 26.2 13.1 38 14.8c6.2.8 11.8.8 16.7-.3c16.1-13.2 30.4-28.1 42.7-44.4c-18 1.7-37.9-2.3-56.5-9.7c-.3-.1-.7-.3-1.1-.4c4.1-5 7.9-10.2 11.7-15.5c18.2 7.8 43.7 11.7 61.6 2.5c12.8-21 22.6-43.7 29.2-67.4c-.4.2-.8.4-1.2.5c-20.5 6.4-40.1 7.6-58.1 5.7c2.4-5.9 4.5-12 6.5-18c19.1 1.7 45.2.1 58.6-13.8c3.9-21.7 5.1-43.9 3.4-66.2c-14.4 10.7-34.9 17.9-49.9 20.4c.5-6.4.9-12.8 1-19.2c16.8-4.8 37.9-10 45.9-25.9c-3.5-20.7-9.5-41.3-18.2-61.4c-9.4 11.6-23.1 21-34.4 26.5c-1.5-6.1-3.2-12.2-5.2-18.3c12-7.4 25.1-15.3 29.9-28.4c-10.1-18.7-22.2-35.8-35.9-51.05c-4.2 9.05-11.1 17.45-19.2 24.65c-3.3-5.3-6.8-10.5-10.6-15.7c6.2-7.17 14.2-14.71 15.2-24.15c-12.4-11.8-25.8-22.2-40-31.4c-1.8 6-4.7 11.9-8.3 17.4c-4.5-4.4-9.2-8.6-14.1-12.8c2.7-4.82 4.7-9.62 5.4-14.7c-4-2.1-8.1-4.2-12.2-6.2c-24.7-8.2-43.3-10.3-66.2-10.2\"/>", 'バナーの背景か枠が1つ')}</div>
 <div class="gmsg">${shopMsg}${drawn ? `引いた選手：${esc(drawn.name)}　${full ? '（ロッカーがいっぱいです）' : `<button type="button" data-a="keep">ロッカーに入れる（${locker.length}/30）</button>`}` : ''}</div>
 ${rateOpen ? `<div class="fpop rate"><div class="box"><div class="rhead">${rateOpen === 'run' ? '選手ガチャ' : '装飾ガチャ'}の提供割合</div><div class="rbody">${rateTables(rateOpen)}</div><button type="button" class="fdone on" data-q="">とじる</button></div></div>` : ''}`;
 };
@@ -7803,7 +7818,7 @@ drawShop = function () {
 <h3 style="color:${col};text-shadow:0 0 10px ${col}">${title}</h3>${gArt(art, col)}<p>${sub}</p><button class="pull" data-a="${k}">1回　${svg('coin')} 100</button><button class="pull" data-a="${k}10">10連　${svg('coin')} 1000</button></div>`;
   const full = locker.length >= 30;
   shopPanel.innerHTML = `<div class="ptop"><span>ガチャ</span><em>${svg('coin')} ${P.coin}</em></div><button ${BTN} data-a="close">閉じる</button>
-<div class="gwrap">${board('run', '選手', '#ffb52e', "<path fill=\"currentColor\" d=\"M169.53 16.344L259.345 88L337 92.28l-1.03 18.657l-161.376-8.906l-118.78-4.905l227.28 68.03l-197.72 246.75l-14.53-17.655l-49.22 96.625l248.69-202.78l51.81 11.592l-38.78 40.594L270.5 329.5l-57.28 84.125L444.843 273.47L328 241.06l100.22-81.718c1.132.46 2.3.898 3.5 1.22c23.324 6.248 49.764-16.835 59.06-51.533c9.298-34.695-2.08-67.874-25.405-74.124s-49.765 16.802-59.063 51.5a95.4 95.4 0 0 0-2.875 16.22z\"/>", 'S〜F の選手')}${board('spike', 'スパイク', '#ff4dd8', SPIKE_ART, 'R〜超激レア(UR)')}${board('deco', '装飾', '#7dff8a', "<path fill=\"currentColor\" d=\"M234.7 18.05c-21 .2-38.8 2.5-62 10.2c-4.1 2-8.2 4.1-12.2 6.2c.8 5.26 3.2 10.77 5.5 14.7c-4.9 4.2-9.6 8.4-14.1 12.8c-3.7-5.5-6.6-11.4-8.3-17.4c-14.2 9.2-27.7 19.6-40.1 31.4c1.9 9.5 9.2 18.21 15.2 24.15c-3.7 5.2-7.2 10.4-10.5 15.7c-8.22-7.2-15.12-15.5-19.32-24.65C74.97 108.1 61.92 126 53.08 142.3c5.29 13 19.01 22.7 29.8 28.4c-2 6.1-3.7 12.2-5.1 18.4c-13.5-6.4-26.3-15.7-34.5-26.6c-8.7 20.1-14.7 40.7-18.2 61.4c9.63 15.5 30.57 22.9 46 25.9q.15 9.6.9 19.2c-17.79-2.7-37.26-9.6-49.9-20.4c-1.6 22.3-.5 44.5 3.4 66.2c15.25 13.7 41.14 15.3 58.6 13.7c2 6.1 4.1 12.2 6.5 18.1c-18.61 4.5-43.29 1.1-59.3-6.2c6.6 23.7 16.4 46.4 29.2 67.4c19.33 8.6 44.52 3.6 61.72-2.5c3.7 5.3 7.6 10.5 11.6 15.5c-17.8 9.5-39.9 11.5-57.52 10.1c12.3 16.3 26.62 31.2 42.72 44.4c4.9 1.1 10.5 1.1 16.7.3c11.7-1.7 25.2-7 37.9-14.7c16.7 13.5 34.9 24.7 54.1 33.1l7.5-17.2c-16-6.9-31.3-16.2-45.6-27.3c13.3-10.9 24.3-24 30.2-36.5c4.7-9.7 6.3-18.4 4.5-26.3c-10.7-5.7-20.6-12.5-29.5-20.3c-7.8 20.8-26.4 36.1-43.5 46c-4-4.9-7.9-9.9-11.6-15c16.8-9.8 39.9-27.5 39.1-47.1c-8.9-10.3-16.6-21.8-22.9-34.1c-12 14-30.7 22.5-46.5 26.7c-2.4-5.8-4.6-11.6-6.6-17.6c16.8-5.2 37.9-13 44.1-29.7c-4.3-11.5-7.5-23.6-9.7-36c-13.8 8.4-32 11.1-46.32 10.9c-.6-6.2-1-12.4-1.2-18.7c15.52-.6 33.92-2.5 44.92-14.3c-.8-12.6-.5-25.5.9-38.5c-13.4 2.8-29 .3-40.42-3.2c1.3-6 2.9-12.1 4.8-18.1c12.82 3.2 27.12 6.7 38.82.8c2.7-13.6 6.7-27.3 12-40.8c-9.9-1.8-20.2-6.3-27.7-10.7c3.3-5.3 6.8-10.5 10.5-15.7c8.1 4.2 16.3 8.8 25.2 8.4c5.7-11.6 12.3-22.65 19.5-32.75c-5.1-2.7-10-6.4-14.4-10.6c4.4-4.3 9.1-8.5 13.9-12.7c3.8 3.54 8 6.18 12.3 8.2c15.9-18.6 35.9-36.23 49-53.8zm38.4 0c15.4 20.75 33.8 35.63 48.9 53.7c4.6-1.76 9.1-5.23 12.3-8.1c4.9 4.2 9.5 8.4 13.9 12.7c-4.4 4.2-9.2 7.9-14.4 10.6c7.3 10.1 13.9 21.05 19.6 32.65c9-.1 18.4-4.4 25.2-8.4c3.7 5.2 7.2 10.4 10.4 15.7c-8.8 5.9-18.2 9.6-27.6 10.7c5.3 13.5 9.3 27.2 12 40.8c12.3 5.4 27.3 2.7 38.7-.8c1.9 6 3.5 12.1 4.9 18.1c-14.2 3.4-27.3 6.2-40.4 3.3c1.4 12.9 1.6 25.8.8 38.5c11.4 12.3 30.2 14.4 44.9 14.2c-.2 6.3-.5 12.5-1.2 18.7c-17.1-.5-32.8-2.5-46.3-10.9c-2.1 12.4-5.3 24.5-9.6 36.1c8.2 17.4 27.8 25.3 44.1 29.6c-2 6-4.2 11.8-6.6 17.6c-18.5-5.6-34.9-13-46.6-26.7c-6.3 12.4-13.9 23.8-22.9 34.1c1.5 22.4 22.4 37.8 39.2 47.1c-3.7 5.1-7.6 10.1-11.6 15c-19-11.8-36.6-25.8-43.5-46c-9 7.8-18.8 14.6-29.6 20.3c-1.8 7.9-.1 16.6 4.5 26.3c6 12.5 17 25.6 30.3 36.5c-14.3 11.1-29.6 20.4-45.6 27.3l7.4 17.2c19.3-8.4 37.4-19.6 54.1-33.2c12.7 7.8 26.2 13.1 38 14.8c6.2.8 11.8.8 16.7-.3c16.1-13.2 30.4-28.1 42.7-44.4c-18 1.7-37.9-2.3-56.5-9.7c-.3-.1-.7-.3-1.1-.4c4.1-5 7.9-10.2 11.7-15.5c18.2 7.8 43.7 11.7 61.6 2.5c12.8-21 22.6-43.7 29.2-67.4c-.4.2-.8.4-1.2.5c-20.5 6.4-40.1 7.6-58.1 5.7c2.4-5.9 4.5-12 6.5-18c19.1 1.7 45.2.1 58.6-13.8c3.9-21.7 5.1-43.9 3.4-66.2c-14.4 10.7-34.9 17.9-49.9 20.4c.5-6.4.9-12.8 1-19.2c16.8-4.8 37.9-10 45.9-25.9c-3.5-20.7-9.5-41.3-18.2-61.4c-9.4 11.6-23.1 21-34.4 26.5c-1.5-6.1-3.2-12.2-5.2-18.3c12-7.4 25.1-15.3 29.9-28.4c-10.1-18.7-22.2-35.8-35.9-51.05c-4.2 9.05-11.1 17.45-19.2 24.65c-3.3-5.3-6.8-10.5-10.6-15.7c6.2-7.17 14.2-14.71 15.2-24.15c-12.4-11.8-25.8-22.2-40-31.4c-1.8 6-4.7 11.9-8.3 17.4c-4.5-4.4-9.2-8.6-14.1-12.8c2.7-4.82 4.7-9.62 5.4-14.7c-4-2.1-8.1-4.2-12.2-6.2c-24.7-8.2-43.3-10.3-66.2-10.2\"/>", 'バナーの背景・枠')}</div>
+<div class="gwrap">${board('run', '選手', '#ffb52e', "<path fill=\"currentColor\" d=\"M169.53 16.344L259.345 88L337 92.28l-1.03 18.657l-161.376-8.906l-118.78-4.905l227.28 68.03l-197.72 246.75l-14.53-17.655l-49.22 96.625l248.69-202.78l51.81 11.592l-38.78 40.594L270.5 329.5l-57.28 84.125L444.843 273.47L328 241.06l100.22-81.718c1.132.46 2.3.898 3.5 1.22c23.324 6.248 49.764-16.835 59.06-51.533c9.298-34.695-2.08-67.874-25.405-74.124s-49.765 16.802-59.063 51.5a95.4 95.4 0 0 0-2.875 16.22z\"/>", 'S〜E の選手')}${board('spike', 'スパイク', '#ff4dd8', SPIKE_ART, 'R〜超激レア(UR)')}${board('deco', '装飾', '#7dff8a', "<path fill=\"currentColor\" d=\"M234.7 18.05c-21 .2-38.8 2.5-62 10.2c-4.1 2-8.2 4.1-12.2 6.2c.8 5.26 3.2 10.77 5.5 14.7c-4.9 4.2-9.6 8.4-14.1 12.8c-3.7-5.5-6.6-11.4-8.3-17.4c-14.2 9.2-27.7 19.6-40.1 31.4c1.9 9.5 9.2 18.21 15.2 24.15c-3.7 5.2-7.2 10.4-10.5 15.7c-8.22-7.2-15.12-15.5-19.32-24.65C74.97 108.1 61.92 126 53.08 142.3c5.29 13 19.01 22.7 29.8 28.4c-2 6.1-3.7 12.2-5.1 18.4c-13.5-6.4-26.3-15.7-34.5-26.6c-8.7 20.1-14.7 40.7-18.2 61.4c9.63 15.5 30.57 22.9 46 25.9q.15 9.6.9 19.2c-17.79-2.7-37.26-9.6-49.9-20.4c-1.6 22.3-.5 44.5 3.4 66.2c15.25 13.7 41.14 15.3 58.6 13.7c2 6.1 4.1 12.2 6.5 18.1c-18.61 4.5-43.29 1.1-59.3-6.2c6.6 23.7 16.4 46.4 29.2 67.4c19.33 8.6 44.52 3.6 61.72-2.5c3.7 5.3 7.6 10.5 11.6 15.5c-17.8 9.5-39.9 11.5-57.52 10.1c12.3 16.3 26.62 31.2 42.72 44.4c4.9 1.1 10.5 1.1 16.7.3c11.7-1.7 25.2-7 37.9-14.7c16.7 13.5 34.9 24.7 54.1 33.1l7.5-17.2c-16-6.9-31.3-16.2-45.6-27.3c13.3-10.9 24.3-24 30.2-36.5c4.7-9.7 6.3-18.4 4.5-26.3c-10.7-5.7-20.6-12.5-29.5-20.3c-7.8 20.8-26.4 36.1-43.5 46c-4-4.9-7.9-9.9-11.6-15c16.8-9.8 39.9-27.5 39.1-47.1c-8.9-10.3-16.6-21.8-22.9-34.1c-12 14-30.7 22.5-46.5 26.7c-2.4-5.8-4.6-11.6-6.6-17.6c16.8-5.2 37.9-13 44.1-29.7c-4.3-11.5-7.5-23.6-9.7-36c-13.8 8.4-32 11.1-46.32 10.9c-.6-6.2-1-12.4-1.2-18.7c15.52-.6 33.92-2.5 44.92-14.3c-.8-12.6-.5-25.5.9-38.5c-13.4 2.8-29 .3-40.42-3.2c1.3-6 2.9-12.1 4.8-18.1c12.82 3.2 27.12 6.7 38.82.8c2.7-13.6 6.7-27.3 12-40.8c-9.9-1.8-20.2-6.3-27.7-10.7c3.3-5.3 6.8-10.5 10.5-15.7c8.1 4.2 16.3 8.8 25.2 8.4c5.7-11.6 12.3-22.65 19.5-32.75c-5.1-2.7-10-6.4-14.4-10.6c4.4-4.3 9.1-8.5 13.9-12.7c3.8 3.54 8 6.18 12.3 8.2c15.9-18.6 35.9-36.23 49-53.8zm38.4 0c15.4 20.75 33.8 35.63 48.9 53.7c4.6-1.76 9.1-5.23 12.3-8.1c4.9 4.2 9.5 8.4 13.9 12.7c-4.4 4.2-9.2 7.9-14.4 10.6c7.3 10.1 13.9 21.05 19.6 32.65c9-.1 18.4-4.4 25.2-8.4c3.7 5.2 7.2 10.4 10.4 15.7c-8.8 5.9-18.2 9.6-27.6 10.7c5.3 13.5 9.3 27.2 12 40.8c12.3 5.4 27.3 2.7 38.7-.8c1.9 6 3.5 12.1 4.9 18.1c-14.2 3.4-27.3 6.2-40.4 3.3c1.4 12.9 1.6 25.8.8 38.5c11.4 12.3 30.2 14.4 44.9 14.2c-.2 6.3-.5 12.5-1.2 18.7c-17.1-.5-32.8-2.5-46.3-10.9c-2.1 12.4-5.3 24.5-9.6 36.1c8.2 17.4 27.8 25.3 44.1 29.6c-2 6-4.2 11.8-6.6 17.6c-18.5-5.6-34.9-13-46.6-26.7c-6.3 12.4-13.9 23.8-22.9 34.1c1.5 22.4 22.4 37.8 39.2 47.1c-3.7 5.1-7.6 10.1-11.6 15c-19-11.8-36.6-25.8-43.5-46c-9 7.8-18.8 14.6-29.6 20.3c-1.8 7.9-.1 16.6 4.5 26.3c6 12.5 17 25.6 30.3 36.5c-14.3 11.1-29.6 20.4-45.6 27.3l7.4 17.2c19.3-8.4 37.4-19.6 54.1-33.2c12.7 7.8 26.2 13.1 38 14.8c6.2.8 11.8.8 16.7-.3c16.1-13.2 30.4-28.1 42.7-44.4c-18 1.7-37.9-2.3-56.5-9.7c-.3-.1-.7-.3-1.1-.4c4.1-5 7.9-10.2 11.7-15.5c18.2 7.8 43.7 11.7 61.6 2.5c12.8-21 22.6-43.7 29.2-67.4c-.4.2-.8.4-1.2.5c-20.5 6.4-40.1 7.6-58.1 5.7c2.4-5.9 4.5-12 6.5-18c19.1 1.7 45.2.1 58.6-13.8c3.9-21.7 5.1-43.9 3.4-66.2c-14.4 10.7-34.9 17.9-49.9 20.4c.5-6.4.9-12.8 1-19.2c16.8-4.8 37.9-10 45.9-25.9c-3.5-20.7-9.5-41.3-18.2-61.4c-9.4 11.6-23.1 21-34.4 26.5c-1.5-6.1-3.2-12.2-5.2-18.3c12-7.4 25.1-15.3 29.9-28.4c-10.1-18.7-22.2-35.8-35.9-51.05c-4.2 9.05-11.1 17.45-19.2 24.65c-3.3-5.3-6.8-10.5-10.6-15.7c6.2-7.17 14.2-14.71 15.2-24.15c-12.4-11.8-25.8-22.2-40-31.4c-1.8 6-4.7 11.9-8.3 17.4c-4.5-4.4-9.2-8.6-14.1-12.8c2.7-4.82 4.7-9.62 5.4-14.7c-4-2.1-8.1-4.2-12.2-6.2c-24.7-8.2-43.3-10.3-66.2-10.2\"/>", 'バナーの背景・枠')}</div>
 <div class="gmsg">${shopMsg}${P.ten && P.ten.length ? '<button type="button" data-a="ten">10連で引いた選手を選ぶ</button>' : drawn ? `引いた選手：${esc(drawn.name)}　${full ? '（ロッカーがいっぱいです）' : `<button type="button" data-a="keep">ロッカーに入れる（${locker.length}/30）</button>`}` : ''}</div>
 ${rateOpen ? `<div class="fpop rate"><div class="box"><div class="rhead">${{ run: '選手', spike: 'スパイク', deco: '装飾' }[rateOpen]}ガチャの提供割合</div><div class="rbody">${rateOpen === 'spike' ? spikeRates() : rateTables(rateOpen)}</div><button type="button" class="fdone on" data-q="">とじる</button></div></div>` : ''}`;
 };
@@ -8035,7 +8050,8 @@ kick = function (p) {
   const sp = currentSpike(), ty = currentType(), gone = p.x - TRACK_START_X, eff = getBlockEfficiency();
   const vmax = p.topSpeed * PACE * (gone < 30 ? eff.accel : eff.drive) * playerPace(gone);
   const tired = 1 - Math.max(0, 0.65 - C.stam) * 0.2;
-  const goal = limitTop(1.012 * vmax * cadSpeed(cad) * abilityBoost(gone) * (has('guts') ? (1 + tired) / 2 : tired)) * gearRate(sp);
+  // 型ごとの展開は上限をかけた後にかける (後半型の伸びが上限で消えないように)
+  const pp = playerPace(gone), goal = limitTop(1.012 * vmax / pp * cadSpeed(cad) * abilityBoost(gone) * (has('guts') ? (1 + tired) / 2 : tired)) * pp * gearRate(sp);
   const push = sp.acc * ty.acc * (0.9 + stat('加速') * 0.2);
   const rate = goal > p.vx ? 1.5 * (push > 1 ? 1 + (push - 1) * 0.5 : push) : 0.8;
   const lost = dragOf(p.vx) * T;
@@ -8760,7 +8776,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1229-10070';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1229-10080';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== やり込み: ゴースト対戦・参加標準記録・記録ノート =====
@@ -10441,6 +10457,32 @@ const d2Banner = banner, d2Stats = pfStats;
 banner = function (id, c, buttons) { return d2Banner(id, id === online.id ? c : d2Clean(c), buttons); };
 pfStats = c => d2Stats(d2Clean(c));
 
+// ===== 記録が関わる実績とバッジは、一からやり直し (一度だけ) =====
+(() => {
+  if (P.fixD3) return;
+  P.fixD3 = 1;
+  const names = new Set('12秒の壁,10秒台,高校トップ級,サブテン,超人,世界記録タイ,200m 21秒切り,200m 20秒切り,200mの王,40秒切り,最強の4人,6mジャンパー,7mジャンパー,8mの空,伝説の跳躍,二刀流,ランカー,全国1位,万能の王'.split(',')), ids = 'b10 b11 b12 b13 b31 b32 b48 b49 b50 b51 b52 b69 b76 b77 b78 b79 b80 b90 b95 b96 b97 b98'.split(' ');
+  ACH.forEach((a, i) => { if (names.has(a[0]) || /^(100m|200m|110mH|4×100mR) [\d.]+の壁$|^跳躍 [\d.]+m$/.test(a[0])) delete P.done[i]; });
+  P.keepB = (P.keepB || []).filter(id => !ids.includes(id));
+  if (P.bseen) P.bseen = P.bseen.filter(id => !ids.includes(id));
+  if (P.note && P.note.t100) delete P.note.t100.sub;
+  saveP();
+  checkAch(); // 公式記録でもう届いているものは、すぐ戻る
+})();
+
+// ===== ランク制: 前からいる選手も、ランクに合わせて能力の上限をそろえる (一度だけ。元の値は iv0 に残す) =====
+(() => {
+  if (P.fixRank) return;
+  P.fixRank = 1;
+  locker.forEach(c => {
+    if (c.ikusei || c.id === 'iku-run' || !c.iv) return; // 育てた選手はそのまま
+    const avg = letter(Math.max(15, STATS.reduce((a, k) => a + (c.iv[k] ?? 15), 0) / STATS.length)), cap = RANKS.find(r => r[0] === avg)[3];
+    c.iv0 = { ...c.iv };
+    STATS.forEach(k => c.iv[k] = Math.max(15, Math.min(cap, c.iv[k] ?? 15)));
+  });
+  saveLocker(); saveP();
+})();
+
 // ===== 育成モード: 高校3年間で1人を育てて、ロッカーの選手にする =====
 const IKU_ID = 'iku-run';
 const ikuR = (a, b) => a + Math.random() * (b - a);
@@ -10806,6 +10848,13 @@ setupEntities = function () {
     r.accelFactor = 0.7;
     const a = r.accelFactor * 1.18;
     r.topSpeed = 100 / (T - (1 - Math.exp(-a * T)) / a);
+    // 前半型・後半型は、タイムの実力はそのままで展開をはっきり出す
+    if (r.kind === 'early' || r.kind === 'late') {
+      const want = goalTime(r);
+      r.paced = 0.85;
+      let lo = r.topSpeed * 0.7, hi = r.topSpeed * 1.4;
+      for (let i = 0; i < 16; i++) { r.topSpeed = (lo + hi) / 2; if (goalTime(r) > want) lo = r.topSpeed; else hi = r.topSpeed; }
+    }
     if (r.ikuRival) { r.name = d.rival.name; r.pref = d.rival.sc; } else r.pref = others[n].name;
   });
   game.runners.forEach(r => {
