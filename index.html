@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1229-9960</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1229-9970</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -1601,7 +1601,8 @@ function windMul(r, v = r.vx) {
                 }
               }
               if (!r.finished) {
-                r.x += r.vx * dt * windMul(r);
+                const wm = windMul(r);
+                r.x += r.vx * dt * wm * (r.isPlayer ? paceReal(r, r.vx * wm) : 1);
                 r.phase += legRate(r.vx) * dt;
                 if (r.x >= TRACK_FINISH_X) {
                   r.finished = true;
@@ -1626,6 +1627,8 @@ function windMul(r, v = r.vx) {
 
             if (game.player.finished) {
               game.phase = 'finished';
+              // ほぼ同時のゴールは、見た目で前にいる方を上にする (写真判定)
+              game.runners.forEach(r => { const me = game.player; if (r !== me && r.finishTime && Math.abs(r.finishTime - me.finishTime) < 0.006) r.finishTime = me.finishTime + (me.x - r.x) * 1e-6; });
               const sorted = [...game.runners].sort((a, b) => (a.finishTime || 999) - (b.finishTime || 999));
               const rank = sorted.findIndex(r => r.isPlayer) + 1;
               const t = game.player.finishTime;
@@ -2630,15 +2633,27 @@ function eventKey() {
   if (typeof m60 !== 'undefined' && m60) return 't60';
   return 't100';
 }
+// 世界記録の近くは伸びにくく、その日の調子でも少し変わる。走る速さに入れるので、時計=結果になる
+const RACE_PACE = { t60: [9.4, 0.32], t100: [10, 0.74], t200: [9.8, 0.8], t110h: [8.1, 0.84], tR: [10.6, 0.26] };
+function paceReal(r, v) {
+  const p = RACE_PACE[eventKey()];
+  if (!p) return 1;
+  if (r.cond === undefined || game.time < r.condAt) r.cond = 1 / (1 + 0.008 + (Math.random() - 0.5) * 0.02 / RECORD_CAP[eventKey()][0]);
+  r.condAt = game.time;
+  if (!(v > 0.5 && v < 14)) return r.cond;
+  const u = v * r.cond;
+  return (u > p[0] ? p[0] + (u - p[0]) * p[1] : u) / v;
+}
+// 走り幅跳びは記録をここで調整する (時計がないので)
 function officialTime(v) {
   const k = eventKey(), [W, M] = RECORD_CAP[k], lj = k === 'lj';
   if (!M) return v;
-  const start = lj ? W / 1.044 : W * 1.044, cap = x => Math.round((lj ? Math.min(W, x) : Math.max(W, x)) * 100) / 100;
-  // 当日の調子: 絶好調はめったに来ない (現実と同じで、同じ走りでも記録がぶれる)
-  v *= 1 + (lj ? -0.018 : 0.012) * Math.sqrt(Math.random());
+  if (!lj) return Math.max(W, Math.round(v * 100) / 100);
+  const start = W / 1.044, cap = x => Math.round(Math.min(W, x) * 100) / 100;
+  v *= 1 - 0.018 * Math.sqrt(Math.random());
   const u = (v - start) / (M - start);
   if (u <= 0) return cap(v);
-  return cap((lj ? M > W : M < W) ? start + (W - start) * Math.pow(u, 1.6) : v);
+  return cap(M > W ? start + (W - start) * Math.pow(u, 1.6) : v);
 }
 function dip() {
   const p = game.player, gap = TRACK_FINISH_X - p.x;
@@ -5322,6 +5337,7 @@ function legIK(x, y) {
 // 浮いている脚: [進み具合, もも, 膝の曲げ] (度)
 // 前さばき重視: 離地したらすぐ引きつけて前へ運び、後ろに脚を残さない (もも上げは測定値より約10度高め)
 const SWING = [[0.11, -29, 72], [0.27, 9, 136], [0.43, 50, 146], [0.63, 82, 114], [0.8, 72, 64], [0.9, 52, 30]];
+const SWING_START = [[0.11, -4, 92], [0.27, 28, 112], [0.43, 50, 116], [0.63, 64, 100], [0.8, 58, 64], [0.9, 46, 32]];
 function curve(keys, s, j) {
   let i = 0;
   while (i < keys.length - 2 && keys[i + 1][0] <= s) i++;
@@ -5335,7 +5351,7 @@ animateRunnerPose = function (r, dt) {
   const on = game.screen !== 'blocks' && (game.phase === 'running' || game.phase === 'finished') && r.vx > 2 && !(r.y > 0.08) && !r.clear
     && !(game.mode === '100m' && !relay && (game.phase === 'finished' || r.finished) && r.x >= TRACK_FINISH_X && r.vx < 4.5);
   const f = r.form || (r.style && r.style.form) || BASE_FORM, K = SHAPE[r.kind] || SHAPE.all;
-  const t = r.phase / (Math.PI * 2) * f.freq * K.freq;
+  let t = r.phase / (Math.PI * 2) * f.freq * K.freq;
   const head = r.head || (r.head = r.torso.children.find(o => o.isGroup && o.position.y > 0.7));
   if (!on) {
     r.run = null;
@@ -5345,7 +5361,21 @@ animateRunnerPose = function (r, dt) {
     r.armL.shoulder.position.y = r.armR.shoulder.position.y = 0.49;
     return;
   }
-  const run = r.run || (r.run = { t, rate: 4.4, pw: 0, legs: [{}, {}], x: r.x });
+  const fresh = !r.run;
+  const run = r.run || (r.run = { t, rate: 4.4, pw: 0, legs: [{}, {}], x: r.x, t0: 0 });
+  if (fresh && game.mode !== 'longjump' && r.x - TRACK_START_X < 1) {
+    // スタブロから出る1歩目: 前にある足をその場に固定して蹴る (体と一緒に滑らせない)
+    r.root.updateMatrixWorld(true);
+    const at = [r.legL, r.legR].map(leg => r.root.worldToLocal(leg.ankle.getWorldPosition(new THREE.Vector3())).x);
+    const front = at[1] > at[0] ? 1 : 0;
+    run.t0 = t - front * 0.5;
+    run.start = true;
+    run.t = front * 0.5;
+    run.legs[front] = { plant: r.x + at[front] * (r.root.scale.y || 1), first: true };
+  }
+  const dist = r.x - TRACK_START_X;
+  if (run.start && dist < 8 && t - run.t0 < dist / 2.4) run.t0 = t - dist / 2.4;
+  t -= run.t0;
   if (dt > 0) {
     const now = Math.max(0, Math.min(7, (t - run.t) * 2 / dt));
     run.rate += (now - run.rate) * (1 - Math.exp(-dt * 8));
@@ -5365,10 +5395,17 @@ animateRunnerPose = function (r, dt) {
   const pelvis = -0.17 * Math.cos(2 * Math.PI * (ph - 0.82)) * wave;     // 脚と一緒に腰が回る
   const chest = -0.2 * Math.cos(2 * Math.PI * (ph - 0.26)) * wave;       // 肩は腰と逆に回る
   const list = 0.13 * Math.sin(2 * Math.PI * (ph - duty / 2)) * wave;    // 浮いている側の腰が下がる
+  const gone = game.mode === 'longjump' || window.NO_SHUFFLE ? 1 : Math.max(0, Math.min(1, (r.x - TRACK_START_X) / 30));
+  const rise30 = gone * gone * (3 - 2 * gone);
   [r.legL, r.legR].forEach((leg, i) => {
     const u = (((t + i * 0.5) % 1) + 1) % 1, st = run.legs[i];
     let a, b, foot;
-    if (u < duty) {
+    // 1歩目は脚が伸びきる前に地面を離れる
+    if (st.first && st.left === undefined && (u >= duty || (st.plant - r.x) / size < -0.66)) st.left = u;
+    if (st.first && st.left !== undefined && u < st.left) { st.first = false; st.left = undefined; st.plant = undefined; }
+    const down = st.first ? st.left === undefined : u < duty;
+    const from = st.first && st.left !== undefined ? st.left : duty;
+    if (down) {
       // 接地中: 足は地面の一点に固定され、体がその上を通り過ぎる
       if (st.plant === undefined) st.plant = r.x + land * size - v * u * period;
       // 腰が回っても足の位置がずれないように打ち消す
@@ -5382,9 +5419,9 @@ animateRunnerPose = function (r, dt) {
       st.off = [a / DEG, -b / DEG, foot];
     } else {
       st.plant = undefined;
-      const s = (u - duty) / (1 - duty), td = legIK(land, ANKLE_H - H), off = st.off || [-28, 25, -0.6];
-      const keys = [[0, off[0], off[1]], ...SWING.map(([k, th, kn]) => [k, th > 0 ? th * lift : th, kn * (0.55 + 0.45 * lift)]), [1, td[0] / DEG, -td[1] / DEG]];
-      a = curve(keys, s, 1) * DEG; b = -Math.max(8, Math.min(150, curve(keys, s, 2))) * DEG;
+      const s = Math.max(0, (u - from) / (1 - from)), td = legIK(land, ANKLE_H - H), off = st.off || [-28, 25, -0.6];
+      const keys = [[0, off[0], off[1]], ...SWING.map(([k, th, kn], j) => { const [, th0, kn0] = SWING_START[j], th1 = th > 0 ? th * lift : th, kn1 = kn * (0.55 + 0.45 * lift); return [k, th0 + (th1 - th0) * rise30, kn0 + (kn1 - kn0) * rise30]; }), [1, td[0] / DEG, Math.max(34, -td[1] / DEG)]];
+      a = curve(keys, s, 1) * DEG; b = -Math.max(s > 0.6 ? 34 : 8, Math.min(150, curve(keys, s, 2))) * DEG;   // 接地前に膝を伸ばしきらない
       const touch = 0.1 - td[0] - td[1];
       foot = s < 0.3 ? off[2] + (0.1 - off[2]) * (s / 0.3) : 0.1 + (touch - 0.1) * ((s - 0.3) / 0.7);
       const up = Math.max(-0.45, Math.min(0.55, 0.42 - a - b)), ease = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
@@ -5401,6 +5438,7 @@ animateRunnerPose = function (r, dt) {
       const low = hip - (THIGH * Math.cos(a) + SHANK * Math.cos(a + b));
       if (low < ANKLE_H) [a, b] = legIK(THIGH * Math.sin(a) + SHANK * Math.sin(a + b), ANKLE_H - hip);
     }
+    if (st.first) { leg.hipJoint.rotation.z = a; leg.knee.rotation.z = b; }
     blend(leg.hipJoint.rotation, 'z', a);
     blend(leg.knee.rotation, 'z', b);
     if (leg.ankle) blend(leg.ankle.rotation, 'z', foot);
@@ -6217,6 +6255,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 81, date: '12/29', title: 'レース中の時計と結果のタイムをそろえた', items: ['左上の時計がそのまま記録になる', '見た目の着順と順位もそろう', '難易度はほぼ今まで通り', 'すり足スタートから徐々にかかとが上がる走りに'] },
   { id: 80, date: '12/29', title: '走るときのつま先を上げた', items: ['お知らせは10件たまったらまとめて通知'] },
   { id: 79, date: '12/29', title: '大会記録を追加', items: ['大会モードの大会ごとに大会記録', '記録はみんなで共有', '抜くと赤い「GR」(追い風2.0超は対象外)'] },
   { id: 78, date: '12/29', title: '学校・競技場・大会の名前を変更', items: ['すべて架空の名前に', '高校リレーの学校は都道府県がわかる名前'] },
@@ -6769,7 +6808,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1229-9960';
+const UI_VER = '1229-9970';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8679,7 +8718,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1229-9960';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1229-9970';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== やり込み: ゴースト対戦・参加標準記録・記録ノート =====
