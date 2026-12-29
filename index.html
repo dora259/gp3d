@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1229-10170</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1229-10200</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -6873,7 +6873,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1229-10170';
+const UI_VER = '1229-10200';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8803,7 +8803,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1229-10170';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1229-10200';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== やり込み: ゴースト対戦・参加標準記録・記録ノート =====
@@ -11553,6 +11553,8 @@ ikuPbPanel.onclick = e => { if (e.target.closest('button')) ikuPbPanel.style.dis
 function ikuPbOpen() { ikuPbPanel.style.display = 'block'; ikuPbPanel.scrollTop = 0; ikuPbDraw(); ikuPbSync().catch(() => { ikuPbMsg = '通信できません'; ikuPbDraw(); }); }
 setTimeout(() => { if (P.ikuPB) ikuPbSync().catch(() => {}); }, 11000);
 document.head.insertAdjacentHTML('beforeend', `<style>
+.yt button[data-pbr]{margin:0 64px 0 auto !important}
+.top button[data-pbr]{margin-right:64px !important}
 html body #ikupb{font:400 16px var(--gf) !important;background:#05070a !important;opacity:1 !important}
 #ikupb .box{max-width:640px;margin:0 auto}
 #ikupb .hd{display:flex;justify-content:space-between;align-items:center;font-size:22px;color:var(--amb);margin-bottom:8px}
