@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1230-10390</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1230-10400</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -3869,7 +3869,7 @@ const ACH = [
   ['12秒の壁', '100mで12秒を切る', 60, under('t100', 12)], ['10秒台', '100mで11秒を切る', 100, under('t100', 11)], ['高校トップ級', '100mで10秒50を切る', 150, under('t100', 10.5)], ['サブテン', '100mで10秒を切る', 300, under('t100', 10)], ['超人', '100mで9秒80を切る', 400, under('t100', 9.8)], ['世界記録タイ', '100mで9秒58を出す', 800, under('t100', 9.58)],
   ['200m 21秒切り', '200mで21秒を切る', 100, under('t200', 21)], ['200m 20秒切り', '200mで20秒を切る', 250, under('t200', 20)], ['200mの王', '200mで19秒19を出す', 600, under('t200', 19.19)],
   ['つないだバトン', 'リレーを完走する', 80, over('relays', 1)], ['40秒切り', 'リレーで40秒を切る', 150, under('tR', 40)], ['最強の4人', 'リレーで37秒50を切る', 400, under('tR', 37.5)],
-  ['6mジャンパー', '走幅跳で6m', 60, over('lj', 6)], ['7mジャンパー', '走幅跳で7m', 120, over('lj', 7)], ['8mの空', '走幅跳で8m', 300, over('lj', 8)], ['伝説の跳躍', '走幅跳で8m96', 800, over('lj', 8.96)],
+  ['6mジャンパー', '走幅跳で6m', 60, over('lj', 6)], ['7mジャンパー', '走幅跳で7m', 120, over('lj', 7)], ['8mの空', '走幅跳で8m', 300, over('lj', 8)], ['伝説の跳躍', '走幅跳で8m95', 800, over('lj', 8.95)],
   ['初優勝', '1着になる', 80, over('wins', 1)], ['勝ち癖', '10回1着になる', 200, over('wins', 10)], ['常勝', '30回1着になる', 500, over('wins', 30)],
   ['好スタート', 'リアクションタイム0秒15以内', 60, under('rt', 0.1501)], ['神反応', 'リアクションタイム0秒105以内', 200, under('rt', 0.1051)], ['やってしまった', '不正スタート（FS）をする', 20, over('dq', 1)],
   ['胸ひとつ', 'ナイストルソーを決める', 60, over('dips', 1)], ['胸差し職人', 'ナイストルソー10回', 200, over('dips', 10)],
@@ -3877,7 +3877,7 @@ const ACH = [
   ['風に乗る', '追い風1.5m以上で完走', 60, over('tailrun', 1)], ['逆風上等', '向かい風0.5m以上で1着', 150, over('headwin', 1)],
   ['中学王者', '大会「全国中学選手権」で優勝', 150, over('win_jhs', 1)], ['県の頂点', '県予選で優勝', 150, over('win_pref', 1)], ['地区王者', '地区予選で優勝', 200, over('win_area', 1)], ['高校王者', '全国高校選手権で優勝', 300, over('win_ih', 1)], ['日本一', '日本選手権で優勝', 500, over('win_jc', 1)], ['世界一', '世界大会で優勝', 1000, over('win_world', 1)],
   ['旅するスプリンター', '3つの競技場で走る', 100, () => P.stadiums.length >= 3], ['全競技場制覇', '5つの競技場で走る', 250, () => P.stadiums.length >= 5],
-  ['運だめし', 'ガチャを引く', 30, over('rolls', 1)], ['厳選の鬼', 'ガチャを30回引く', 200, over('rolls', 30)], ['大所帯', 'ロッカーに10人', 150, () => locker.length >= 10], ['逸材', '能力Sを持つ選手がいる', 100, () => locker.some(c => STATS.some(k => c.iv[k] >= 90))],
+  ['運だめし', 'ガチャを引く', 30, over('rolls', 1)], ['厳選の鬼', 'ガチャを30回引く', 200, over('rolls', 30)], ['大所帯', 'ロッカーに10人', 150, () => locker.length >= 10], ['逸材', '能力A以上を持つ選手がいる', 100, () => locker.some(c => STATS.some(k => c.iv[k] >= 75))],
   ['名乗り', 'プロフィールの名前を決める', 30, () => !!PF.name], ['二刀流', '100mと200mの両方で記録を残す', 80, () => myBest('t100') !== null && myBest('t200') !== null], ['ランカー', '100mの全国ランキングで10位以内', 200, () => rankAt() <= 10], ['全国1位', '100mの全国ランキングで1位', 800, () => rankAt() === 1],
   ['ともだちと勝負', '部屋レースを完走する', 150, over('rooms', 1)], ['実績ハンター', '実績を25個達成する', 500, () => Object.keys(P.done).length >= 25]
 ];
@@ -6349,6 +6349,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 110, date: '12/30', title: '実績とバッジの見直し', items: ['世界記録より上で取れなかった実績を、取れる条件に変えました', '同じ条件だったSの実績を分けました', '世界大会とグランドスラムのバッジを取りやすくしました', 'もう取った実績とバッジはそのままです', '初めて遊ぶ人には「ようこそプレゼント」を用意しました'] },
   { id: 109, date: '12/30', title: '100mの型のバランス調整', items: ['前半型以外は、後半の伸びを少し強くしました', 'どの型でもゴールタイムが近くなります', '今までの記録はそのまま残ります'] },
   { id: 108, date: '12/30', title: '放出でピンがもらえます', items: ['ロッカーから放出した選手のランクに応じてピンをプレゼント', 'S 500・A 100・B 30・C 20・D 10・E 5', '育成の卒業生と最初からいる選手は対象外'] },
   { id: 107, date: '12/30', title: 'お正月イベントと対戦の改善', items: ['記録の履歴を残すようにしました', '1/1〜1/7はログインで毎日ピン200本', '期間中に1レース走ると限定バナー「初日の出 2027」', '友達対戦で相手の動きをなめらかにしました'] },
@@ -6817,7 +6818,7 @@ function drawFriends() {
     const chips = (list, key) => list.filter(x => P.own.includes(x[0])).map(x => `<button data-a="${key}" data-id="${x[0]}" style="margin:3px;padding:8px 10px;border-radius:10px;border:2px solid ${P.deco[key] === x[0] ? '#4ade80' : '#334155'};background:#0f172a;color:${RARE[x[2]][0]};font:800 12px sans-serif">${x[2]}　${x[1]}</button>`).join('');
     body = `<div style="margin:8px"><button ${BTN} data-a="shop">装飾をガチャで集める</button></div>
 <div>背景<br>${chips(BGS, 'bg')}</div><div style="margin-top:6px">枠<br>${chips(BFRAMES, 'fr')}</div>
-<div style="margin-top:8px">バッジ（3つまで）</div>${BADGES.map(b => { const ok = have.includes(b[0]); return `<button data-a="${ok ? 'badge' : ''}" data-id="${b[0]}" style="width:104px;margin:3px;padding:6px 2px;border-radius:10px;border:2px solid ${sel.includes(b[0]) ? '#4ade80' : '#334155'};background:#0f172a;color:#fff;font:700 10px sans-serif;opacity:${ok ? 1 : 0.4}">${badgeHex(b)}<br>${b[2]}<br><span style="color:#94a3b8">${ok ? (sel.includes(b[0]) ? '表示中' : '獲得済み') : b[4]}</span></button>`; }).join('')}`;
+<div style="margin-top:8px">バッジ（3つまで）</div>${BADGES.filter(b => have.includes(b[0]) || !/古参限定|開発者だけ/.test(b[4])).map(b => { const ok = have.includes(b[0]); return `<button data-a="${ok ? 'badge' : ''}" data-id="${b[0]}" style="width:104px;margin:3px;padding:6px 2px;border-radius:10px;border:2px solid ${sel.includes(b[0]) ? '#4ade80' : '#334155'};background:#0f172a;color:#fff;font:700 10px sans-serif;opacity:${ok ? 1 : 0.4}">${badgeHex(b)}<br>${b[2]}<br><span style="color:#94a3b8">${ok ? (sel.includes(b[0]) ? '表示中' : '獲得済み') : b[4]}</span></button>`; }).join('')}`;
   }
   frPanel.innerHTML = `<div style="font-size:18px;font-weight:900;color:#fbbf24">${svg('card')} フレンド <button ${BTN} data-a="close">閉じる</button></div>
 <div>${[['list', 'フレンド'], ['find', 'さがす'], ['deco', 'マイバナー']].map(([k, n]) => tab(k === frView, `data-t="${k}"`, n)).join('')}</div>
@@ -6929,7 +6930,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1230-10390';
+const UI_VER = '1230-10400';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -7238,11 +7239,11 @@ const pbU = (k, v) => () => { const x = myBest(k); return x !== null && x < v; }
 const pbO = (k, v) => () => { const x = myBest(k); return x !== null && x > v; };
 const tm = (label, k, list) => list.map(([v, exp]) => [`${label} ${v.toFixed(2)}の壁`, `${label}で${v.toFixed(2)}秒を切る`, exp, pbU(k, v)]);
 ACH.push(
-  ...tm('100m', 't100', [[10.3, 300], [10.2, 350], [10.1, 400], [9.9, 600], [9.7, 900], [9.5, 1500]]),
-  ...tm('200m', 't200', [[20.5, 300], [19.8, 500], [19.5, 700], [19, 1500]]),
-  ...tm('110mH', 't110h', [[14, 300], [13.5, 450], [13.2, 600], [13, 900], [12.75, 1500]]),
-  ...tm('4×100mR', 'tR', [[39, 300], [38.5, 450], [38, 600], [37, 1000], [36.5, 1500]]),
-  ...[[7.5, 300], [8.2, 500], [8.4, 700], [8.6, 900], [9, 1500]].map(([v, e]) => [`跳躍 ${v.toFixed(2)}m`, `走幅跳で${v.toFixed(2)}mを超える`, e, pbO('lj', v)]),
+  ...tm('100m', 't100', [[10.3, 300], [10.2, 350], [10.1, 400], [9.9, 600], [9.7, 900], [9.6, 1500]]),
+  ...tm('200m', 't200', [[20.5, 300], [19.8, 500], [19.5, 700], [19.3, 1500]]),
+  ...tm('110mH', 't110h', [[14, 300], [13.5, 450], [13.2, 600], [13, 900], [12.8, 1500]]),
+  ...tm('4×100mR', 'tR', [[39, 300], [38.5, 450], [38, 600], [37, 1000], [36.9, 1500]]),
+  ...[[7.5, 300], [8.2, 500], [8.4, 700], [8.6, 900], [8.9, 1500]].map(([v, e]) => [`跳躍 ${v.toFixed(2)}m`, `走幅跳で${v.toFixed(2)}mを超える`, e, pbO('lj', v)]),
   ['走者の日常', '300回完走する', 800, over('races', 300)], ['生涯現役', '500回完走する', 1200, over('races', 500)], ['千本の道', '1000回完走する', 2500, over('races', 1000)],
   ['表彰台の主', '50回1着になる', 700, over('wins', 50)], ['無敵', '100回1着になる', 1200, over('wins', 100)], ['生ける伝説', '300回1着になる', 2500, over('wins', 300)],
   ['号砲を読む', 'リアクションタイム0秒102以内', 500, under('rt', 0.1021)],
@@ -7253,7 +7254,7 @@ ACH.push(
   ['全大会制覇', '中学・県・地区・全国高校・日本選手権・世界のすべてで優勝', 2000, () => ['jhs', 'pref', 'area', 'ih', 'jc', 'world'].every(k => num('win_' + k) > 0)],
   ['ベテラン', 'レベル30になる', 500, () => level() >= 30], ['熟練者', 'レベル50になる', 1000, () => level() >= 50], ['頂点の先', 'レベル100になる', 3000, () => level() >= 100],
   ['引きの鬼', 'ガチャを100回引く', 800, over('rolls', 100)],
-  ['S級の逸材', 'Sの能力を持つ選手を手に入れる', 1500, () => locker.some(hasS)], ['満員御礼', 'ロッカーを30人にする', 600, () => locker.length >= 30],
+  ['S級の逸材', '育成でSの能力を持つ選手を卒業させる', 1500, () => locker.some(c => (c.ikusei || c.gift) && hasS(c))], ['満員御礼', 'ロッカーを30人にする', 600, () => locker.length >= 30],
   ['装飾コレクター', 'バナーの背景と枠をすべて集める', 2000, () => [...BGS, ...BFRAMES].every(x => x[4] || P.own.includes(x[0]))],
   ['万能の王', '100m10秒50、200m21秒、110mH14秒を切り、走幅跳7m50を超える', 1500, () => pbU('t100', 10.5)() && pbU('t200', 21)() && pbU('t110h', 14)() && pbO('lj', 7.5)()]
 );
@@ -8619,7 +8620,7 @@ return module; };
     ['日本選手権王者', '日本選手権で優勝', () => n('win_jc') > 0], ['大親友', 'フレンドが10人', at(fr, 10)], ['全競技場制覇', '5つの競技場で走る', () => P.stadiums.length >= 5], ['厳選の鬼', 'ガチャを500回引く', c('rolls', 500)], ['虹の装飾', 'SSRの背景を持つ', () => P.own.some(id => BGS.some(b => b[0] === id && b[2] === 'SSR'))],
     ['鬼コーチ', 'レベル60になる', at(lv, 60)], ['50時間', 'プレイ時間50時間', at(hr, 50)], ['実績100', '実績を100個達成', at(ach, 100)], ['15連勝', '15回続けて1着', c('streakMax', 15)], ['五種目の王', '5種目すべてR級の記録', all(R5)]];
   const SSR = [
-    ['千本桜', '3000回完走する', c('races', 3000)], ['1500勝', '1500回1着になる', c('wins', 1500)], ['世界王者', '世界大会で1000回優勝', c('win_world', 1000)], ['グランドスラム', 'すべての大会で100回ずつ優勝', () => LEVELS.every(l => n('win_' + l.id) >= 100)], ['9秒60', '100mで9秒60以内', tm('t100', 9.6)],
+    ['千本桜', '3000回完走する', c('races', 3000)], ['1500勝', '1500回1着になる', c('wins', 1500)], ['世界王者', '世界大会で100回優勝', c('win_world', 100)], ['グランドスラム', 'すべての大会で10回ずつ優勝', () => LEVELS.every(l => n('win_' + l.id) >= 10)], ['9秒60', '100mで9秒60以内', tm('t100', 9.6)],
     ['19秒19', '200mで19秒19以内', tm('t200', 19.19)], ['12秒80', '110mHで12秒80以内', tm('t110h', 12.8)], ['8m95', '走幅跳で8m95', lj(8.95)], ['伝説', 'レベル100になる', at(lv, 100)], ['200時間', 'プレイ時間200時間', at(hr, 200)]];
   const meta = {};
   let no = 0;
@@ -8860,7 +8861,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1230-10390';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1230-10400';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のバナー(cards)は30分に1回だけ。あとはフレンドと招待だけを読む
@@ -10610,7 +10611,11 @@ pfStats = c => d2Stats(d2Clean(c));
 
 // ===== 重要なお知らせ (記録の移し替えのお詫び。画面いっぱいに1回だけ) =====
 (() => {
-  if (!P.sorry1) { P.sorry1 = 1; give('お詫びのプレゼント', 5000); saveP(); badges(); }
+  // 初めて遊ぶ人には、お詫びのお知らせは出さず、同じ5000本を「ようこそプレゼント」にする
+  if (!P.sorry1) {
+    P.sorry1 = 1; give(PF.name ? 'お詫びのプレゼント' : 'ようこそプレゼント', 5000); saveP(); badges();
+    if (!PF.name) try { localStorage.setItem('tfgp_sorry1', '1'); } catch (e) {}
+  }
   const box = document.createElement('div');
   box.id = 'imp';
   document.head.insertAdjacentHTML('beforeend', `<style>${['', ' .box', ' h2', ' .body', ' p', ' button'].map(x => '#imp' + x).join(',')}{box-sizing:border-box}
