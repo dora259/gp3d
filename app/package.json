@@ -1,0 +1,21 @@
+{
+  "name": "bol-app",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "build": "python3 build.py .. www"
+  },
+  "dependencies": {
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/ios": "^9.2.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
+    "@fontsource/dotgothic16": "^6.0.1",
+    "@fontsource/inter": "^6.0.1",
+    "@fontsource/jetbrains-mono": "^6.0.1",
+    "@fontsource/noto-sans-jp": "^6.0.1",
+    "tailwindcss": "^3.4.17",
+    "three": "^0.128.0"
+  }
+}

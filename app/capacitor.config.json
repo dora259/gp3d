@@ -1,0 +1,7 @@
+{
+  "appId": "com.jirogames.beamoflight",
+  "appName": "BOL",
+  "webDir": "www",
+  "backgroundColor": "#0f172a",
+  "ios": { "contentInset": "never", "scrollEnabled": false }
+}
