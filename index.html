@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1229-10080</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1229-10100</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -4072,7 +4072,7 @@ let sent = '', sending = false;
 async function pushRanking() {
   if (!PF.name || sending || !(await rankConnect)) return;
   const row = { name: PF.name, club: PF.club, pref: myPref, lv: level() };
-  EVENTS.forEach(([k]) => { const v = myBest(k); if (v !== null) row[k] = +v.toFixed(2); });
+  EVENTS.forEach(([k]) => { const v = myBest(k); if (k !== 't60' && v !== null) row[k] = +v.toFixed(2); });
   const text = JSON.stringify(row);
   if (text === sent) return;
   sending = true;
@@ -6306,6 +6306,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+    { id: 90, date: '12/29', title: '重要なお知らせ', items: ['アップデート前のタイムは参考記録へ移し、ランキングも現在の難易度の記録になりました', 'お詫びにスパイクピン5000本をプレゼントボックスに送りました'] },
     { id: 89, date: '12/29', title: 'ランク制の復活と走りの型の強化', items: ['選手はS〜Eランク。下のランクはSやAの能力を持ちません(今いる選手の能力もそろえました)', '前半型は序盤、後半型は終盤の速さがはっきり出ます', '記録が関わる実績とバッジは一からになります', '選手ガチャの1回引きが動かない不具合を直しました'] },
     { id: 88, date: '12/29', title: '公式記録とランキングを新しくしました', items: ['今の難易度の記録だけを公式記録にします', 'これまでの自己ベストは参考記録に移しました(記録ノートで見られます)', '育成モードは入部候補3人から選びます'] },
     { id: 87, date: '12/29', title: '育成モードの大会が予選からに', items: ['大会が予選・準決勝・決勝の勝ち上がりになりました', 'プロテインとテーピングは使い切るまで次が使えません', '宮城の学校名を一部変更しました'] },
@@ -6435,7 +6436,7 @@ const rowBox = 'max-width:620px;margin:5px auto;padding:9px 12px;border-radius:1
 function drawCoin() {
   const head = t => `<div style="font-size:18px;font-weight:900;color:#fbbf24">${t} <button ${BTN} data-a="close">閉じる</button></div><div style="margin:2px">🪙 ${P.coin}</div>`;
   if (coinView === 'news') {
-    coinPanel.innerHTML = head('📢 お知らせ') + NEWS.map(n => `<div style="${rowBox};display:block"><b style="color:#fbbf24">${n.date}　${n.title}</b><div style="line-height:1.7;margin-top:2px">${n.items.map(i => '・' + i).join('<br>')}</div></div>`).join('');
+    coinPanel.innerHTML = head('📢 お知らせ') + NEWS.map(n => `<div style="${rowBox};display:block"><b style="color:#fbbf24">${n.date}　${n.title}</b><div style="line-height:1.7;margin-top:2px">${n.items.map(i => '・' + i).join('<br>')}</div>${n.id === 90 ? `<button ${BTN} data-imp="1">お知らせを開く</button>` : ''}</div>`).join('');
   } else if (coinView === 'box') {
     coinPanel.innerHTML = head('🎁 プレゼントボックス') + (P.box.length ? `<button ${BTN} data-a="all">まとめて受け取る</button>` : '<div style="margin:16px">届いているプレゼントはありません</div>')
       + P.box.map((b, i) => `<div style="${rowBox}"><span style="flex:1">${b.t}</span><b style="color:#fbbf24">🪙 ${b.c}</b><button ${BTN} data-a="take" data-i="${i}">受け取る</button></div>`).join('');
@@ -6866,7 +6867,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1229-10080';
+const UI_VER = '1229-10100';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -6890,16 +6891,34 @@ async function netCheck() {
     out.push('OK ログイン　コード ' + codeOf(online.id));
     if (PF.name) {
       const row = { name: PF.name, club: PF.club, pref: myPref, lv: level() };
-      EVENTS.forEach(([k]) => { const v = myBest(k); if (v !== null) row[k] = +v.toFixed(2); });
-      const r = await fetch(`${online.base}/ranking/${online.id}.json?auth=${token}`, { method: 'PUT', body: JSON.stringify(row) });
-      out.push(r.ok ? `OK 送信（記録 ${EVENTS.filter(([k]) => k in row && k !== 'total').length}種目）` : `NG 送信 ${r.status} ${(await r.text()).slice(0, 80)}`);
-      if (!r.ok) { sent = ''; await pushRanking(); out.push('送り直し: ' + (online.send === 'ok' ? '送れた分は登録しました' : '失敗')); }
+      EVENTS.forEach(([k]) => { const v = myBest(k); if (k !== 't60' && v !== null) row[k] = +v.toFixed(2); });
+      const url = `${online.base}/ranking/${online.id}.json?auth=${token}`, put = body => fetch(url, { method: 'PUT', body: JSON.stringify(body) });
+      const n = EVENTS.filter(([k]) => k in row && k !== 'total').length;
+      const r = await put(row);
+      if (r.ok) out.push(`OK 送信（記録 ${n}種目）`);
+      else {
+        // どの項目が断られたのかを調べる
+        const base = { name: String(row.name).slice(0, 10), club: String(row.club || '').slice(0, 12), pref: row.pref, lv: row.lv }, bad = [];
+        if (!(await put(base)).ok) bad.push('名前など');
+        else for (const [k, label] of EVENTS) if (k in row) { if ((await put({ ...base, [k]: row[k] })).ok) continue; bad.push(label); }
+        sent = ''; await pushRanking();
+        out.push(`NG 送信 ${r.status}　断られた項目: ${bad.join('、') || 'なし'}`);
+      }
+    }
+    if (PF.name) {
+      const t = myBest('t60');
+      if (t !== null) {
+        const r = await fetch(await t60Url('/' + online.id), { method: 'PUT', body: JSON.stringify({ d2: 1, name: String(PF.name).slice(0, 10), pref: myPref, t: +t.toFixed(2), ts: { '.sv': 'timestamp' } }) });
+        out.push(r.ok ? 'OK 60mの送信' : `NG 60mの送信 ${r.status}`);
+      }
+      try { await publishCard(); out.push('OK バナーの送信'); } catch (e) { out.push('NG バナーの送信 ' + why(e)); }
     }
     const g = await fetch(online.base + '/ranking.json', { cache: 'no-store' });
     if (!g.ok) out.push('NG 受信 ' + g.status);
     else { const all = await g.json() || {}; out.push(`OK 受信 ${Object.keys(all).length}人: ${Object.values(all).map(v => String(v.name || '?').slice(0, 10)).slice(0, 12).join('、')}`); }
     const c = await fetch(online.base + '/cards.json', { cache: 'no-store' });
     out.push(c.ok ? 'OK フレンド機能' : `NG フレンド機能 ${c.status}（Firebaseのルール追加がまだ）`);
+    if (c.ok) { const list = Object.values(await c.json() || {}); out.push(`ランキングに出る人（新しい版を開いた人）: ${list.filter(v => v && v.d2).map(v => String(v.name || '?').slice(0, 10)).slice(0, 12).join('、') || 'まだいません'}`); }
   } catch (e) { out.push('NG ' + why(e), navigator.onLine === false ? '端末がオフラインです' : ''); }
   show();
 }
@@ -8776,7 +8795,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1229-10080';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1229-10100';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== やり込み: ゴースト対戦・参加標準記録・記録ノート =====
@@ -10481,6 +10500,39 @@ pfStats = c => d2Stats(d2Clean(c));
     STATS.forEach(k => c.iv[k] = Math.max(15, Math.min(cap, c.iv[k] ?? 15)));
   });
   saveLocker(); saveP();
+})();
+
+// ===== 重要なお知らせ (記録の移し替えのお詫び。画面いっぱいに1回だけ) =====
+(() => {
+  if (!P.sorry1) { P.sorry1 = 1; give('お詫びのプレゼント', 5000); saveP(); badges(); }
+  const box = document.createElement('div');
+  box.id = 'imp';
+  document.head.insertAdjacentHTML('beforeend', `<style>${['', ' .box', ' h2', ' .body', ' p', ' button'].map(x => '#imp' + x).join(',')}{box-sizing:border-box}
+#imp{position:fixed;inset:0;z-index:150;display:none;align-items:center;justify-content:center;background:#000d;font-family:var(--gf);color:#fff}
+#imp .box{display:flex;flex-direction:column;width:min(92vw,720px);height:94vh;background:var(--led);border:4px solid var(--amb);border-radius:10px;box-shadow:0 0 24px #ffb52e66}
+#imp h2{margin:0;padding:7px 14px;font:400 24px var(--gf);color:var(--amb);text-shadow:0 0 8px var(--amb);border-bottom:3px solid #555d66;text-align:center}
+#imp .body{flex:1;min-height:0;overflow:auto;padding:6px 20px;font-size:14px;line-height:1.5;text-align:left;-webkit-overflow-scrolling:touch}
+#imp p{margin:0 0 6px}#imp p.gift{color:#7dff8a;border:2px solid #555d66;border-radius:6px;padding:7px 10px;text-align:center}
+#imp button{margin:8px 14px 10px;padding:9px;font:400 18px var(--gf);background:var(--amb);color:#111;border:0;border-radius:6px}</style>`);
+  box.innerHTML = `<div class="box"><h2>重要なお知らせ</h2><div class="body">
+<p>いつもBEAM OF LIGHTを遊んでいただき、ありがとうございます。</p>
+<p>難易度の変更により、アップデート前とアップデート後で、タイムの価値に差が生まれていました。記録の価値をそろえるため、アップデート前のタイムは<b style="color:var(--amb)">参考記録</b>へ移しました。参考記録は「記録ノート」で確認できます。</p>
+<p>これに伴い、ランキングも現在の難易度で出した記録によるものに変わります。記録に関わる実績とバッジも、一からの挑戦となります。</p>
+<p>ご不便をおかけして申し訳ありません。お詫びとして、みなさまに</p>
+<p class="gift">スパイクピン 5000本 をプレゼントします</p>
+<p>プレゼントボックスをご確認ください。<span style="float:right">JIRO GAMES</span></p></div><button>閉じる</button></div>`;
+  document.body.appendChild(box);
+  coinPanel.addEventListener('click', e => { if (e.target.closest('[data-imp]')) { e.stopPropagation(); box.style.display = 'flex'; } });
+  ['pointerdown', 'touchstart'].forEach(n => box.addEventListener(n, e => e.stopPropagation()));
+  box.querySelector('button').onclick = () => { box.style.display = 'none'; try { localStorage.setItem('tfgp_sorry1', '1'); } catch (e) {} };
+  const timer = setInterval(() => {
+    let seen = 0;
+    try { seen = localStorage.getItem('tfgp_sorry1'); } catch (e) {}
+    if (seen) return clearInterval(timer);
+    if (document.getElementById('intro') || game.screen !== 'menu' || !PF.name) return;
+    box.style.display = 'flex';
+    clearInterval(timer);
+  }, 700);
 })();
 
 // ===== 育成モード: 高校3年間で1人を育てて、ロッカーの選手にする =====
