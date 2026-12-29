@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1230-10380</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1230-10390</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -3432,6 +3432,10 @@ const stat = (k, c = me()) => Math.min(99, (c.iv[k] ?? 50) + (c.id !== 'iku-run'
 const overall = c => letter(Math.max(15, ...STATS.map(k => c.iv[k] ?? 15)));
 // [ランク, 能力の下限, ランクの下限, 上限, ガチャの確率]
 const RANKS = [['S', 75, 90, 99, 0.0001], ['A', 60, 75, 89, 0.01], ['B', 45, 60, 74, 0.25], ['C', 30, 45, 59, 0.34], ['D', 15, 30, 44, 0.26], ['E', 15, 15, 29, 0.1399]];
+// 放出でもらえるピン (育成で卒業した選手と、最初からいる選手は対象外。何度も作ってピンを増やせないように)
+const REL_PIN = { S: 500, A: 100, B: 30, C: 20, D: 10, E: 5 };
+function relPin(c) { return !c || c.ikusei || c.gift !== undefined || String(c.id).startsWith('preset-') ? 0 : REL_PIN[overall(c)] || 0; }
+function relGive(list) { const n = list.reduce((t, c) => t + relPin(c), 0); if (n) { P.coin += n; saveP(); badges(); } return n; }
 function rollStats() {
   let x = Math.random(), r = RANKS[RANKS.length - 1];
   for (const t of RANKS) { if (x < t[4]) { r = t; break; } x -= t[4]; }
@@ -3486,7 +3490,7 @@ function showLocker() {
   gacha.style.display = 'block';
   gacha.innerHTML = `<div style="font-size:18px">ロッカー ${locker.length}/${lockerMax()}</div><button ${BTN} data-a="close">閉じる</button>`
     + `<div style="margin-top:6px">リレー: ${[0, 1, 2, 3].map(i => `${i + 1}走 ${clean(legMember(i).name)}`).join(' → ')}</div>`
-    + locker.map(c => card(c, `<div><button ${BTN} data-a="run" data-id="${c.id}">${c.id === activeId ? '✓ 自分' : '自分にする'}</button>${[0, 1, 2, 3].map(i => `<button ${BTN} data-a="leg" data-i="${i}" data-id="${c.id}">${relayIds[i] === c.id ? '✓' : ''}${i + 1}走</button>`).join('')}<button ${BTN} data-a="del" data-id="${c.id}">放出</button></div>`)).join('');
+    + locker.map(c => card(c, `<div><button ${BTN} data-a="run" data-id="${c.id}">${c.id === activeId ? '✓ 自分' : '自分にする'}</button>${[0, 1, 2, 3].map(i => `<button ${BTN} data-a="leg" data-i="${i}" data-id="${c.id}">${relayIds[i] === c.id ? '✓' : ''}${i + 1}走</button>`).join('')}<button ${BTN} data-a="del" data-id="${c.id}">放出${relPin(c) ? ` +${relPin(c)}ピン` : ''}</button></div>`)).join('');
 }
 function useChar(c) { activeId = c.id; applyChar(c); saveLocker(); setupEntities(); }
 gacha.onclick = e => {
@@ -3499,8 +3503,8 @@ gacha.onclick = e => {
   if (a === 'run') useChar(byId(id));
   if (a === 'leg') { const was = relayIds[i] === id; relayIds = relayIds.map(x => x === id ? null : x); relayIds[i] = was ? null : id; }
   if (a === 'del' && locker.length > 1) {
-    if (b.dataset.sure) { locker = locker.filter(c => c.id !== id); relayIds = relayIds.map(x => x === id ? null : x); if (activeId === id) useChar(locker[0]); }
-    else { b.dataset.sure = 1; b.textContent = 'もう一度で放出'; return; }
+    if (b.dataset.sure) { relGive(locker.filter(c => c.id === id)); locker = locker.filter(c => c.id !== id); relayIds = relayIds.map(x => x === id ? null : x); if (activeId === id) useChar(locker[0]); }
+    else { b.dataset.sure = 1; const g = relPin(locker.find(c => c.id === id)); b.textContent = g ? `もう一度で放出 (+${g}ピン)` : 'もう一度で放出'; return; }
   }
   saveLocker(); showLocker();
 };
@@ -4283,7 +4287,7 @@ showLocker = function () {
   const row = c => {
     const legs = relayIds.map((id, i) => id === c.id ? i + 1 : 0).filter(Boolean);
     return `<button class="lk${c.id === activeId ? ' me' : ''}" data-a="open" data-id="${c.id}"><span>${specTag(c)}</span><span>${c.id === openId ? '▼ ' : ''}${esc(c.name)}${legs.length ? ` <small style="color:#93c5fd">${legs.join('・')}走</small>` : ''}</span><span>${(TYPES.find(t => t.id === c.type) || TYPES[0]).name}</span><span>${+c.cm}cm</span><span>${pb(c, 't100')}</span><span>${pb(c, 't110h')}</span><span>${pb(c, 't200')}</span><span>${pb(c, 'lj')}</span></button>`
-      + (c.id === openId ? card(c, `<div><button ${BTN} data-a="run" data-id="${c.id}">${c.id === activeId ? '✓ 自分' : '自分にする'}</button>${[0, 1, 2, 3].map(i => `<button ${BTN} data-a="leg" data-i="${i}" data-id="${c.id}">${relayIds[i] === c.id ? '✓' : ''}${i + 1}走</button>`).join('')}<button ${BTN} data-a="del" data-id="${c.id}">放出</button></div>`) : '');
+      + (c.id === openId ? card(c, `<div><button ${BTN} data-a="run" data-id="${c.id}">${c.id === activeId ? '✓ 自分' : '自分にする'}</button>${[0, 1, 2, 3].map(i => `<button ${BTN} data-a="leg" data-i="${i}" data-id="${c.id}">${relayIds[i] === c.id ? '✓' : ''}${i + 1}走</button>`).join('')}<button ${BTN} data-a="del" data-id="${c.id}">放出${relPin(c) ? ` +${relPin(c)}ピン` : ''}</button></div>`) : '');
   };
   gacha.innerHTML = `<div style="font-size:18px">ロッカー ${locker.length}/${lockerMax()}</div><button ${BTN} data-a="close">閉じる</button>`
     + `<div style="margin-top:6px">リレー: ${[0, 1, 2, 3].map(i => `${i + 1}走 ${esc(legMember(i).name)}`).join(' → ')}</div>`
@@ -5640,7 +5644,10 @@ function paceAt(kind, u) {
 }
 const paceCPU = (r, gone) => sprintRace() && r.paced ? 1 + (paceAt(r.kind, gone / (m60 ? 100 : TRACK_FINISH_X - TRACK_START_X)) - 1) * r.paced : 1;
 // 型の差は100mではっきり出す。60mと200mは半分の強さ
-const playerPace = gone => sprintRace() ? 1 + (paceAt(currentType().id, gone / (TRACK_FINISH_X - TRACK_START_X)) - 1) * (m60 || m200 ? 0.5 : 1) : 1;
+// 100mは型でゴールタイムに差がつきすぎないように、前半型より遅い型は後半で追い上げる (出だしは変えない)
+const TYPE_FIX = { all: 0.042, late: 0.058, pitch: 0.022, stride: 0.065 };
+const typeFix = (id, u) => m60 || m200 ? 1 : 1 + (TYPE_FIX[id] || 0) * Math.max(0, Math.min(1, (u - 0.4) / 0.3));
+const playerPace = gone => { if (!sprintRace()) return 1; const id = currentType().id, u = gone / (TRACK_FINISH_X - TRACK_START_X); return (1 + (paceAt(id, u) - 1) * (m60 || m200 ? 0.5 : 1)) * typeFix(id, u); };
 const typeTag = r => { const t = sprintRace() && TYPES.find(o => o.id === (r.isPlayer ? currentType().id : r.kind)); return t ? ` <small style="color:#94a3b8">${t.name}</small>` : ''; };
 // 型を入れてもゴールタイムの実力は変えず、展開だけが変わるように最高速を合わせる
 function goalTime(r) {
@@ -6342,6 +6349,8 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 109, date: '12/30', title: '100mの型のバランス調整', items: ['前半型以外は、後半の伸びを少し強くしました', 'どの型でもゴールタイムが近くなります', '今までの記録はそのまま残ります'] },
+  { id: 108, date: '12/30', title: '放出でピンがもらえます', items: ['ロッカーから放出した選手のランクに応じてピンをプレゼント', 'S 500・A 100・B 30・C 20・D 10・E 5', '育成の卒業生と最初からいる選手は対象外'] },
   { id: 107, date: '12/30', title: 'お正月イベントと対戦の改善', items: ['記録の履歴を残すようにしました', '1/1〜1/7はログインで毎日ピン200本', '期間中に1レース走ると限定バナー「初日の出 2027」', '友達対戦で相手の動きをなめらかにしました'] },
   { id: 106, date: '12/30', title: 'さらに通信を軽くしました', items: ['写真の読み込み方を変えました', 'フレンドの写真が出ないときは、お互いに新しい版を開いてね'] },
   { id: 105, date: '12/30', title: '結果をシェアできるようになりました', items: ['結果画面の「シェア」から、記録の画像とURLを送れます'] },
@@ -6920,7 +6929,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1230-10380';
+const UI_VER = '1230-10390';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8000,11 +8009,12 @@ gotW.onclick = e => {
 // ===== ロッカー: まとめて捨てる / リレーメンバー =====
 const inUse = c => c.id === activeId || relayIds.includes(c.id);
 let dropSel = new Set(), dropSure = false;
+const dropPin = () => { const n = locker.filter(c => dropSel.has(c.id) && !inUse(c)).reduce((t, c) => t + relPin(c), 0); return n ? ` (+${n}ピン)` : ''; };
 function showDrop() {
   // ランクの低い順 (同じランクは能力の合計が低い順)
   const rk = c => -RANKS.findIndex(r => r[0] === overall(c)), list = [...locker].sort((a, b) => rk(a) - rk(b) || sum(a) - sum(b));
   showGot('#f87171', `<div class="nm">捨てる選手をタップ</div><div class="ten drop">${list.map(c => { const r = overall(c); return `<button class="cell${dropSel.has(c.id) ? ' on' : ''}" data-g="dsel" data-id="${esc(c.id)}"${inUse(c) ? ' disabled' : ''}>${specTag(c)}<span>${esc(c.name)}</span><small>${inUse(c) ? '使用中' : typeName(c)}</small></button>`; }).join('')}</div>`,
-    `<button class="main" data-g="drop">${dropSure ? `本当に${dropSel.size}人捨てる` : `${dropSel.size}人を捨てる`}</button><button data-g="ok">やめる</button>`);
+    `<button class="main" data-g="drop">${dropSure ? `本当に${dropSel.size}人捨てる${dropPin()}` : `${dropSel.size}人を捨てる${dropPin()}`}</button><button data-g="ok">やめる</button>`);
 }
 let relaySlot = 0;
 const teamPress = gotW.onclick;
@@ -8017,13 +8027,13 @@ gotW.onclick = e => {
     else locker.filter(c => !inUse(c) && /[CDEF]/.test(overall(c))).forEach(c => dropSel.add(c.id));
     dropSure = false;
     gotW.querySelectorAll('[data-g="dsel"]').forEach(x => x.classList.toggle('on', dropSel.has(x.dataset.id)));
-    gotW.querySelector('[data-g="drop"]').textContent = `${dropSel.size}人を捨てる`;
+    gotW.querySelector('[data-g="drop"]').textContent = `${dropSel.size}人を捨てる${dropPin()}`;
     return;
   }
   if (g === 'drop') {
     if (!dropSel.size) return;
-    if (!dropSure) { dropSure = true; b.textContent = `本当に${dropSel.size}人捨てる`; return; }
-    locker = locker.filter(c => !dropSel.has(c.id) || inUse(c)); dropSel = new Set(); saveLocker(); gotW.style.display = 'none';
+    if (!dropSure) { dropSure = true; b.textContent = `本当に${dropSel.size}人捨てる${dropPin()}`; return; }
+    relGive(locker.filter(c => dropSel.has(c.id) && !inUse(c))); locker = locker.filter(c => !dropSel.has(c.id) || inUse(c)); dropSel = new Set(); saveLocker(); gotW.style.display = 'none';
     return showLocker();
   }
   teamPress(e);
@@ -8850,7 +8860,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1230-10380';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1230-10390';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のバナー(cards)は30分に1回だけ。あとはフレンドと招待だけを読む
