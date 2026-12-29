@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1229-9979</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1229-9999</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -6280,6 +6280,8 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 83, date: '12/29', title: '育成モードを追加', items: ['高校3年間で1人の選手を育てる', '県総体と全国大会は自分で走る', '卒業した選手はどのモードでも使える'] },
+  { id: 82, date: '12/29', title: '段位戦の上位を調整', items: ['プラチナ以上の相手のタイムを見直し'] },
   { id: 81, date: '12/29', title: 'レース中の時計と結果のタイムをそろえた', items: ['左上の時計がそのまま記録になる', '見た目の着順と順位もそろう', '難易度はほぼ今まで通り', 'すり足スタートから徐々にかかとが上がる走りに'] },
   { id: 80, date: '12/29', title: '走るときのつま先を上げた', items: ['お知らせは10件たまったらまとめて通知'] },
   { id: 79, date: '12/29', title: '大会記録を追加', items: ['大会モードの大会ごとに大会記録', '記録はみんなで共有', '抜くと赤い「GR」(追い風2.0超は対象外)'] },
@@ -6833,7 +6835,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1229-9979';
+const UI_VER = '1229-9999';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8743,7 +8745,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1229-9979';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1229-9999';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== やり込み: ゴースト対戦・参加標準記録・記録ノート =====
@@ -9106,7 +9108,7 @@ function roadClaim(i) {
 
 // ===== 段位戦 (100m) =====
 // [名前, CPUのタイムの幅, 下位のときに減るポイントの倍率, 色]
-const DAN = [['ブロンズ', 11.2, 11.9, 0.5, '#d08a5a'], ['シルバー', 10.8, 11.4, 0.8, '#cbd5e1'], ['ゴールド', 10.45, 11.0, 1, '#fbbf24'], ['プラチナ', 10.0, 10.45, 1.2, '#7ee8d0'], ['ダイヤ', 9.85, 10.0, 1.4, '#7cc8ff'], ['マスター', 9.7, 9.85, 1.6, '#d9a2ff'], ['レジェンド', 9.55, 9.7, 1.8, '#ff7a6a']];
+const DAN = [['ブロンズ', 11.2, 11.9, 0.5, '#d08a5a'], ['シルバー', 10.8, 11.4, 0.8, '#cbd5e1'], ['ゴールド', 10.45, 11.0, 1, '#fbbf24'], ['プラチナ', 10.15, 10.65, 1.2, '#7ee8d0'], ['ダイヤ', 10.0, 10.15, 1.4, '#7cc8ff'], ['マスター', 9.88, 10.0, 1.6, '#d9a2ff'], ['レジェンド', 9.85, 9.97, 1.8, '#ff7a6a']];
 const DAN_NEED = [200, 400, 700, 1000, 1500, 2500]; // 昇格に必要なポイント
 const DAN_PT = [40, 25, 15, 5, -5, -10, -15, -20];
 let dan = false;
@@ -10348,6 +10350,222 @@ footer = function () {
   // 掲示板の下の段は短いので、大会記録を先に書く
   return `大会記録 ${r.t.toFixed(2)}` + (r.name ? ` ${clean(r.name)}` : '') + (gpRound < 2 ? '  3着＋2が通過' : LEVELS[gpLevel].up ? '  上位6名が通過' : '');
 };
+
+// ===== 育成モード: 高校3年間で1人を育てて、ロッカーの選手にする =====
+const IKU_ID = 'iku-run';
+// 1年分の予定 (p=練習, ken=県予選, zen=全国。全国は県で3着以内のときだけ)
+const IKU_YEAR = [['4月', 'p'], ['5月', 'p'], ['6月', 'ken'], ['7月', 'p'], ['8月', 'zen'], ['10月', 'p'], ['12月', 'p'], ['2月', 'p']];
+const IKU_CAL = [1, 2, 3].flatMap(y => IKU_YEAR.map(([m, k]) => ({ y, m, k })));
+// 相手のタイム [学年][県, 全国]
+const IKU_CPU = [[[11.45, 12.3], [11.0, 11.6]], [[11.05, 11.9], [10.65, 11.2]], [[10.7, 11.5], [10.3, 10.9]]];
+// [名前, 説明, 主に伸びる力, 少し伸びる力, 体力]
+const IKU_MENU = [['スタート練習', '反応がよく伸びる', '反応', '加速', -16], ['加速走', '加速がよく伸びる', '加速', '最高速', -20], ['全力走', '最高速がよく伸びる', '最高速', '加速', -24], ['坂ダッシュ', '持久がよく伸びる', '持久', '最高速', -24], ['バトン練習', 'バトンがよく伸びる', 'バトン', '反応', -12], ['休む', '体力が回復する', null, null, 45]];
+let ikuRace = false, ikuMsg = '', ikuType = 'all', ikuCm = 175, ikuName = '';
+const ikuSkip = d => { while (d.turn < IKU_CAL.length && IKU_CAL[d.turn].k === 'zen' && !d.zen) d.turn++; };
+function ikuClean() {
+  if (!locker.some(c => c.id === IKU_ID) && activeId !== IKU_ID) return;
+  locker = locker.filter(c => c.id !== IKU_ID);
+  if (activeId === IKU_ID || !byId(activeId)) activeId = byId(P.ikuPrev) ? P.ikuPrev : locker[0].id;
+  applyChar(active()); saveLocker();
+}
+function ikuNew() {
+  const iv = Object.fromEntries(STATS.map(k => [k, rnd(22, 32)]));
+  const up = { early: '加速', late: '持久', pitch: '反応', stride: '最高速' }[ikuType];
+  if (up) iv[up] += 8;
+  P.iku = { name: clean(ikuName) || randomName(), type: ikuType, cm: ikuCm, iv, ab: [], turn: 0, hp: 100, zen: false, pending: false, wins: 0, hist: [],
+    hair: String(rnd(0, 2)), haircolor: '#14100e', skin: custom.skin };
+  ikuMsg = '入部した！ 3年間で育てよう'; saveP();
+}
+function ikuTrain(i) {
+  const d = P.iku, [name, , main, sub, cost] = IKU_MENU[i];
+  if (!main) { d.hp = Math.min(100, d.hp + cost); ikuMsg = 'しっかり休んだ。体力が回復'; }
+  else {
+    const fail = Math.random() < Math.max(0, (45 - d.hp) / 60);
+    if (fail) { d.hp = Math.max(0, d.hp - 8); ikuMsg = '脚がつった… 今回は伸びなかった'; }
+    else {
+      const good = Math.random() < 0.15, k = good ? 1.5 : 1;
+      const a = Math.round(rnd(9, 12) * k), b = Math.round(rnd(3, 5) * k);
+      d.iv[main] = Math.min(99, d.iv[main] + a); d.iv[sub] = Math.min(99, d.iv[sub] + b); d.hp = Math.max(0, d.hp + cost);
+      ikuMsg = `${good ? '絶好調！ ' : ''}${name}　${main} +${a}　${sub} +${b}`;
+    }
+  }
+  ikuNext();
+}
+function ikuNext() {
+  const d = P.iku; d.turn++; ikuSkip(d);
+  if (d.turn >= IKU_CAL.length) ikuGraduate();
+  saveP();
+}
+function ikuGraduate() {
+  const d = P.iku, c = { id: newId(), name: d.name, iv: { ...d.iv }, ab: [...d.ab], drive: rnd(18, 24), type: d.type, cm: d.cm, hair: d.hair, haircolor: d.haircolor, skin: d.skin, ikusei: true };
+  locker.push(c); P.ikuCount = (P.ikuCount || 0) + 1; P.iku = null;
+  P.ikuGrad = c.id; useChar(c); saveP();
+}
+// 大会の順位を反映する
+function ikuResult(rank) {
+  const d = P.iku; if (!d || !d.pending) return '';
+  const e = IKU_CAL[d.turn], zen = e.k === 'zen';
+  d.pending = false;
+  const up = rank === 1 ? 4 : rank <= 3 ? 3 : 1;
+  STATS.forEach(k => d.iv[k] = Math.min(99, d.iv[k] + up + (zen ? 1 : 0)));
+  d.zen = e.k === 'ken' && rank <= 3;
+  let skill = '';
+  if (rank === 1) {
+    d.wins++;
+    const rest = Object.keys(GOOD).filter(k => !d.ab.includes(k));
+    if (d.ab.length < 3 && rest.length && (zen || Math.random() < 0.4)) { const k = pick(rest); d.ab.push(k); skill = `　特技「${GOOD[k][0]}」を覚えた`; }
+  }
+  const t = `${e.y}年 ${zen ? '全国' : '県予選'} ${rank}着`;
+  d.hist.push(t);
+  ikuMsg = `${t}　全能力 +${up + (zen ? 1 : 0)}${skill}${e.k === 'ken' ? (d.zen ? '　全国へ！' : '　全国には届かなかった') : ''}`;
+  d.hp = Math.min(100, d.hp + 20);
+  ikuNext();
+  return ikuMsg;
+}
+function ikuStart() {
+  const d = P.iku; if (!d) return;
+  ikuClean();
+  P.ikuPrev = activeId;
+  locker.push({ id: IKU_ID, name: d.name, iv: { ...d.iv }, ab: [...d.ab], drive: 20, type: d.type, cm: d.cm, hair: d.hair, haircolor: d.haircolor, skin: d.skin });
+  activeId = IKU_ID; applyChar(active()); saveLocker();
+  ikuEl.style.display = 'none';
+  selectMode('100m'); ikuRace = true;
+  startMatch();
+}
+const ikuSetup = setupEntities;
+setupEntities = function () {
+  ikuSetup();
+  if (!ikuRace || !P.iku || game.mode !== '100m') return;
+  rivalSel.style.display = 'none';
+  const e = IKU_CAL[P.iku.turn], [lo, hi] = IKU_CPU[e.y - 1][e.k === 'zen' ? 1 : 0];
+  const steps = [0, 0.15, 0.3, 0.45, 0.6, 0.8, 1].sort(() => Math.random() - 0.5);
+  let n = 0;
+  game.runners.forEach(r => {
+    if (r.isPlayer) return;
+    r.paced = Math.min(r.paced || 0, 0.25);
+    const T = lo + steps[n++ % 7] * (hi - lo) + 0.22;
+    r.accelFactor = 0.7;
+    const k = r.accelFactor * 1.18;
+    r.topSpeed = 100 / (T - (1 - Math.exp(-k * T)) / k);
+  });
+};
+const ikuStartMatch = startMatch;
+startMatch = function () {
+  // 結果画面の「もう一度」では走り直せない
+  if (ikuRace && (!P.iku || !['ken', 'zen'].includes(IKU_CAL[P.iku.turn].k) || game.screen === 'scoreboard')) return returnToMenu();
+  ikuStartMatch();
+  if (!ikuRace) return;
+  const e = IKU_CAL[P.iku.turn];
+  P.iku.pending = true; saveP();
+  const title = `${e.y}年 ${e.k === 'zen' ? '全国高校選手権' : '県予選'}`;
+  document.getElementById('hud-event-name').textContent = title;
+  lobby.innerHTML = `<div style="font-size:22px;color:#ffb52e">育成　${title}</div>`
+    + game.runners.slice().sort((a, b) => a.laneNum - b.laneNum).map(r => `<div style="color:${r.isPlayer ? '#4ade80' : '#fff'}">${r.laneNum}レーン　${esc(r.name)}（${esc(r.pref || '')}）</div>`).join('');
+};
+const ikuSelect = selectMode;
+selectMode = function (m) { if (ikuRace) ikuLeave(); ikuSelect(m); };
+function ikuLeave() { ikuRace = false; if (P.iku && P.iku.pending) ikuResult(8); ikuClean(); }
+const ikuMenu = returnToMenu;
+returnToMenu = function () {
+  const was = ikuRace;
+  if (was) ikuLeave();
+  ikuMenu();
+  if (was) { setupEntities(); showIku(); }
+};
+const ikuBoard = openScoreboard;
+openScoreboard = function (after, payload) {
+  if (ikuRace && after) game.scored = true;
+  ikuBoard(after, payload);
+  if (!ikuRace || !after || game.screen !== 'scoreboard') return;
+  if (P.iku && P.iku.pending) ikuText = ikuResult(8);
+  document.getElementById('sb-sub-status').textContent = ikuText;
+};
+let ikuText = '';
+const ikuAnimate = animate;
+animate = function (now) {
+  ikuAnimate(now);
+  const me = game.player;
+  if (!ikuRace || !me || !me.finishTime || game.screen !== 'match' || !P.iku || !P.iku.pending) return;
+  ikuText = ikuResult(1 + game.runners.filter(r => !r.isPlayer && r.finishTime && r.finishTime < me.finishTime).length);
+};
+
+// ----- 画面 -----
+const ikuEl = panel();
+ikuEl.id = 'iku';
+const ikuBars = iv => STATS.map(k => `<div class="st"><span>${k}</span><i><u style="width:${iv[k]}%"></u></i><em style="color:${LCOL[letter(iv[k])]}">${letter(iv[k])}</em><small>${iv[k]}</small></div>`).join('');
+function drawIku() {
+  const d = P.iku;
+  let body;
+  if (!d) {
+    const g = P.ikuGrad && byId(P.ikuGrad);
+    body = (g ? `<div class="yh">卒業！</div><div class="yr"><span>${clean(g.name)}</span><b style="color:${LCOL[overall(g)]};font-size:26px">${overall(g)}</b></div>${ikuBars(g.iv)}
+<div class="ys">ロッカーに入って、今の「自分」になりました。どのモードでもこの選手で走れます</div>` : '')
+      + `<div class="yh">新入部員を育てる</div><input id="iku-name" maxlength="12" placeholder="名前（空欄ならおまかせ）" value="${esc(ikuName)}">
+<div>${TYPES.map(t => `<button class="yb ${t.id === ikuType ? 'on' : ''}" data-ty="${t.id}">${t.name}</button>`).join('')}</div>
+<div>${[165, 175, 185].map(v => `<button class="yb ${v === ikuCm ? 'on' : ''}" data-cm="${v}">${v}cm</button>`).join('')}</div>
+<button class="yb on big" data-new="1">入部する</button><div class="ys">高校3年間で1人を育てます。卒業するとロッカーの選手になります</div>`;
+  } else {
+    const e = IKU_CAL[d.turn], race = e.k !== 'p';
+    const left = IKU_CAL.slice(d.turn).findIndex(x => x.k === 'ken');
+    body = `<div class="yr"><span>${clean(d.name)}　${e.y}年 ${e.m}</span><b>${race ? (e.k === 'zen' ? '全国高校選手権' : '県予選') : left > 0 ? `県予選まであと${left}回` : '冬季練習'}</b></div>
+<div class="cols"><div>${ikuBars(d.iv)}<div class="st"><span>体力</span><i><u class="${d.hp < 45 ? 'low' : ''}" style="width:${d.hp}%"></u></i><em></em><small>${d.hp}</small></div>
+${d.ab.length ? `<div class="ys">特技: ${d.ab.map(k => GOOD[k][0]).join('・')}</div>` : ''}</div>
+<div>${race ? `<button class="yb on big" data-race="1">大会に出る</button><div class="ys">${e.k === 'ken' ? '3着以内で全国高校選手権へ。' : ''}100mを自分で走ります。途中でやめると8着の扱い</div>`
+      : IKU_MENU.map((m, i) => `<button class="yb menu" data-do="${i}"><b>${m[0]}</b><small>${m[1]}　体力${m[4] > 0 ? '+' : ''}${m[4]}</small></button>`).join('')}</div></div>
+<button class="yb quit" data-quit="1">${ikuEl.dataset.sure ? 'もう一度押すと退部（この選手は消えます）' : '退部する'}</button>`;
+  }
+  ikuEl.innerHTML = `<div class="ybox"><div class="yt">育成<button class="yb x" data-x="1">閉じる</button></div>${ikuMsg ? `<div class="ym">${esc(ikuMsg)}</div>` : ''}${body}</div>`;
+}
+function showIku() { ikuEl.style.display = 'block'; drawIku(); }
+ikuEl.addEventListener('input', e => { if (e.target.id === 'iku-name') ikuName = e.target.value; });
+ikuEl.onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const { ty, cm, x, race, quit } = b.dataset;
+  if (!quit) delete ikuEl.dataset.sure;
+  if (x) { ikuEl.style.display = 'none'; ikuMsg = ''; P.ikuGrad = null; saveP(); return; }
+  if (ty) ikuType = ty;
+  if (cm) ikuCm = +cm;
+  if (b.dataset.new) { P.ikuGrad = null; ikuNew(); }
+  if (b.dataset.do !== undefined && P.iku) ikuTrain(+b.dataset.do);
+  if (race) return ikuStart();
+  if (quit) { if (ikuEl.dataset.sure) { P.iku = null; ikuMsg = '退部した'; delete ikuEl.dataset.sure; saveP(); } else ikuEl.dataset.sure = 1; }
+  drawIku();
+};
+document.head.insertAdjacentHTML('beforeend', `<style>
+#iku{font:400 15px var(--gf) !important;background:#05070afa !important}
+#iku .ybox{max-width:720px;margin:0 auto}
+#iku .yt{display:flex;justify-content:space-between;align-items:center;font-size:22px;color:var(--amb);margin-bottom:4px}
+#iku .yb{font:400 15px var(--gf);background:#151a15;color:var(--amb);border:2px solid #555d66;border-radius:6px;padding:7px 12px;margin:2px}
+#iku .yb.on{background:var(--amb);border-color:var(--amb);color:#111}
+#iku .yb.x{color:#fff}
+#iku .yb.big{width:100%;font-size:20px;padding:12px}
+#iku .yb.menu{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;padding:3px 10px;margin:2px 0}
+#iku .yb.menu b{font-weight:400;font-size:16px}#iku .yb.menu small{color:#aab;font-size:11px}
+#iku .yb.quit{font-size:11px;color:#889;margin-top:4px;padding:3px 10px}
+#iku .yh{color:var(--grn);margin:8px 0 4px;font-size:17px}
+#iku .yr{display:flex;gap:10px;justify-content:space-between;align-items:center;background:var(--led);border:2px solid #3a4048;border-radius:6px;padding:6px 10px;margin:3px 0}
+#iku .yr span{color:#fff}#iku .yr b{font-weight:400;color:var(--amb)}
+#iku .ys{font-size:12px;color:#aab;margin:5px 0}#iku .ym{color:var(--grn);margin:4px 0}
+#iku .cols{display:grid;grid-template-columns:1fr 1.2fr;gap:12px}
+#iku .st{display:flex;align-items:center;gap:8px;margin:4px 0}
+#iku .st span{width:4.2em;color:#fff}#iku .st i{flex:1;height:10px;background:#1c2128;border:1px solid #3a4048}
+#iku .st u{display:block;height:100%;background:var(--amb)}#iku .st u.low{background:#ff7a6a}
+#iku .st u{text-decoration:none}
+#iku .st em{font-style:normal;width:1.2em}#iku .st small{width:2em;text-align:right;color:#aab}
+#iku input{font:400 16px var(--gf);background:#0b0f14;color:#fff;border:2px solid #555d66;border-radius:6px;padding:8px;width:100%;box-sizing:border-box;margin:3px 0}
+#iku-btn{position:fixed;right:max(10px,var(--sar,0px));bottom:74px;width:240px;height:108px;font:400 42px/1.1 var(--gf);background:#ffb52e;color:#111;border:3px solid #ffb52e;border-radius:8px}
+#iku-btn small{display:block;font-size:13px}
+#go-btn{right:calc(max(10px,var(--sar,0px)) + 250px) !important;width:170px !important;height:108px !important;font-size:30px !important}
+#go-btn em{display:none !important}
+#screen-menu.quest #iku-btn{display:none}
+</style>`);
+const ikuBtn = document.createElement('button');
+ikuBtn.id = 'iku-btn';
+ikuBtn.innerHTML = '<small>高校3年間</small>育成';
+ikuBtn.onclick = () => { ikuMsg = ''; showIku(); };
+document.getElementById('home').appendChild(ikuBtn);
+ikuClean();
+if (P.iku && P.iku.pending) ikuResult(8); // 大会の途中で閉じた
 
 // ===== ホーム画面に追加してから遊ぶ (スマホ・タブレット) =====
 (function () {
