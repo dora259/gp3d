@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1229-9975</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1229-9977</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -6012,20 +6012,21 @@ if (window.TFGP_ONLINE && !(window.claude && claude.use)) rankConnect.then(ok =>
 
 const ROOM_EV = { '100m': ['100m', 10.5, 11.6], '200': ['200m', 21.2, 23.6], relay: ['4×100mR', 40.8, 44] };
 const ROOM_FMT = { one: '1本勝負', rounds: '予選→決勝' };
-let roomCfg = { ev: '100m', fmt: 'one' }, goSeen, lastQual = null, roomHtml = '';
+let roomNum = '', roomCfg = { ev: '100m', fmt: 'one' }, goSeen, lastQual = null, roomHtml = '';
 const roomSeed = s => () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; };
 const evOf = v => ROOM_EV[v] ? v : '100m';
 showRoom = function () {
   roomPanel.style.display = 'block';
   const put = html => { if (html === roomHtml && roomPanel.innerHTML) return false; roomHtml = html; roomPanel.innerHTML = html; return true; };
   if (!race) {
-    const code = roomPanel.querySelector('input')?.value || '';
     roomHtml = '';
     put(`<div style="font-size:18px">部屋レース</div>`
-      + (lobbyRoom ? `<input inputmode="numeric" maxlength="4" placeholder="部屋番号" style="color:#000;width:7em;padding:8px;text-align:center;border-radius:8px"><br><button ${BTN} data-a="make">部屋を作る</button><button ${BTN} data-a="join">この番号に入る</button>`
+      // キーボードを出すとiPhoneで画面がずれるので、番号はボタンで入れる
+      + (lobbyRoom ? `<button ${BTN} data-a="make">部屋を作る</button><div style="margin:6px 0 2px">友達の部屋に入る</div>
+<div style="font-size:34px;letter-spacing:10px;color:#ffb52e">${roomNum.padEnd(4, '－')}</div>
+<div style="display:grid;grid-template-columns:repeat(6,58px);justify-content:center;gap:2px">${[1, 2, 3, 4, 5, '消す', 6, 7, 8, 9, 0, '入る'].map(k => `<button ${BTN.replace("padding:8px 12px", "padding:8px 0;white-space:nowrap")} data-a="${k === '消す' ? 'del' : k === '入る' ? 'join' : 'key'}" data-k="${k}">${k}</button>`).join('')}</div>`
         : '<div style="margin:8px">接続しています…<br>このままつながらない場合は、SafariかChromeで開いてください</div>')
       + `<div style="color:#f87171">${roomMsg}</div><button ${BTN} data-a="close">閉じる</button>`);
-    if (lobbyRoom) roomPanel.querySelector('input').value = code;
     return;
   }
   const list = members(), host = list[0] && list[0].isMe && list[0].sameTab;
@@ -6123,7 +6124,9 @@ roomPanel.onclick = e => {
   const a = b.dataset.a;
   if (a === 'close') { roomPanel.style.display = 'none'; return; }
   if (a === 'make') return enter(String(1000 + Math.floor(Math.random() * 9000)));
-  if (a === 'join') return enter(roomPanel.querySelector('input').value.trim());
+  if (a === 'key' && roomNum.length < 4) roomNum += b.dataset.k;
+  if (a === 'del') roomNum = roomNum.slice(0, -1);
+  if (a === 'join') return enter(roomNum);
   if (a === 'leave') { race.leave(); race = null; lastQual = null; }
   if (a === 'cfg') { roomCfg = { ...roomCfg, [b.dataset.k]: b.dataset.v }; race.presence({ cfg: roomCfg }); }
   if (a === 'go' || a === 'final') {
@@ -6812,7 +6815,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1229-9975';
+const UI_VER = '1229-9977';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8722,7 +8725,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1229-9975';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1229-9977';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== やり込み: ゴースト対戦・参加標準記録・記録ノート =====
