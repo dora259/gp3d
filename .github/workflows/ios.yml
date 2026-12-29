@@ -7,7 +7,7 @@ permissions:
   contents: write
 jobs:
   simulator:
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 40
     env:
       SMOKE: "1"
@@ -22,6 +22,8 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/ci-out"
           exec > >(tee "$GITHUB_WORKSPACE/ci-out/log.txt") 2>&1
           set -euxo pipefail
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+          xcodebuild -version
           cd app
           npm ci --no-audit --no-fund
           python3 build.py ../web www
