@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1229-10200</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1229-10210</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -6306,6 +6306,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 97, date: '12/29', title: '全国新記録のお知らせを修正', items: ['お知らせが出なくなっていたのを直した'] },
   { id: 96, date: '12/29', title: '育成キャラPBランキング', items: ['育成モードの「PBランキング」で、全国の育成キャラの速さを見られる', '準決勝のタイムを調整'] },
   { id: 95, date: '12/29', title: '育成の大会の調整', items: ['予選と準決勝のタイムを現実に近づけた', '3着までQ、次の2人はタイムでq'] },
   { id: 94, date: '12/29', title: 'ガチャの演出を追加', items: ['引くと選手が走り抜ける', 'レアが出るときは途中で色が変わる'] },
@@ -6873,7 +6874,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1229-10200';
+const UI_VER = '1229-10210';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8803,7 +8804,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1229-10200';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1229-10210';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== やり込み: ゴースト対戦・参加標準記録・記録ノート =====
@@ -10240,7 +10241,7 @@ async function topCheck() {
     let changed = first;
     for (const [k, ev] of PB_EV) {
       const low = k !== 'lj';
-      const from = k === 't60' ? Object.entries(await get('rooms/t60-board')).filter(([, v]) => v && v.d2).map(([id, v]) => [id, { name: v.name, pref: v.pref, t60: v.t }]) : rows;
+      const from = k === 't60' ? Object.entries(await fetch(await t60Url(''), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null) || {}).filter(([, v]) => v && v.d2).map(([id, v]) => [id, { name: v.name, pref: v.pref, t60: v.t }]) : rows;
       const list = from.filter(([, v]) => v && typeof v[k] === 'number' && v[k] > 0).sort((a, b) => low ? a[1][k] - b[1][k] : b[1][k] - a[1][k]);
       let top = null;
       for (const [id, v] of list) {
