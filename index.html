@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1229-10100</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1229-10110</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -6306,6 +6306,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 91, date: '12/29', title: '並び順にランク順を追加', items: ['選手をランクの高い順に並べられる', '60mの全国新記録もお知らせ'] },
     { id: 90, date: '12/29', title: '重要なお知らせ', items: ['アップデート前のタイムは参考記録へ移し、ランキングも現在の難易度の記録になりました', 'お詫びにスパイクピン5000本をプレゼントボックスに送りました'] },
     { id: 89, date: '12/29', title: 'ランク制の復活と走りの型の強化', items: ['選手はS〜Eランク。下のランクはSやAの能力を持ちません(今いる選手の能力もそろえました)', '前半型は序盤、後半型は終盤の速さがはっきり出ます', '記録が関わる実績とバッジは一からになります', '選手ガチャの1回引きが動かない不具合を直しました'] },
     { id: 88, date: '12/29', title: '公式記録とランキングを新しくしました', items: ['今の難易度の記録だけを公式記録にします', 'これまでの自己ベストは参考記録に移しました(記録ノートで見られます)', '育成モードは入部候補3人から選びます'] },
@@ -6619,9 +6620,9 @@ function iconButtons() {
 
 // ===== 選手の並び替えと絞り込み =====
 let pview = { sort: '', type: '', spec: '' };
-const SORTS = [...STATS.map(k => [k, k + 'が高い順']), ['cm', '身長が高い順'], ['pb', '100mのPB順'], ['', '入手順']];
+const SORTS = [...STATS.map(k => [k, k + 'が高い順']), ['cm', '身長が高い順'], ['pb', '100mのPB順'], ['rank', 'ランク順'], ['', '入手順']];
 const sum = c => STATS.reduce((s, k) => s + (+c.iv[k] || 0), 0);
-const sortKey = c => pview.sort === 'total' ? -sum(c) : pview.sort === 'cm' ? -c.cm : pview.sort === 'pb' ? (c.pb && c.pb.t100 !== undefined ? c.pb.t100 : 999) : pview.sort ? -c.iv[pview.sort] : 0;
+const sortKey = c => pview.sort === 'rank' ? -(RANKS.length - RANKS.findIndex(r => r[0] === overall(c))) * 1000 - sum(c) : pview.sort === 'total' ? -sum(c) : pview.sort === 'cm' ? -c.cm : pview.sort === 'pb' ? (c.pb && c.pb.t100 !== undefined ? c.pb.t100 : 999) : pview.sort ? -c.iv[pview.sort] : 0;
 const SEL = 'style="background:#0f172a;color:#fff;border:1px solid #fbbf24;border-radius:8px;padding:5px;margin:2px;font-size:13px"';
 const filterBar = () => {
   const row = (key, label, list) => `<div class="frow"><span>${label}</span>${list.map(([v, n]) => `<button type="button" class="fchip${pview[key] === v ? ' on' : ''}" data-v="${key}" data-x="${v}">${n}</button>`).join('')}</div>`;
@@ -6867,7 +6868,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1229-10100';
+const UI_VER = '1229-10110';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8795,7 +8796,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1229-10100';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1229-10110';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== やり込み: ゴースト対戦・参加標準記録・記録ノート =====
@@ -10232,7 +10233,8 @@ async function topCheck() {
     let changed = first;
     for (const [k, ev] of PB_EV) {
       const low = k !== 'lj';
-      const list = rows.filter(([, v]) => v && typeof v[k] === 'number' && v[k] > 0).sort((a, b) => low ? a[1][k] - b[1][k] : b[1][k] - a[1][k]);
+      const from = k === 't60' ? Object.entries(await get('rooms/t60-board')).filter(([, v]) => v && v.d2).map(([id, v]) => [id, { name: v.name, pref: v.pref, t60: v.t }]) : rows;
+      const list = from.filter(([, v]) => v && typeof v[k] === 'number' && v[k] > 0).sort((a, b) => low ? a[1][k] - b[1][k] : b[1][k] - a[1][k]);
       let top = null;
       for (const [id, v] of list) {
         cardList = cardList || await get('cards');
