@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1230-10370</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1230-10380</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -3585,20 +3585,25 @@ function peerRun(r) {
 }
 function remoteStep(r, dt) {
   const run = peerRun(r), pos = r.x - TRACK_START_X;
-  let v, goal;
+  let v, goal, pv;
   if (run) {
     // 最後に届いた位置から今の位置を予想する
     v = Math.max(0, Math.min(13, Number(run.v) || 0));
-    goal = (Number(run.d) || 0) + v * Math.max(0, Math.min(1.2, game.time - (Number(run.t) || 0)));
+    const T = Number(run.t) || 0, n = r.net;
+    if (!n || T > n.t) r.net = { t: T, v, a: n ? Math.max(-1, Math.min(8, (v - n.v) / Math.max(0.05, T - n.t))) : 0 };
+    // 届くまでの間も加速している分を予想に入れる (遅れて届いても急に遅くならないように)
+    const h = Math.max(0, Math.min(2.2, game.time - T)), acc = r.net.a > 0 ? r.net.a * Math.exp(-T / 1.6) : 0;
+    const tau = 1.15, top = Math.min(12, v + acc * tau), k = Math.exp(-h / tau);
+    pv = top - (top - v) * k; goal = (Number(run.d) || 0) + top * h - (top - v) * tau * (1 - k);
   } else {
     if (game.time > 3) { r.vx = 0; return; }
     // まだ何も届いていない出だしは、ふつうの加速で走らせる
     const t = Math.max(0, game.time - 0.18), k = 1 - Math.exp(-t / 1.1);
     v = 8.8 * k; goal = 8.8 * (t - 1.1 * k);
   }
-  let want = Math.max(0, Math.min(14, v + (goal - pos) * 1.5));
+  let want = Math.max(0, Math.min(14, (run ? pv : v) + (goal - pos) * 0.8));
   if (run && Number(run.fin) > 5 && r.x < TRACK_FINISH_X) want = Math.max(want, v, 9);
-  r.vx = (r.vx || 0) + (want - (r.vx || 0)) * (1 - Math.exp(-dt * 6));   // 急に速さを変えない
+  r.vx = (r.vx || 0) + (want - (r.vx || 0)) * (1 - Math.exp(-dt * 3));   // 急に速さを変えない
   if (!run) return;
   if (Number(run.fin) > 5) r.fin = Number(run.fin);
   if (Number(run.rt)) r.rt = Number(run.rt);
@@ -6337,6 +6342,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 107, date: '12/30', title: 'お正月イベントと対戦の改善', items: ['記録の履歴を残すようにしました', '1/1〜1/7はログインで毎日ピン200本', '期間中に1レース走ると限定バナー「初日の出 2027」', '友達対戦で相手の動きをなめらかにしました'] },
   { id: 106, date: '12/30', title: 'さらに通信を軽くしました', items: ['写真の読み込み方を変えました', 'フレンドの写真が出ないときは、お互いに新しい版を開いてね'] },
   { id: 105, date: '12/30', title: '結果をシェアできるようになりました', items: ['結果画面の「シェア」から、記録の画像とURLを送れます'] },
   { id: 104, date: '12/29', title: '通信を軽くしました', items: ['読み込みの回数を減らしました', 'フレンド以外の人のバナーや名前の変更は、反映が少し遅れることがあります'] },
@@ -6914,7 +6920,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1230-10370';
+const UI_VER = '1230-10380';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8844,7 +8850,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1230-10370';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1230-10380';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のバナー(cards)は30分に1回だけ。あとはフレンドと招待だけを読む
@@ -11082,6 +11088,60 @@ new MutationObserver(() => { if (setPanel.style.display === 'block') drawBlocked
     return `<div data-face="${esc(id)}" style="${inner ? '' : 'display:none;'}flex:none;padding:2px;background:#10140f;border:2px solid #555d66;border-radius:6px">${inner}</div>`;
   };
 }
+// ===== お正月イベント (日本時間 2027/1/1〜1/7)
+{
+  const NY_FROM = Date.UTC(2027, 0, 1) - 9 * 3600e3, NY_TO = Date.UTC(2027, 0, 8) - 9 * 3600e3, NY_PIN = 200;
+  const nyOn = () => Date.now() >= NY_FROM && Date.now() < NY_TO;
+  const nyDay = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  // 背景: 電光掲示板の点で描いた初日の出
+  let dots = '';
+  for (let y = 3; y < 66; y += 6) for (let x = 3; x < 432; x += 6) {
+    const d = Math.hypot(x - 243, y - 51);
+    const col = y > 51 ? (Math.abs(x - 243) < (70 - y) * 2.2 ? '#ffb52e' : '#151c2e') : d < 17 ? '#fff1b0' : d < 29 ? '#ffb52e' : d < 36 ? '#ff6a2a' : y > 39 ? '#8f2a1c' : y > 21 ? '#4a1820' : '#1d1426';
+    dots += `<circle cx='${x}' cy='${y}' r='2.4' fill='${col}'/>`;
+  }
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='432' height='66' viewBox='0 0 432 66'><rect width='432' height='66' fill='#0b0d10'/>${dots}</svg>`;
+  BGS.push(['ny2027', '初日の出 2027', 'SSR', `url(data:image/svg+xml,${encodeURIComponent(svg).replace(/[()']/g, c => '%' + c.charCodeAt(0).toString(16))}) center bottom/cover no-repeat #0b0d10`, true]);
+  // ログインボーナス: 期間中は1日1回、プレゼント箱に届く
+  const nyLogin = () => {
+    if (!nyOn() || !PF.name || (P.nyDay === nyDay())) return;
+    P.nyDay = nyDay(); give('お正月ログインボーナス', NY_PIN); saveP(); badges();
+  };
+  setTimeout(nyLogin, 3000); setInterval(nyLogin, 30000);
+  // 期間中に1レース走り切ると限定バナー
+  const nyBoard = openScoreboard;
+  openScoreboard = function (after, payload) {
+    const earn = after && nyOn() && !P.own.includes('ny2027') && /\d\.\d/.test(String((payload && payload.scoreText) || ''));
+    nyBoard(after, payload);
+    if (!earn) return;
+    P.own.push('ny2027'); saveP(); notify(['限定バナー「初日の出 2027」獲得']);
+  };
+}
+// ===== 記録の履歴: 後から基準やイベントを足しても、過去のレースまで数えられるように残す
+{
+  const LOG_KEY = 'tfgp_log', LOG_MAX = 2000;
+  const read = () => { try { const o = JSON.parse(localStorage.getItem(LOG_KEY)); if (o && Array.isArray(o.r)) return o; } catch (e) {} return { r: [], m: {} }; };
+  const loggedSave = saveRecord;
+  saveRecord = function (mode, v) {
+    try {
+      const k = relay ? 'tR' : mode === 'longjump' ? 'lj' : hur ? 't110h' : m200 ? 't200' : m60 ? 't60' : 't100', x = +(+v).toFixed(2);
+      if (x > 0) {
+        const o = read();
+        // [日時(秒), 種目, 記録, 風, 反応, 競技場, 版, 友達対戦か]
+        o.r.push([Math.floor(Date.now() / 1000), k, x, relay ? null : +(+game.wind || 0).toFixed(1), +(+game.reactionTime || 0).toFixed(3), stadiumId, UI_VER, racing ? 1 : 0]);
+        // 古い分は、月ごと・種目ごとの最高と本数にまとめて残す
+        while (o.r.length > LOG_MAX) {
+          const e = o.r.shift(), key = new Date((e[0] + 9 * 3600) * 1000).toISOString().slice(0, 7) + ':' + e[1];
+          const s = o.m[key] || (o.m[key] = [e[2], 0]);
+          if (e[1] === 'lj' ? e[2] > s[0] : e[2] < s[0]) s[0] = e[2];
+          s[1]++;
+        }
+        localStorage.setItem(LOG_KEY, JSON.stringify(o));
+      }
+    } catch (e) {}
+    return loggedSave.apply(this, arguments);
+  };
+}
 // ===== 育成モード: 高校3年間で1人を育てて、ロッカーの選手にする =====
 const IKU_ID = 'iku-run';
 const ikuR = (a, b) => a + Math.random() * (b - a);
@@ -12055,7 +12115,7 @@ if (P.iku && P.iku.pending) ikuResult(8); // 大会の途中で閉じた
   const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), android = /Android/.test(ua);
   const installed = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
   // 保存データをまとめたコード (別の保存場所や新しい端末に移すため)
-  const mine = () => { const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.indexOf('tfgp') === 0 && k !== 'tfgp_photo') o[k] = localStorage.getItem(k); } } catch (e) {} return o; };
+  const mine = () => { const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.indexOf('tfgp') === 0 && k !== 'tfgp_photo' && k !== 'tfgp_log') o[k] = localStorage.getItem(k); } } catch (e) {} return o; };
   const makeCode = () => 'TFGP1.' + btoa(unescape(encodeURIComponent(JSON.stringify(mine()))));
   // 途中で切れた JSON は、最後まで読めた所で閉じ直す
   const mend = t => {
