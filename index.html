@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1229-10320</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1229-10340</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -6337,6 +6337,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 103, date: '12/29', title: 'データの削除', items: ['設定から自分のデータを全部消せるようにしました', '他の選手の通報とブロックを追加'] },
   { id: 102, date: '12/29', title: '不具合を修正', items: ['ロッカーの枠を増やしても10連が引けなかったのを直しました'] },
   { id: 101, date: '12/29', title: 'ロッカーの枠を追加', items: ['ピン1000本で10人分増やせる（最大100人）'] },
   { id: 100, date: '12/29', title: '画面を調整', items: ['育成を下のメニューに移し、ヘルプは右上へ', 'シーズン1に今までの記録も反映'] },
@@ -6910,7 +6911,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1229-10320';
+const UI_VER = '1229-10340';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8840,7 +8841,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1229-10320';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1229-10340';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== やり込み: ゴースト対戦・参加標準記録・記録ノート =====
@@ -10787,6 +10788,133 @@ showLocker = function () {
     P.coin -= LOCKER_PRICE; P.lockerExt = (P.lockerExt || 0) + 1; saveP(); badges(); se('rare'); showLocker();
   };
 };
+
+// ===== データの削除 (サーバーの記録・匿名アカウント・この端末の保存) =====
+const delPanel = panel(); delPanel.style.zIndex = 97;
+async function delPaths() {
+  const id = online.id, list = [`ranking/${id}`, `cards/${id}`];
+  ['t60-board', 'dan-board', 'iku-board', 'meet-rec', 'report-box', ...Object.keys(GH_EV).map(k => 'ghost-' + k)].forEach(r => list.push(`rooms/${r}/${id}`));
+  for (let n = 1; n <= seaNum(); n++) list.push(`rooms/${seaKey(n)}/${id}`);
+  // 引き継ぎ用の自動保存 (暗号の機能がない環境では、保存もされていない)
+  if (window.crypto && crypto.subtle) list.push(`rooms/${await bkRoom(bkCode())}/${id}`);
+  return list;
+}
+// 失敗したら理由の文を返す。全部消せるまで、この端末の記録は残す
+async function delAll() {
+  if (window.TFGP_ONLINE && !window.claude) {
+    if (!(await rankConnect) || !online.auth) return '通信できないため削除できません。電波のよい場所でもう一度お試しください';
+    const name = PF.name, db = online.db;
+    // 消している間に、新しく送らないようにする
+    PF.name = ''; online.db = { ...db, doc: () => ({ set: async () => {} }) };
+    try {
+      const token = await online.auth(), failed = [];
+      for (const path of await delPaths()) {
+        const r = await fetch(`${online.base}/${path}.json?auth=${token}`, { method: 'DELETE' });
+        if (!r.ok) failed.push(`${path.split('/').slice(0, -1).join('/')}（${r.status}）`);
+      }
+      if (failed.length) throw new Error(failed.join('、'));
+      const r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:delete?key=' + window.TFGP_ONLINE.apiKey, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken: token }) });
+      if (!r.ok) throw new Error(`アカウント（${r.status}）`);
+    } catch (e) { PF.name = name; online.db = db; return `削除できませんでした: ${e.message}`; }
+  }
+  try {
+    const keys = Object.keys(localStorage).filter(k => k.indexOf('tfgp') === 0);
+    // 読み込み直すまでの間に書き戻されないようにする
+    Storage.prototype.setItem = () => {};
+    keys.forEach(k => localStorage.removeItem(k));
+  } catch (e) {}
+  location.reload();
+  return '';
+}
+function delShow(step, msg = '') {
+  delPanel.style.display = 'block';
+  delPanel.innerHTML = `<div style="font-size:20px;color:#ff7a6a;margin-top:6px">データの削除</div>
+<div style="max-width:560px;margin:8px auto;text-align:left;font-size:14px;line-height:1.7">ランキング、フレンド、写真、引き継ぎ用の保存、アカウント、この端末の記録と持ち物を<b>すべて消します</b>。元には戻せません。</div>
+<div style="color:#ff7a6a;min-height:18px">${esc(msg)}</div>
+<button ${BTN} data-a="close">やめる</button> <button ${BTN} data-a="go">${step ? '本当にすべて削除する' : '削除する'}</button>`;
+}
+delPanel.onclick = async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.a === 'close') { delPanel.style.display = 'none'; return; }
+  if (b.textContent !== '本当にすべて削除する') return delShow(1);
+  b.disabled = true; b.textContent = '削除しています…';
+  const msg = await delAll();
+  if (msg) delShow(0, msg);
+};
+setPanel.querySelector('#set-body').insertAdjacentHTML('afterend', `<div style="margin:16px 0 8px"><button ${BTN} id="del-open">データを削除する</button><div style="margin-top:10px"><a href="privacy.html" target="_blank" rel="noopener" style="color:#9ab;font-size:13px">プライバシーポリシー</a></div><div style="margin-top:8px;font-size:13px;color:#9ab">お問い合わせ・通報　<a href="mailto:jirogames35@gmail.com" style="color:#9ab">jirogames35@gmail.com</a></div></div>`);
+setPanel.querySelector('#del-open').onclick = e => { e.stopPropagation(); setPanel.style.display = 'none'; delShow(0); };
+
+// ===== 通報・ブロック・使えない言葉 =====
+P.blocked = Array.isArray(P.blocked) ? P.blocked : [];
+const NG_WORDS = ['死ね', 'しね', 'シネ', '殺す', 'ころす', 'コロス', 'ちんこ', 'チンコ', 'まんこ', 'マンコ', 'うんこ', 'セックス', 'せっくす', 'fuck', 'shit', 'bitch', 'sex'];
+const ngHit = t => { const s = String(t || '').toLowerCase().replace(/[\s　_.\-]/g, ''); return NG_WORDS.some(w => s.includes(w.toLowerCase())); };
+const isBlocked = id => P.blocked.some(b => b.id === id);
+// サーバーから読んだ一覧から、ブロックした人を消して、使えない言葉は伏せる
+const safeFetch = window.fetch.bind(window);
+window.fetch = async (url, opt) => {
+  const res = await safeFetch(url, opt);
+  const u = String(url);
+  if ((opt && opt.method && opt.method !== 'GET') || !res.ok || !online.base || !u.startsWith(online.base) || !/\/(ranking|cards|rooms\/(t60-board|dan-board|iku-board|meet-rec|season-\d{6}))\.json/.test(u)) return res;
+  let data;
+  try { data = await res.clone().json(); } catch (e) { return res; }
+  if (!data || typeof data !== 'object') return res;
+  P.blocked.forEach(b => delete data[b.id]);
+  Object.values(data).forEach(v => { if (v) ['name', 'club', 'ch'].forEach(k => { if (v[k] && ngHit(v[k])) v[k] = '***'; }); });
+  return new Response(JSON.stringify(data), { status: 200, headers: { 'Content-Type': 'application/json' } });
+};
+// 自分の名前・所属にも使えない
+['input', 'change'].forEach(n => document.addEventListener(n, e => {
+  const t = e.target;
+  if (t && t.tagName === 'INPUT' && (t.maxLength === 10 || t.maxLength === 12) && ngHit(t.value)) { t.value = ''; t.placeholder = 'この言葉は使えません'; }
+}, true));
+function blockUser(id, name) {
+  if (!isBlocked(id)) P.blocked.push({ id, name: String(name || '').slice(0, 10) });
+  P.friends = P.friends.filter(x => x !== id);
+  if (Array.isArray(P.sent)) P.sent = P.sent.filter(x => x !== id);
+  saveP();
+  delete cards[id]; delete t60Rows[id];
+  online.rows = online.rows.filter(r => r.id !== id);
+  seaRows = seaRows.filter(r => r.id !== id);
+  shareCard(); drawRank(); if (frPanel.style.display === 'block') drawFriends();
+}
+async function reportUser(id, name) {
+  if (!(await rankConnect) || !online.auth) return false;
+  P.reported = { ...(P.reported || {}), [id]: { name: String(name || '').slice(0, 10), ts: Date.now() } };
+  saveP();
+  const r = await fetch(`${online.base}/rooms/report-box/${online.id}.json?auth=${await online.auth()}`, { method: 'PUT', body: JSON.stringify({ from: String(PF.name || '').slice(0, 10), list: P.reported, ts: { '.sv': 'timestamp' } }) });
+  return r.ok;
+}
+const safeShow = showPlayer;
+showPlayer = function (id) {
+  safeShow(id);
+  if (!id || id === online.id || !cards[id]) return;
+  profPanel.insertAdjacentHTML('beforeend', `<div style="margin:14px 0 6px"><button ${BTN} data-safe="report" data-id="${esc(id)}">通報する</button> <button ${BTN} data-safe="block" data-id="${esc(id)}">ブロックする</button></div>`);
+};
+profPanel.addEventListener('click', async e => {
+  const b = e.target.closest('[data-safe]'); if (!b) return;
+  e.stopPropagation();
+  const { safe, id } = b.dataset, name = (cards[id] || {}).name;
+  if (safe === 'report') {
+    if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '名前や写真が不適切なら、もう一度'; return; }
+    b.disabled = true;
+    b.textContent = (await reportUser(id, name).catch(() => false)) ? '通報しました' : '送れませんでした';
+  } else {
+    if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'もう一度でブロック'; return; }
+    blockUser(id, name);
+    profPanel.style.display = 'none';
+  }
+});
+// 設定から、ブロックを解除できる
+const drawBlocked = () => {
+  const el = setPanel.querySelector('#blocked');
+  el.innerHTML = P.blocked.length ? `<div style="color:#9ab;font-size:13px">ブロックした人</div>${P.blocked.map(b => `<div style="margin:4px">${esc(b.name || '名前なし')} <button ${BTN} data-unblock="${esc(b.id)}">解除</button></div>`).join('')}` : '';
+};
+setPanel.querySelector('#set-body').insertAdjacentHTML('afterend', '<div id="blocked" style="margin-top:12px"></div>');
+setPanel.addEventListener('click', e => {
+  const b = e.target.closest('[data-unblock]');
+  if (b) { e.stopPropagation(); P.blocked = P.blocked.filter(x => x.id !== b.dataset.unblock); saveP(); drawBlocked(); if (online.pull) online.pull(); }
+});
+new MutationObserver(() => { if (setPanel.style.display === 'block') drawBlocked(); }).observe(setPanel, { attributes: true, attributeFilter: ['style'] });
 
 // ===== 育成モード: 高校3年間で1人を育てて、ロッカーの選手にする =====
 const IKU_ID = 'iku-run';
