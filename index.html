@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1229-10050</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1229-10060</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -6850,7 +6850,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1229-10050';
+const UI_VER = '1229-10060';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8759,7 +8759,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1229-10050';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1229-10060';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== やり込み: ゴースト対戦・参加標準記録・記録ノート =====
@@ -11123,7 +11123,7 @@ function drawIku() {
 <div class="row">${TYPES.map(t => `<button class="yb ${t.id === ikuType ? 'on' : ''}" data-ty="${t.id}">${t.name}</button>`).join('')}</div>
 <div class="row">${[165, 175, 185].map(v => `<button class="yb ${v === ikuCm ? 'on' : ''}" data-cm="${v}">${v}cm</button>`).join('')}</div>
 <button class="yb on big" data-new="1">入部する</button></div>
-<div><div class="yh">卒業生</div>${hall.length ? hall.slice(0, 8).map(x => `<div class="hall"><span>${clean(x.name)}</span><em style="color:${ikuGiftOf(x.gift)[1]}">${x.gift || ''}</em><em>${x.title}</em><b>${x.best ? x.best.toFixed(2) : '--.--'}</b></div>`).join('') : '<div class="ys">まだいません</div>'}</div></div></div>`;
+<div><div class="yh">卒業生</div>${hall.length ? hall.slice(0, 8).map(x => `<div class="hall"><span>${clean(x.name)}</span>${x.gift ? `<em style="color:${ikuGiftOf(x.gift)[1]}">${x.gift}</em>` : ''}<em>${x.title}</em><b>${x.best ? x.best.toFixed(2) : '--.--'}</b></div>`).join('') : '<div class="ys">まだいません</div>'}</div></div></div>`;
   } else {
     ikuKit(d);
     const [m, k] = ikuE(), meet = ikuIsMeet(k), mood = IKU_MOOD[d.mood], menu = ikuWinter() ? IKU_WINTER : IKU_MENU, icons = ikuWinter() ? IKU_ICONW : IKU_ICONS;
@@ -11225,7 +11225,7 @@ body.ikuon #screen-match,body.ikuon #kmeter{display:none !important}
 #iku .yt{display:flex;justify-content:space-between;align-items:center;font-size:22px}
 #iku .yh{color:#2f7fd6;margin:4px 0;font-size:17px}#iku .row{display:flex;flex-wrap:wrap}
 #iku .cols{display:grid;grid-template-columns:1.2fr 1fr;gap:16px}
-#iku .hall{display:flex;gap:8px;align-items:center;border-bottom:2px dashed #c5c9d4;padding:4px 0}#iku .hall span{flex:1}#iku .hall em{font-style:normal;font-size:11px;-webkit-text-stroke:0;background:var(--nv);border-radius:4px;padding:0 4px}#iku .hall b{font-weight:400;color:#e8503a}
+#iku .hall{display:flex;gap:8px;align-items:center;border-bottom:2px dashed #c5c9d4;padding:4px 0}#iku .hall span{flex:1}#iku .hall em{font-style:normal;font-size:11px;-webkit-text-stroke:0;background:var(--nv);border-radius:4px;padding:0 4px;color:#fff}#iku .hall b{font-weight:400;color:#e8503a}
 #iku .title{font-size:28px;color:#e8503a;text-align:center;border-block:3px solid var(--nv);margin:4px 0 8px}
 #iku .rec p{display:flex;justify-content:space-between;margin:5px 0}#iku .rec b{font-weight:400;color:#e8503a;font-size:18px}
 #iku .ys{font-size:12px;color:#667;margin:4px 0}
