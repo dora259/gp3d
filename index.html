@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1229-9970</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1229-9975</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -616,16 +616,19 @@ el.addEventListener('click',function(e){e.stopPropagation();
           el.textContent = this.bgmEnabled ? '♪ Break Through' : '🔇 BGM OFF';
         });
       }
+      makePistol() {
+        if (this.pistol || !this.ctx) return;
+        const buf = this.ctx.createBuffer(1, this.ctx.sampleRate * 0.45, this.ctx.sampleRate), data = buf.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.08));
+        this.pistol = buf;
+      }
       playPistol() {
+        if (typeof seOn !== 'undefined' && !seOn) return;
         this.init();
         const t = this.ctx.currentTime;
-        const buf = this.ctx.createBuffer(1, this.ctx.sampleRate * 0.45, this.ctx.sampleRate);
-        const data = buf.getChannelData(0);
-        for (let i = 0; i < data.length; i++) {
-          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.08));
-        }
+        this.makePistol();
         const noise = this.ctx.createBufferSource();
-        noise.buffer = buf;
+        noise.buffer = this.pistol;
         const filter = this.ctx.createBiquadFilter();
         filter.type = 'lowpass';
         filter.frequency.setValueAtTime(2400, t);
@@ -1365,6 +1368,7 @@ function windMul(r, v = r.vx) {
 
     function startMatch() {
       sfx.init();
+      sfx.makePistol();
       setupEntities();
       showScreen('match');
 
@@ -1886,7 +1890,7 @@ openScoreboard = function (isAfterMatch, payload = {}) {
     const baseCall = showCall;
     showCall = function (text, cls) {
       baseCall(text, cls);
-      if ((text === 'SET' || text === 'ON YOUR MARKS') && window.speechSynthesis) {
+      if ((text === 'SET' || text === 'ON YOUR MARKS') && window.speechSynthesis && (typeof seOn === 'undefined' || seOn)) {
         const u = new SpeechSynthesisUtterance(text.toLowerCase());
         u.lang = 'en-US'; u.rate = 0.8; u.pitch = 0.7;
         speechSynthesis.cancel(); speechSynthesis.speak(u);
@@ -6808,7 +6812,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1229-9970';
+const UI_VER = '1229-9975';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8718,7 +8722,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1229-9970';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1229-9975';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== やり込み: ゴースト対戦・参加標準記録・記録ノート =====
