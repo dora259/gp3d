@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1229-10270</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1229-10280</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -6233,16 +6233,19 @@ drawRank = function () {
   const rows = rankRows(rankEvent), at = rows.findIndex(r => r.me), total = rankEvent === 'total', low = EVENTS.find(e => e[0] === rankEvent)[3];
   // 本物のプレイヤーのレベルを名前の横に出す
   const lvOf = r => r.me ? level() : (!r.cpu && (online.rows.find(o => o.id !== online.id && String(o.name || '').slice(0, 10) === r.name) || {}).lv) || 0;
+  // 同じ記録は同じ順位で、次はすぐ下の番号 (1,1,2 や 1,2,2,3)
+  const place = i => { const v = rows[i].v.toFixed(2); return new Set(rows.slice(0, rows.findIndex(o => o.v.toFixed(2) === v)).map(o => o.v.toFixed(2))).size + 1; };
   const badge = r => r.cpu ? '<small style="opacity:.45;margin-left:5px">CPU</small>' : lvOf(r) ? `<small style="margin-left:5px;padding:0 6px;border-radius:8px;background:#312e81;color:#c7d2fe">Lv.${Number(lvOf(r))}</small>` : '';
   const gap = r => { if (!rows[0] || r === rows[0]) return ''; const d = Math.abs(r.v - rows[0].v); return total ? `-${Math.round(d)}` : `${low ? '+' : '-'}${d.toFixed(2)}`; };
   const MEDAL = [['#fbbf24', '#78350f', 62], ['#cbd5e1', '#334155', 46], ['#d97706', '#431407', 34]];
-  const stand = i => { const r = rows[i], [c, dark, h] = MEDAL[i]; if (!r) return '<div style="flex:1"></div>';
-    return `<div data-who="${esc(r.me ? online.id || '' : r.id || '')}" style="cursor:pointer;flex:1;min-width:0;text-align:center"><div style="font-size:${i ? 18 : 26}px;line-height:1.1">${['👑', '🥈', '🥉'][i]}</div>
+  const stand = i => { const r = rows[i]; if (!r) return '<div style="flex:1"></div>';
+    const n = place(i) - 1, [c, dark, h] = MEDAL[n];
+    return `<div data-who="${esc(r.me ? online.id || '' : r.id || '')}" style="cursor:pointer;flex:1;min-width:0;text-align:center"><div style="font-size:${n ? 18 : 26}px;line-height:1.1">${['👑', '🥈', '🥉'][n]}</div>
 <div style="font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${r.me ? '#4ade80' : '#fff'}">${esc(r.name)}</div>
 <div style="font-size:11px;opacity:.75">${esc(r.pref)}${badge(r)}</div>
-<div style="font:800 ${i ? 14 : 17}px monospace;color:${c}">${fmt(rankEvent, r.v)}${windTag(r, rankEvent)}</div>${r.id && !r.me ? frTag(r.id) : ''}
-<div style="height:${h}px;margin-top:2px;border-radius:10px 10px 0 0;background:linear-gradient(${c},${dark});font:900 22px sans-serif;color:#fff;display:flex;align-items:center;justify-content:center">${i + 1}</div></div>`; };
-  const line = (r, i) => `<div data-who="${esc(r.me ? online.id || '' : r.id || '')}" style="cursor:pointer;max-width:620px;margin:3px auto;padding:6px 12px;border-radius:10px;display:flex;align-items:center;gap:10px;text-align:left;background:${r.me ? 'linear-gradient(90deg,#b45309,#7c2d12)' : r.cpu ? '#0f172a' : '#1e293b'};border:1px solid ${r.me ? '#fbbf24' : '#ffffff14'}"><b style="width:30px;color:#94a3b8">${i + 1}</b><span style="flex:1;min-width:0">${esc(r.name)} <small style="opacity:.65">${esc(r.pref)}</small>${badge(r)}</span>${r.id && !r.me ? frTag(r.id) : ''}<small style="color:#f87171;font-family:monospace">${gap(r)}</small><b style="font-family:monospace;min-width:70px;text-align:right">${fmt(rankEvent, r.v)}${windTag(r, rankEvent)}</b></div>`;
+<div style="font:800 ${n ? 14 : 17}px monospace;color:${c}">${fmt(rankEvent, r.v)}${windTag(r, rankEvent)}</div>${r.id && !r.me ? frTag(r.id) : ''}
+<div style="height:${h}px;margin-top:2px;border-radius:10px 10px 0 0;background:linear-gradient(${c},${dark});font:900 22px sans-serif;color:#fff;display:flex;align-items:center;justify-content:center">${n + 1}</div></div>`; };
+  const line = (r, i) => `<div data-who="${esc(r.me ? online.id || '' : r.id || '')}" style="cursor:pointer;max-width:620px;margin:3px auto;padding:6px 12px;border-radius:10px;display:flex;align-items:center;gap:10px;text-align:left;background:${r.me ? 'linear-gradient(90deg,#b45309,#7c2d12)' : r.cpu ? '#0f172a' : '#1e293b'};border:1px solid ${r.me ? '#fbbf24' : '#ffffff14'}"><b style="width:30px;color:#94a3b8">${place(i)}</b><span style="flex:1;min-width:0">${esc(r.name)} <small style="opacity:.65">${esc(r.pref)}</small>${badge(r)}</span>${r.id && !r.me ? frTag(r.id) : ''}<small style="color:#f87171;font-family:monospace">${gap(r)}</small><b style="font-family:monospace;min-width:70px;text-align:right">${fmt(rankEvent, r.v)}${windTag(r, rankEvent)}</b></div>`;
   const note = { loading: '記録を読み込み中…', on: PF.name ? '' : 'プロフィールで名前を決めると、記録が表示されます', off: IN_APP ? 'このアプリ内ではランキングを使えません。SafariかChromeで開いてください' : '今は記録を読めません', readonly: '記録を送れませんでした' }[online.state] || '';
   const others = online.rows.filter(r => r.id !== online.id), seen = new Set(rows.map(r => r.name));
   const empty = rankScope === 'players' ? others.filter(r => !seen.has(String(r.name || '').slice(0, 10))) : [];
@@ -6252,7 +6255,7 @@ drawRank = function () {
 <div>${[['players', 'プレイヤー'], ['all', '全国(CPUあり)'], ['pref', myPref + '内']].map(([k, n]) => tab(k === rankScope, `data-s="${k}"`, n)).join('')}</div>
 <div style="color:#94a3b8;min-height:16px">${note}</div>
 ${rows.length ? `<div style="max-width:520px;margin:4px auto 8px;display:flex;gap:6px;align-items:flex-end">${stand(1)}${stand(0)}${stand(2)}</div>` : '<div style="margin:14px">この種目の記録はまだありません</div>'}
-${at >= 0 ? `<div style="color:#fbbf24;margin:4px;font-weight:800">あなたは ${rows.length}人中 ${at + 1}位${at > 0 ? `　ひとつ上まで ${total ? Math.round(rows[at - 1].v === rows[at].v ? 0 : Math.abs(rows[at - 1].v - rows[at].v)) + '点' : Math.abs(rows[at - 1].v - rows[at].v).toFixed(2)}` : ''}</div>` : ''}
+${at >= 0 ? `<div style="color:#fbbf24;margin:4px;font-weight:800">あなたは ${rows.length}人中 ${place(at)}位${place(at) > 1 ? `　ひとつ上まで ${total ? Math.round(Math.abs(rows.slice(0, at).filter(o => o.v.toFixed(2) !== rows[at].v.toFixed(2)).pop().v - rows[at].v)) + '点' : Math.abs(rows.slice(0, at).filter(o => o.v.toFixed(2) !== rows[at].v.toFixed(2)).pop().v - rows[at].v).toFixed(2)}` : ''}</div>` : ''}
 ${rest}
 ${empty.map(r => `<div data-who="${esc(r.id)}" style="cursor:pointer;max-width:620px;margin:3px auto;padding:6px 12px;border-radius:10px;text-align:left;background:#1e293b;opacity:.65">${esc(String(r.name || '').slice(0, 10))} <small>この種目の記録なし</small> ${frTag(r.id)}</div>`).join('')}
 <div style="color:#94a3b8;margin-top:8px;font-size:12px">${online.state === 'on' ? `記録を送っているほかのプレイヤー: ${others.length}人<br>` : ''}${!PF.name ? 'あなた: 名前が未登録のため送っていません' : online.send === 'ok' ? 'あなたの記録: 送信できています' : online.send === 'ng' ? 'あなたの記録: 送れませんでした' : online.state === 'off' ? 'サーバーにつながっていません' : ''}</div>`;
@@ -6332,6 +6335,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 99, date: '12/29', title: 'シーズンランキング開始', items: ['ランキングに「今シーズン」を追加。毎月リセット', '種目ごとの1〜3位に限定バナー背景とスパイクピン', '第1シーズンは1月末まで'] },
   { id: 98, date: '12/29', title: 'ゴールの判定を修正', items: ['胴体がゴールに着いた順で順位が決まる'] },
   { id: 97, date: '12/29', title: '全国新記録のお知らせを修正', items: ['お知らせが出なくなっていたのを直した'] },
   { id: 96, date: '12/29', title: '育成キャラPBランキング', items: ['育成モードの「PBランキング」で、全国の育成キャラの速さを見られる', '準決勝のタイムを調整'] },
@@ -6901,7 +6905,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1229-10270';
+const UI_VER = '1229-10280';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8831,7 +8835,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1229-10270';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1229-10280';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== やり込み: ゴースト対戦・参加標準記録・記録ノート =====
@@ -10634,6 +10638,143 @@ pfStats = c => d2Stats(d2Clean(c));
   };
   wrap(shopPanel); wrap(gotW);
 })();
+
+// ===== シーズンランキング (毎月リセット、日本時間) =====
+// 第1シーズンは 2026/12/29〜2027/1/31。記録は rooms/season-YYYYMM に置く
+const SEA_EV = ['t60', 't100', 't200', 't110h', 'tR', 'lj'];
+const SEA_FIRST = 2027 * 12; // 2027年1月
+const seaNum = (t = Date.now()) => { const d = new Date(t + 9 * 3600e3); return Math.max(1, d.getUTCFullYear() * 12 + d.getUTCMonth() - SEA_FIRST + 1); };
+const seaMonth = n => { const m = SEA_FIRST + n - 1; return { y: Math.floor(m / 12), m: m % 12 + 1 }; };
+const seaKey = n => { const s = seaMonth(n); return `season-${s.y}${String(s.m).padStart(2, '0')}`; };
+const seaLeft = () => { const s = seaMonth(seaNum()); return Math.max(1, Math.ceil((Date.UTC(s.y, s.m, 1) - 9 * 3600e3 - Date.now()) / 864e5)); };
+const seaUrl = async (n, path = '') => `${online.base}/rooms/${seaKey(n)}${path}.json?auth=${await online.auth()}`;
+const seaBetter = (k, a, b) => b === undefined || (k === 'lj' ? a > b : a < b);
+// 順位の報酬: [名前, 色, ピン]
+const SEA_PRIZE = [['優勝', '#ffb52e', 1000], ['2位', '#cfd6e0', 500], ['3位', '#d08a5a', 300]];
+const SEA_JOIN_PIN = 100;
+const seaBg = (col, label) => {
+  const dots = Array.from({ length: 60 }, (_, i) => `<circle cx='${6 + i % 20 * 12}' cy='${64 + Math.floor(i / 20) * 12}' r='2.6' fill='${col}' opacity='${(i * 7) % 5 ? 0.16 : 0.55}'/>`).join('');
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='240' height='96' viewBox='0 0 240 96'><rect width='240' height='96' fill='#0b0d10'/>${dots}<text x='120' y='38' text-anchor='middle' font-family='monospace' font-weight='bold' font-size='26' fill='${col}' opacity='.85'>${label}</text></svg>`;
+  return `linear-gradient(${col},${col}) top/100% 3px no-repeat,url(data:image/svg+xml,${encodeURIComponent(svg).replace(/[()']/g, c => '%' + c.charCodeAt(0).toString(16))}) center/auto 100% no-repeat #0b0d10`;
+};
+for (let n = 1; n <= 36; n++) SEA_PRIZE.forEach(([name, col], i) => BGS.push([`sea${n}-${i + 1}`, `第${n}シーズン${name}`, i ? 'SR' : 'SSR', seaBg(col, `S${n} ${i ? '#' + (i + 1) : 'CHAMP'}`), true]));
+
+// 今シーズンの自分の記録
+function seaMine() {
+  const n = seaNum();
+  if (!P.sea || P.sea.n !== n) {
+    if (P.sea && Object.keys(P.sea.best).length) P.seaDue = [...(P.seaDue || []), P.sea.n].slice(-6);
+    P.sea = { n, best: {} };
+    saveP();
+  }
+  return P.sea;
+}
+async function seaPublish() {
+  const s = seaMine();
+  if (!PF.name || !Object.keys(s.best).length || !(await rankConnect) || !online.auth) return;
+  const r = await fetch(await seaUrl(s.n, '/' + online.id), { method: 'PUT', body: JSON.stringify({ name: String(PF.name).slice(0, 10), pref: myPref, ...s.best, ts: { '.sv': 'timestamp' } }) });
+  if (!r.ok) throw new Error(r.status);
+}
+// ほかの人のデータは、決まった形だけを使う
+async function seaFetch(n) {
+  const r = await fetch(await seaUrl(n), { cache: 'no-store' });
+  if (!r.ok) throw new Error(r.status);
+  return Object.entries(await r.json() || {}).map(([id, v]) => {
+    const row = { id, name: String((v && v.name) || '').slice(0, 10), pref: v && PREFS.includes(v.pref) ? v.pref : '?' };
+    SEA_EV.forEach(k => { const x = v && v[k]; if (typeof x === 'number' && x > 0 && !overWR(k, x)) row[k] = x; });
+    return row;
+  }).filter(v => v.name);
+}
+let seaRows = [], seaMsg = '';
+async function seaLoad() {
+  seaMsg = '読み込み中…'; drawRank();
+  try {
+    if (!(await rankConnect) || !online.auth) throw new Error('offline');
+    await seaPublish().catch(() => {});
+    seaRows = await seaFetch(seaNum()); seaMsg = '';
+  } catch (e) { seaMsg = /401|403/.test(e.message) ? `ランキングを読めません (${e.message})` : '今はつながりません'; }
+  drawRank();
+}
+// 終わったシーズンの報酬を受け取る。種目ごとの順位のうち一番よいものが対象
+async function seaReward() {
+  seaMine();
+  if (!(P.seaDue || []).length || !PF.name || !(await rankConnect) || !online.auth) return;
+  for (const n of [...P.seaDue]) {
+    const rows = await seaFetch(n), me = rows.find(r => r.id === online.id);
+    let top = null;
+    if (me) SEA_EV.forEach(k => {
+      if (me[k] === undefined) return;
+      const list = rows.filter(r => r[k] !== undefined);
+      // 3人以上が走った種目だけが順位の対象
+      if (list.length < 3) return;
+      const rank = 1 + new Set(list.filter(r => seaBetter(k, r[k], me[k])).map(r => r[k].toFixed(2))).size;
+      if (rank <= 3 && (!top || rank < top.rank)) top = { rank, k };
+    });
+    if (!P.seaDue.includes(n)) continue;
+    P.seaDue = P.seaDue.filter(x => x !== n);
+    const items = [];
+    let pin = me ? SEA_JOIN_PIN : 0;
+    if (top) {
+      const id = `sea${n}-${top.rank}`;
+      pin = SEA_PRIZE[top.rank - 1][2];
+      if (!P.own.includes(id) && BGS.some(b => b[0] === id)) P.own.push(id);
+      items.push(`${EVENTS.find(e => e[0] === top.k)[1]}で${top.rank}位`, `限定バナー背景「第${n}シーズン${SEA_PRIZE[top.rank - 1][0]}」`);
+    }
+    if (!pin) { saveP(); continue; }
+    P.coin += pin; items.push(`スパイクピン ${pin}本`);
+    saveP();
+    alertSeason(n, items);
+  }
+}
+function alertSeason(n, items) {
+  const el = panel();
+  el.innerHTML = `<div style="margin-top:14px;font-size:20px;color:#ffb52e">第${n}シーズン 結果</div>${items.map(t => `<div style="margin:6px;font-size:16px">${esc(t)}</div>`).join('')}<button ${BTN}>閉じる</button>`;
+  el.style.display = 'block';
+  el.onclick = e => { if (e.target.closest('button')) el.remove(); };
+}
+// レースが終わったら記録する (育成・参考記録は対象外)
+const seaBoard = openScoreboard;
+openScoreboard = function (after, payload) {
+  const playing = after && game.screen === 'match' && !ikuRace;
+  const over = playing && windOver();
+  seaBoard(after, payload);
+  if (!playing || over || game.screen !== 'scoreboard' || (payload && payload.scoreText === 'FS')) return;
+  const jump = game.mode === 'longjump', p = game.player;
+  if (jump ? game.phase !== 'finished' || !(game.jumpDistance > 0) : !p.finishTime) return;
+  const k = jump ? 'lj' : relay ? 'tR' : hur ? 't110h' : m200 ? 't200' : m60 ? 't60' : 't100';
+  const v = +(jump ? game.jumpDistance : p.finishTime).toFixed(2), s = seaMine();
+  if (overWR(k, v) || !seaBetter(k, v, s.best[k])) return;
+  s.best[k] = v; saveP();
+  seaPublish().catch(() => {});
+};
+// ランキング画面に「今シーズン」を追加
+const seaRankRows = rankRows;
+rankRows = function (k) {
+  if (rankScope !== 'season') return seaRankRows(k);
+  const val = r => k === 'total' ? totalOf(r) : r[k];
+  const rows = seaRows.filter(r => r.id !== online.id && val(r)).map(r => ({ id: r.id, name: clean(r.name), pref: r.pref, v: val(r) }));
+  const best = seaMine().best, mine = k === 'total' ? totalOf(best) : best[k];
+  if (mine) rows.push({ name: PF.name || 'あなた', pref: myPref, v: mine, me: true });
+  return rows.sort((a, b) => k === 'lj' || k === 'total' ? b.v - a.v : a.v - b.v);
+};
+const seaDraw = drawRank;
+drawRank = function () {
+  seaDraw();
+  if (rankPanel.style.display !== 'block') return;
+  const first = rankPanel.querySelector('button[data-s]');
+  if (!first) return;
+  const on = rankScope === 'season';
+  first.insertAdjacentHTML('beforebegin', tab(on, 'data-s="season"', '今シーズン'));
+  if (!on) return;
+  const n = seaNum(), s = seaMonth(n);
+  first.parentElement.insertAdjacentHTML('afterend', `<div style="max-width:620px;margin:6px auto;padding:6px 10px;border:2px solid #555d66;background:#0b0d10;font-family:DotGothic16,monospace"><div style="color:#ffb52e;font-size:16px">第${n}シーズン（${s.m}月末まで・あと${seaLeft()}日）</div><div style="color:#7dff8a;font-size:12px">種目ごとの順位（総合は除く・3人以上）　1位 限定バナー＋ピン1000／2位 500／3位 300／参加 100</div>${seaMsg ? `<div style="color:#cbd5e1;font-size:12px">${seaMsg}</div>` : ''}</div>`);
+};
+const seaClick = rankPanel.onclick;
+rankPanel.onclick = e => { const b = e.target.closest('button'); seaClick(e); if (b && b.dataset.s === 'season') seaLoad(); };
+const seaShow = showRank;
+showRank = function () { seaShow(); if (rankScope === 'season') seaLoad(); };
+document.querySelectorAll('#home-sub > button').forEach(b => { if (b.textContent.includes('ランキング')) b.onclick = () => showRank(); });
+setTimeout(() => { seaMine(); seaPublish().catch(() => {}); seaReward().catch(() => {}); }, 8000);
 
 // ===== 育成モード: 高校3年間で1人を育てて、ロッカーの選手にする =====
 const IKU_ID = 'iku-run';
