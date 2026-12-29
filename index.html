@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1229-10030</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1229-10040</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -1970,7 +1970,7 @@ window.addEventListener('pointerdown', () => sfx.init(), { once: true });
         function drawVision(event, rows) {
       const c = cv.getContext('2d');
       const AMB = '#ffb52e', GRN = '#7dff8a', GF = "'DotGothic16','Hiragino Kaku Gothic ProN',monospace", used = [];
-      const text = (t, x, y, color, size = 28, align = 'left') => { used.push(t); c.font = `${size}px ${GF}`; c.fillStyle = color; c.textAlign = align; c.shadowColor = color; c.shadowBlur = color === '#111' ? 0 : 10; c.fillText(t, x, y); if (color !== '#111') c.fillText(t, x, y); c.shadowBlur = 0; };
+      const text = (t, x, y, color, size = 28, align = 'left', max) => { used.push(t); c.font = `${size}px ${GF}`; c.fillStyle = color; c.textAlign = align; c.shadowColor = color; c.shadowBlur = color === '#111' ? 0 : 10; c.fillText(t, x, y, max); if (color !== '#111') c.fillText(t, x, y, max); c.shadowBlur = 0; };
       c.fillStyle = '#555d66'; c.fillRect(0, 0, 768, 432);
       c.fillStyle = '#0a0d0a'; c.fillRect(6, 6, 756, 420);
       c.fillStyle = '#ffffff17'; for (let y = 8; y < 424; y += 5) for (let x = 8; x < 760; x += 5) c.fillRect(x, y, 2, 2);
@@ -1987,16 +1987,17 @@ window.addEventListener('pointerdown', () => sfx.init(), { once: true });
       rows.forEach((r, i) => {
         const y = 147 + i * 31, col = AMB;
         if (r[5]) { c.fillStyle = '#6b4808'; c.fillRect(128, y - 24, 624, 30); }
-        text(r[0], 140, y, '#fff'); text(r[1], 210, y, col, 28, 'right'); text(r[2], 235, y, '#fff');
-        text(r[3], 480, y, GRN);
+        text(r[0], 140, y, '#fff'); text(r[1], 210, y, col, 28, 'right'); text(r[2], 232, y, '#fff', 28, 'left', 154);
+        // 学校名は名前の横に。末尾の「高校」は省き、長い名前はタイムの手前で縮める
+        text(String(r[3]).replace(/(高等学校|高校)$/, ''), 396, y, GRN, 28, 'left', 184);
         // タイムは右端をそろえ、記号はその右に書く (GRは赤)
         const [, num, tail] = /^([\d.]*\d(?:m)?)?(.*)$/.exec(String(r[4]));
         text(num || '', 668, y, '#fff', 28, 'right');
         let mx = 676;
         tail.split(' ').filter(Boolean).forEach(m => { text(m, mx, y, m === 'GR' ? '#ff3b3b' : '#fff', 24); mx += c.measureText(m).width + 8; });
       });
-      c.fillStyle = '#555d66'; c.fillRect(10, 388, 748, 3);
-      text(footer(), 30, 418, GRN, 24);
+      // 育成の試合では下の段は出さない
+      if (!(typeof ikuRace !== 'undefined' && ikuRace)) { c.fillStyle = '#555d66'; c.fillRect(10, 388, 748, 3); text(footer(), 30, 418, GRN, 24); }
       tex.needsUpdate = true;
       // 文字の読み込みが後になったら描き直す
       const face = `28px ${GF}`, all = used.join('');
@@ -3279,7 +3280,7 @@ startMatch = function () {
   const L = LEVELS[gpLevel], list = game.runners.slice().sort((a, b) => a.laneNum - b.laneNum);
   lobby.innerHTML = `<div style="font-size:20px;color:#fbbf24">${levelName(L)}　${ROUNDS[gpRound]}</div>`
     + `<div>${gpRound < 2 ? '3着以内(Q)とタイム上位2人(q)が通過' : L.up ? '6位以内で次の大会へ' : '頂点を目指せ！'}</div>`
-    + list.map(r => `<div style="color:${r.isPlayer ? '#4ade80' : '#fff'}">${r.laneNum}　${r.name}（${r.pref}）${r.iv ? `　${grade(r.iv)} <small style="color:#94a3b8">${IVS.map(k => k[0] + letter(r.iv[k])).join(' ')}</small>` : ''}</div>`).join('');
+    + list.map(r => `<div style="color:${r.isPlayer ? '#4ade80' : '#fff'}">${r.laneNum}　${r.name}（${r.pref}）${r.iv ? `　<small style="color:#94a3b8">${IVS.map(k => k[0] + letter(r.iv[k])).join(' ')}</small>` : ''}</div>`).join('');
   document.getElementById('hud-event-name').textContent = `${levelName(L)} ${ROUNDS[gpRound]}`;
 };
 const labelLevels = () => [...levelSel.options].forEach((o, i) => o.textContent = `大会: ${levelName(LEVELS[i])}`);
@@ -3386,7 +3387,21 @@ const legMember = i => byId(relayIds[i]) || active();
 // いま走っている人 (リレーは走順のメンバー)
 function me() { return relay && game.player ? legMember(Math.min(3, game.player.legNo || 0)) : active(); }
 const has = (k, c = me()) => c.ab.includes(k);
-const stat = (k, c = me()) => (c.iv[k] ?? 50) / 99;
+// 専門種目: 能力と選手ごとの個性で決まる。専門を走るときは能力+8 (上限99は同じ)
+const SPECS = ['60m', '100m', '200m', '110mH', '走幅跳', 'リレー'];
+function spec(c) {
+  if (!c || !c.iv) return '100m';
+  let h = 2166136261;
+  for (const ch of String(c.id)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  const v = c.iv, sc = [(v['反応'] + v['加速']) / 2, (v['加速'] + v['最高速']) / 2, (v['最高速'] + v['持久']) / 2, (v['反応'] + v['持久']) / 2, (v['加速'] + v['最高速']) / 2, ((v['バトン'] ?? 50) + v['反応']) / 2];
+  const all = sc.map((x, i) => x + ((h >>> (i * 5)) & 31) * 0.8);
+  return SPECS[all.indexOf(Math.max(...all))];
+}
+const hasS = c => STATS.some(k => c.iv[k] >= 90);
+const specTag = c => `<i class="spec">${spec(c)}</i>`;
+const raceEv = () => relay ? 'リレー' : game.mode === 'longjump' ? '走幅跳' : hur ? '110mH' : m200 ? '200m' : m60 ? '60m' : '100m';
+document.head.insertAdjacentHTML('beforeend', '<style>i.spec{display:inline-block;font-style:normal;font-weight:700;font-size:11px;line-height:1.5;color:#111;background:#ffb52e;border-radius:4px;padding:0 4px;white-space:nowrap;text-shadow:none;justify-self:start}</style>');
+const stat = (k, c = me()) => Math.min(99, (c.iv[k] ?? 50) + (c.id !== 'iku-run' && spec(c) === raceEv() ? 8 : 0)) / 99;
 const overall = c => letter(STATS.reduce((s, k) => s + c.iv[k], 0) / STATS.length);
 function applyChar(c) { Object.assign(custom, Object.fromEntries(LOOK.map(k => [k, c[k]])), { name: c.name }); scaleH(); }
 applyChar(active());
@@ -3423,14 +3438,13 @@ function roll() {
 }
 const chip = k => { const g = GOOD[k], a = g || BAD[k]; return a ? `<span style="display:inline-block;margin:2px;padding:2px 8px;border-radius:6px;background:${g ? '#1d4ed8' : '#b91c1c'}">${a[0]}<small style="opacity:.8">　${a[1]}</small></span>` : ''; };
 const card = (c, buttons) => `<div style="max-width:640px;margin:8px auto;padding:8px;border:2px solid ${c.id === activeId ? '#4ade80' : '#334155'};border-radius:12px;background:#0f172a">
-<div style="font-size:16px"><b style="color:${LCOL[overall(c)]};font-size:22px">${overall(c)}</b>　${clean(c.name)}　<small>${(TYPES.find(t => t.id === c.type) || TYPES[0]).name}・${+c.cm}cm・前傾${+c.drive}m</small></div>
+<div style="font-size:16px">${specTag(c)}　${clean(c.name)}　<small>${(TYPES.find(t => t.id === c.type) || TYPES[0]).name}・${+c.cm}cm・前傾${+c.drive}m</small></div>
 <div style="display:flex;justify-content:center;gap:10px;margin:4px 0">${STATS.map(k => `<div>${k}<br><b style="color:${LCOL[letter(c.iv[k])]};font-size:18px">${letter(c.iv[k])}</b> <small>${+c.iv[k]}</small></div>`).join('')}</div>
 <div>${c.ab.map(chip).join('') || '<small style="opacity:.6">特殊能力なし</small>'}</div>${buttons}</div>`;
 let drawn = null;
 function showLocker() {
   gacha.style.display = 'block';
-  gacha.innerHTML = `<div style="font-size:18px">ロッカー ${locker.length}/30</div><button ${BTN} data-a="roll">🎲 ガチャを引く</button><button ${BTN} data-a="close">閉じる</button>`
-    + (drawn ? card(drawn, `<div><button ${BTN} data-a="keep">ロッカーに入れる</button></div>`) : '')
+  gacha.innerHTML = `<div style="font-size:18px">ロッカー ${locker.length}/30</div><button ${BTN} data-a="close">閉じる</button>`
     + `<div style="margin-top:6px">リレー: ${[0, 1, 2, 3].map(i => `${i + 1}走 ${clean(legMember(i).name)}`).join(' → ')}</div>`
     + locker.map(c => card(c, `<div><button ${BTN} data-a="run" data-id="${c.id}">${c.id === activeId ? '✓ 自分' : '自分にする'}</button>${[0, 1, 2, 3].map(i => `<button ${BTN} data-a="leg" data-i="${i}" data-id="${c.id}">${relayIds[i] === c.id ? '✓' : ''}${i + 1}走</button>`).join('')}<button ${BTN} data-a="del" data-id="${c.id}">放出</button></div>`)).join('');
 }
@@ -4184,7 +4198,7 @@ refreshChip(); checkAch(); pushRanking();
 document.head.insertAdjacentHTML('beforeend', `<style>
 #btn-jump-action { display: none !important; }
 #locker-list { max-width: 720px; margin: 8px auto; }
-.lk { display: grid; grid-template-columns: 26px 1.6fr 1fr 52px 52px 52px 52px 52px; gap: 4px; align-items: center; width: 100%; padding: 8px; border: 2px solid #334155; border-radius: 10px; background: #0f172a; color: #fff; font: 700 13px sans-serif; text-align: left; margin-top: 4px; }
+.lk { display: grid; grid-template-columns: 50px 1.6fr 1fr 52px 52px 52px 52px 52px; gap: 4px; align-items: center; width: 100%; padding: 8px; border: 2px solid #334155; border-radius: 10px; background: #0f172a; color: #fff; font: 700 13px sans-serif; text-align: left; margin-top: 4px; }
 .lk span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lk span:nth-child(n+4) { text-align: right; font-family: monospace; }
 .lk.head { background: none; border-color: transparent; color: #94a3b8; font-size: 11px; padding-top: 0; padding-bottom: 0; }
@@ -4223,11 +4237,10 @@ showLocker = function () {
   const pb = (c, k) => c.pb && c.pb[k] !== undefined ? (+c.pb[k]).toFixed(2) : '—';
   const row = c => {
     const legs = relayIds.map((id, i) => id === c.id ? i + 1 : 0).filter(Boolean);
-    return `<button class="lk${c.id === activeId ? ' me' : ''}" data-a="open" data-id="${c.id}"><span style="color:${LCOL[overall(c)]};font-size:18px">${overall(c)}</span><span>${c.id === openId ? '▼ ' : ''}${esc(c.name)}${legs.length ? ` <small style="color:#93c5fd">${legs.join('・')}走</small>` : ''}</span><span>${(TYPES.find(t => t.id === c.type) || TYPES[0]).name}</span><span>${+c.cm}cm</span><span>${pb(c, 't100')}</span><span>${pb(c, 't110h')}</span><span>${pb(c, 't200')}</span><span>${pb(c, 'lj')}</span></button>`
+    return `<button class="lk${c.id === activeId ? ' me' : ''}" data-a="open" data-id="${c.id}"><span>${specTag(c)}</span><span>${c.id === openId ? '▼ ' : ''}${esc(c.name)}${legs.length ? ` <small style="color:#93c5fd">${legs.join('・')}走</small>` : ''}</span><span>${(TYPES.find(t => t.id === c.type) || TYPES[0]).name}</span><span>${+c.cm}cm</span><span>${pb(c, 't100')}</span><span>${pb(c, 't110h')}</span><span>${pb(c, 't200')}</span><span>${pb(c, 'lj')}</span></button>`
       + (c.id === openId ? card(c, `<div><button ${BTN} data-a="run" data-id="${c.id}">${c.id === activeId ? '✓ 自分' : '自分にする'}</button>${[0, 1, 2, 3].map(i => `<button ${BTN} data-a="leg" data-i="${i}" data-id="${c.id}">${relayIds[i] === c.id ? '✓' : ''}${i + 1}走</button>`).join('')}<button ${BTN} data-a="del" data-id="${c.id}">放出</button></div>`) : '');
   };
-  gacha.innerHTML = `<div style="font-size:18px">ロッカー ${locker.length}/30</div><button ${BTN} data-a="roll">🎲 ガチャを引く</button><button ${BTN} data-a="close">閉じる</button>`
-    + (drawn ? card(drawn, `<div><button ${BTN} data-a="keep">ロッカーに入れる</button></div>`) : '')
+  gacha.innerHTML = `<div style="font-size:18px">ロッカー ${locker.length}/30</div><button ${BTN} data-a="close">閉じる</button>`
     + `<div style="margin-top:6px">リレー: ${[0, 1, 2, 3].map(i => `${i + 1}走 ${esc(legMember(i).name)}`).join(' → ')}</div>`
     + `<div id="locker-list"><div class="lk head"><span></span><span>名前</span><span>型</span><span>身長</span><span>100m</span><span>110mH</span><span>200m</span><span>走幅跳</span></div>${locker.map(row).join('')}</div>`;
 };
@@ -4468,7 +4481,7 @@ function showPick() {
   pickPanel.style.display = 'block';
   pickPanel.innerHTML = `<div style="font-size:18px">選手をえらぶ <button ${BTN} data-a="close">閉じる</button></div>
 <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:720px;margin:8px auto">${locker.map(c => `<button data-id="${c.id}" style="background:#0f172a;border:2px solid ${c.id === activeId ? '#4ade80' : '#334155'};border-radius:10px;padding:8px;color:#fff;text-align:left;font:700 12px sans-serif">
-<b style="color:${LCOL[overall(c)]};font-size:20px">${overall(c)}</b> <b style="font-size:14px">${esc(c.name)}</b><br>${typeName(c)}・${+c.cm}cm<br><span style="color:#94a3b8">100m ${c.pb && c.pb.t100 !== undefined ? (+c.pb.t100).toFixed(2) : '—'}</span></button>`).join('')}</div>`;
+${specTag(c)} <b style="font-size:14px">${esc(c.name)}</b><br>${typeName(c)}・${+c.cm}cm<br><span style="color:#94a3b8">100m ${c.pb && c.pb.t100 !== undefined ? (+c.pb.t100).toFixed(2) : '—'}</span></button>`).join('')}</div>`;
 }
 pickPanel.onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -4528,8 +4541,8 @@ setupEntities = function () {
 const HURDLE_K = 0.835;
 function takeoff(r, grade) {
   r.clear = { x0: r.x, grade };
-  if (grade === 'miss') { r.vx *= 0.76; laneHurdles[r.hn][r.laneNum - 1].rotation.z = -1.35; sfx.playStep(1); }
-  else if (grade === 'off') r.vx *= 0.92;
+  if (grade === 'miss') { r.vx *= 0.87; laneHurdles[r.hn][r.laneNum - 1].rotation.z = -1.35; sfx.playStep(1); }
+  else if (grade === 'off') r.vx *= 0.97;
 }
 const jumpHurdle = triggerJump;
 triggerJump = function () {
@@ -4537,8 +4550,8 @@ triggerJump = function () {
   const p = game.player;
   if (game.phase !== 'running' || p.clear || p.hn > 9) return;
   const d = HURDLE_AT(p.hn) - p.x;
-  if (d > 4.2) return;
-  takeoff(p, d >= 1.5 && d <= 3.1 ? 'good' : 'off');
+  if (d > 5.6) return;
+  takeoff(p, d >= 0.9 && d <= 4.2 ? 'good' : 'off');
 };
 // 踏切から踏切までを4歩 (1台目までは8歩)
 const hurdleSteps = g => g < 11.52 ? 8 * g / 11.52 : 8 + 4 * (g - 11.52) / 9.14;
@@ -6236,7 +6249,7 @@ const HELP = [
     ['後半', '体力が黄色になっても連打しない。速く刻むほど失速が早まる']
   ]],
   ['110mH', [
-    ['踏切', '足元の踏切の印あたりで上スライド（ハードルの1.5〜3.1m手前が成功）'],
+    ['踏切', '足元の踏切の印あたりで上スライド（ハードルの約1〜4m手前が成功）'],
     ['失敗', '早い・遅いと少し減速。跳ばずにぶつかると大きく減速'],
     ['リズム', '跳んだあとも適正ピッチを保つ']
   ]],
@@ -6280,6 +6293,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+    { id: 86, date: '12/29', title: '専門種目と見やすさの改善', items: ['選手ごとに専門種目を追加(専門種目を走ると強くなる)', '選手の総合評価をなくしました', '60mのランキングにフレンドの記録も表示', 'ハードルの操作をやさしくしました', 'ロッカー画面をすっきりさせました', '結果の掲示板の学校名を見やすくしました'] },
   { id: 85, date: '12/29', title: '育成モードをパワーアップ', items: ['才能と成長型を追加（怪物・天才・秀才・普通・努力家）', 'こづかいで買える道具を追加', '画面をドット風に一新', '県・地区予選は6着以内、新人戦の県大会は4着以内で次へ'] },
   { id: 84, date: '12/29', title: '育成モードを作り直しました', items: ['全国高校選手権や新人戦を勝ち上がる形に', '冬季練、合宿、季節の景色と服、引退の場面を追加', '世界大会の参加標準記録を9.95に変更'] },
   { id: 83, date: '12/29', title: '育成モードを追加', items: ['高校3年間で1人の選手を育てる', '県総体と全国大会は自分で走る', '卒業した選手はどのモードでも使える'] },
@@ -6587,21 +6601,21 @@ function iconButtons() {
 }
 
 // ===== 選手の並び替えと絞り込み =====
-let pview = { sort: 'total', type: '', rank: '' };
-const SORTS = [['total', '総合が高い順'], ...STATS.map(k => [k, k + 'が高い順']), ['cm', '身長が高い順'], ['pb', '100mのPB順'], ['', '入手順']];
+let pview = { sort: '', type: '', spec: '' };
+const SORTS = [...STATS.map(k => [k, k + 'が高い順']), ['cm', '身長が高い順'], ['pb', '100mのPB順'], ['', '入手順']];
 const sum = c => STATS.reduce((s, k) => s + (+c.iv[k] || 0), 0);
 const sortKey = c => pview.sort === 'total' ? -sum(c) : pview.sort === 'cm' ? -c.cm : pview.sort === 'pb' ? (c.pb && c.pb.t100 !== undefined ? c.pb.t100 : 999) : pview.sort ? -c.iv[pview.sort] : 0;
 const SEL = 'style="background:#0f172a;color:#fff;border:1px solid #fbbf24;border-radius:8px;padding:5px;margin:2px;font-size:13px"';
 const filterBar = () => {
   const row = (key, label, list) => `<div class="frow"><span>${label}</span>${list.map(([v, n]) => `<button type="button" class="fchip${pview[key] === v ? ' on' : ''}" data-v="${key}" data-x="${v}">${n}</button>`).join('')}</div>`;
-  return `<div class="pfilter">${row('sort', '並び順', SORTS.map(([k, n]) => [k, n.replace('が高い順', '').replace('順', '')]))}${row('type', '型', [['', 'すべて'], ...TYPES.map(t => [t.id, t.name])])}${row('rank', 'ランク', [['', 'すべて'], ...['S', 'A', 'B', 'C', 'D', 'E', 'F'].map(r => [r, r])])}</div>`;
+  return `<div class="pfilter">${row('sort', '並び順', SORTS.map(([k, n]) => [k, n.replace('が高い順', '').replace('順', '')]))}${row('type', '型', [['', 'すべて'], ...TYPES.map(t => [t.id, t.name])])}${row('spec', '専門', [['', 'すべて'], ...SPECS.map(r => [r, r])])}</div>`;
 };
 function arrange(box, items, redraw) {
   const list = items.map(el => ({ el, c: locker.find(x => x.id === el.dataset.id), extra: el.nextElementSibling && !el.nextElementSibling.dataset.id && !el.nextElementSibling.classList.contains('lk') ? el.nextElementSibling : null })).filter(x => x.c);
   if (pview.sort) list.sort((a, b) => sortKey(a.c) - sortKey(b.c));
   let shown = 0;
   list.forEach(({ el, c, extra }) => {
-    const ok = (!pview.type || c.type === pview.type) && (!pview.rank || overall(c) === pview.rank);
+    const ok = (!pview.type || c.type === pview.type) && (!pview.spec || spec(c) === pview.spec);
     shown += ok;
     box.appendChild(el); el.style.display = ok ? '' : 'none';
     if (extra) { box.appendChild(extra); extra.style.display = ok ? '' : 'none'; }
@@ -6789,7 +6803,6 @@ function drawShop() {
     const full = locker.length >= 30;
     body = own + `<button class="pull" data-a="run">選手ガチャを引く　${svg('coin')} ${GACHA_COST}</button><div style="color:#f87171">${full ? 'ロッカーがいっぱいです' : shopMsg}</div>`
       + (drawn ? card(drawn, `<div><button ${BTN} data-a="keep">ロッカーに入れる（${locker.length}/30）</button></div>`) : '')
-      + `<table class="rt"><tr><th>総合ランク</th><th>提供割合</th></tr>${['S', 'A', 'B', 'C', 'D', 'E', 'F'].map(r => `<tr><td><b style="color:${LCOL[r]}">${r}</b></td><td>${pct(RANK_RATE[r] || 0)}</td></tr>`).join('')}</table>`
       + `<table class="rt"><tr><th>型</th><th>提供割合</th></tr>${TYPES.map(t => `<tr><td>${t.name}</td><td>${pct(1 / TYPES.length)}</td></tr>`).join('')}</table>`
       + `<table class="rt"><tr><th>得意な特殊能力の数（目安）</th><th>割合</th></tr>${[[0, 1], [1, 3], [2, 2], [3, 1]].map(([n, w]) => `<tr><td>${n}個</td><td>${pct(w / 7)}</td></tr>`).join('')}</table>`
       + `<div style="color:#8b95a1;font-size:11px">能力は5項目それぞれ1〜99が同じ確率で決まります</div>`;
@@ -6827,7 +6840,6 @@ showLocker = function () {
   lockerShop();
   if (gacha.querySelector('#to-shop')) return;
   const first = gacha.querySelector('[data-a="close"]');
-  if (first) first.insertAdjacentHTML('beforebegin', `<button ${BTN} id="to-shop">ガチャへ</button>`);
   const to = gacha.querySelector('#to-shop');
   if (to) to.onclick = e => { e.stopPropagation(); gacha.style.display = 'none'; showShop(); };
   // 所持数の表示はガチャ画面にまとめる
@@ -6837,7 +6849,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1229-10030';
+const UI_VER = '1229-10040';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -7143,7 +7155,7 @@ ACH.push(
   ['全大会制覇', '中学・県・地区・全国高校・日本選手権・世界のすべてで優勝', 2000, () => ['jhs', 'pref', 'area', 'ih', 'jc', 'world'].every(k => num('win_' + k) > 0)],
   ['ベテラン', 'レベル30になる', 500, () => level() >= 30], ['熟練者', 'レベル50になる', 1000, () => level() >= 50], ['頂点の先', 'レベル100になる', 3000, () => level() >= 100],
   ['引きの鬼', 'ガチャを100回引く', 800, over('rolls', 100)],
-  ['S級の逸材', '総合Sの選手を手に入れる', 1500, () => locker.some(c => overall(c) === 'S')], ['満員御礼', 'ロッカーを30人にする', 600, () => locker.length >= 30],
+  ['S級の逸材', 'Sの能力を持つ選手を手に入れる', 1500, () => locker.some(hasS)], ['満員御礼', 'ロッカーを30人にする', 600, () => locker.length >= 30],
   ['装飾コレクター', 'バナーの背景と枠をすべて集める', 2000, () => [...BGS, ...BFRAMES].every(x => x[4] || P.own.includes(x[0]))],
   ['万能の王', '100m10秒50、200m21秒、110mH14秒を切り、走幅跳7m50を超える', 1500, () => pbU('t100', 10.5)() && pbU('t200', 21)() && pbU('t110h', 14)() && pbO('lj', 7.5)()]
 );
@@ -7224,7 +7236,7 @@ shopPanel.onclick = e => {
   gachaPress(e);
   if (a === 'run' && drawn && drawn !== was) {
     const c = drawn, rank = overall(c);
-    showGot(LCOL[rank], `<div class="rk">${rank}</div><div class="nm">${clean(c.name)}</div><div class="sub">${(TYPES.find(t => t.id === c.type) || TYPES[0]).name}　${+c.cm}cm</div><div class="sts">${STATS.map(k => `<div>${k}<b style="color:${LCOL[letter(c.iv[k])]}">${letter(c.iv[k])}</b>${+c.iv[k]}</div>`).join('')}</div><div>${c.ab.map(chip).join('')}</div>`,
+    showGot(LCOL[rank], `<div class="nm">${specTag(c)} ${clean(c.name)}</div><div class="sub">${(TYPES.find(t => t.id === c.type) || TYPES[0]).name}　${+c.cm}cm</div><div class="sts">${STATS.map(k => `<div>${k}<b style="color:${LCOL[letter(c.iv[k])]}">${letter(c.iv[k])}</b>${+c.iv[k]}</div>`).join('')}</div><div>${c.ab.map(chip).join('')}</div>`,
       (locker.length < 30 ? '<button class="main" data-g="keep">ロッカーに入れる</button>' : '') + '<button data-g="ok">とじる</button>');
     if (rank === 'S' || rank === 'A') se('rare');
   }
@@ -7429,7 +7441,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 // ===== 絞り込みのポップアップ =====
 let filterOpen = false;
 const filterPop = shown => {
-  const n = (pview.type ? 1 : 0) + (pview.rank ? 1 : 0);
+  const n = (pview.type ? 1 : 0) + (pview.spec ? 1 : 0);
   return `<button type="button" class="fopen">絞り込み${n ? `（${n}）` : ''} ▼</button>${filterOpen ? `<div class="fpop"><div class="box">${filterBar()}<button type="button" class="fdone on">${shown}人を表示</button></div></div>` : ''}`;
 };
 function filterWire(root, redraw) {
@@ -7445,14 +7457,14 @@ let pickSel = null;
 const pb100 = c => c.pb && c.pb.t100 !== undefined ? (+c.pb.t100).toFixed(2) : '--';
 function drawPick() {
   if (pickPanel.style.display !== 'block') return;
-  const list = locker.filter(c => (!pview.type || c.type === pview.type) && (!pview.rank || overall(c) === pview.rank));
+  const list = locker.filter(c => (!pview.type || c.type === pview.type) && (!pview.spec || spec(c) === pview.spec));
   if (pview.sort) list.sort((a, b) => sortKey(a) - sortKey(b));
   const c = list.find(x => x.id === pickSel) || list.find(x => x.id === activeId) || list[0];
   pickSel = c ? c.id : null;
   const top = (pickPanel.querySelector('.plist') || {}).scrollTop || 0;
-  const rows = list.map(x => `<button type="button" class="prow${x.id === pickSel ? ' sel on' : ''}" data-sel="${esc(x.id)}"><b style="color:${LCOL[overall(x)]}">${overall(x)}</b><span>${esc(x.name)}</span>${x.id === activeId ? '<small>使用中</small>' : ''}</button>`).join('');
+  const rows = list.map(x => `<button type="button" class="prow${x.id === pickSel ? ' sel on' : ''}" data-sel="${esc(x.id)}">${specTag(x)}<span>${esc(x.name)}</span>${x.id === activeId ? '<small>使用中</small>' : ''}</button>`).join('');
   const detail = !c ? '<div class="pdet">条件に合う選手がいません</div>' : `<div class="pdet">
-<div class="phead"><b style="color:${LCOL[overall(c)]};text-shadow:0 0 12px ${LCOL[overall(c)]}">${overall(c)}</b><div><strong>${esc(c.name)}</strong><small>${typeName(c)}　${+c.cm}cm　100m ${pb100(c)}</small></div></div>
+<div class="phead">${specTag(c)}<div><strong>${esc(c.name)}</strong><small>${typeName(c)}　${+c.cm}cm　100m ${pb100(c)}</small></div></div>
 ${STATS.map(k => `<div class="pst"><span>${k}</span><i><u style="width:${Math.min(100, +c.iv[k])}%"></u></i><em>${+c.iv[k]}</em></div>`).join('')}
 <div class="pab">${(c.ab || []).map(chip).join('')}</div></div>`;
   pickPanel.innerHTML = `<div class="ptop"><span>選手をえらぶ</span></div><button ${BTN} data-a="close">閉じる</button>${filterPop(list.length)}
@@ -7473,8 +7485,7 @@ pickPanel.onclick = e => {
 let rateOpen = '';
 const gArt = (body, col) => `<svg class="gart" viewBox="0 0 512 512" style="color:${col}">${body}</svg>`;
 function rateTables(k) {
-  if (k === 'run') return `<table class="rt"><tr><th>総合ランク</th><th>提供割合</th></tr>${['S', 'A', 'B', 'C', 'D', 'E', 'F'].map(r => `<tr><td><b style="color:${LCOL[r]}">${r}</b></td><td>${pct(RANK_RATE[r] || 0)}</td></tr>`).join('')}</table>
-<table class="rt"><tr><th>型</th><th>提供割合</th></tr>${TYPES.map(t => `<tr><td>${t.name}</td><td>${pct(1 / TYPES.length)}</td></tr>`).join('')}</table>
+  if (k === 'run') return `<table class="rt"><tr><th>型</th><th>提供割合</th></tr>${TYPES.map(t => `<tr><td>${t.name}</td><td>${pct(1 / TYPES.length)}</td></tr>`).join('')}</table>
 <table class="rt"><tr><th>得意な特殊能力の数（目安）</th><th>割合</th></tr>${[[0, 1], [1, 3], [2, 2], [3, 1]].map(([n, w]) => `<tr><td>${n}個</td><td>${pct(w / 7)}</td></tr>`).join('')}</table>
 <div class="note">能力は5項目それぞれ1〜99が同じ確率で決まります</div>`;
   return '<div class="note">持っている物が出たら30本戻ります。付け替えは「フレンド → マイバナー」</div>' + Object.entries(RARE).map(([r, [col, w]]) => {
@@ -7716,7 +7727,7 @@ let tenSel = new Set();
 function showTen() {
   const list = P.ten || [], free = 30 - locker.length;
   if (!list.length) return;
-  showGot('#fbbf24', `<div class="nm">選手10連　${free > 0 ? '入れる選手をタップで選ぶ' : 'ロッカーがいっぱいです'}</div><div class="ten">${list.map((c, i) => { const r = overall(c); return `<button class="cell${tenSel.has(i) ? ' on' : ''}" data-g="pick" data-i="${i}"><b style="color:${LCOL[r]}">${r}</b><span>${clean(c.name)}</span><small>${(TYPES.find(t => t.id === c.type) || TYPES[0]).name}</small></button>`; }).join('')}</div>`,
+  showGot('#fbbf24', `<div class="nm">選手10連　${free > 0 ? '入れる選手をタップで選ぶ' : 'ロッカーがいっぱいです'}</div><div class="ten">${list.map((c, i) => { const r = overall(c); return `<button class="cell${tenSel.has(i) ? ' on' : ''}" data-g="pick" data-i="${i}">${specTag(c)}<span>${clean(c.name)}</span><small>${(TYPES.find(t => t.id === c.type) || TYPES[0]).name}</small></button>`; }).join('')}</div>`,
     `${free > 0 ? `<button class="main" data-g="tenkeep">${tenSel.size}人を入れる（ほかは見送り）</button>` : ''}<button data-g="ok">あとで</button>`);
 }
 function openTen() {
@@ -7860,7 +7871,7 @@ const moreBtn = k => `<button data-g="more" data-k="${k}">もう10連　${svg('c
 showTen = function () {
   const list = P.ten || [], free = 30 - locker.length;
   if (!list.length) return;
-  showGot('#fbbf24', `<div class="nm">${free > 0 ? `ほしい選手をタップ（あと${free}人入る）` : 'ロッカーがいっぱいです'}</div><div class="ten">${list.map((c, i) => { const r = overall(c); return `<button class="cell${tenSel.has(i) ? ' on' : ''}" data-g="pick" data-i="${i}"><b style="color:${LCOL[r]}">${r}</b><span>${clean(c.name)}</span><small>${(TYPES.find(t => t.id === c.type) || TYPES[0]).name}</small></button>`; }).join('')}</div>`,
+  showGot('#fbbf24', `<div class="nm">${free > 0 ? `ほしい選手をタップ（あと${free}人入る）` : 'ロッカーがいっぱいです'}</div><div class="ten">${list.map((c, i) => { const r = overall(c); return `<button class="cell${tenSel.has(i) ? ' on' : ''}" data-g="pick" data-i="${i}">${specTag(c)}<span>${clean(c.name)}</span><small>${(TYPES.find(t => t.id === c.type) || TYPES[0]).name}</small></button>`; }).join('')}</div>`,
     `<button class="main" data-g="tenkeep">${tenSel.size ? `${tenSel.size}人を入れる` : '全部捨てる'}</button><button data-g="tenmore">${tenSel.size ? '入れて' : '捨てて'}もう10連　${svg('coin')} 1000</button><button data-g="ok">あとで</button>`);
 };
 openTen = function () { tenSel = new Set(); showTen(); };
@@ -7901,8 +7912,8 @@ const inUse = c => c.id === activeId || relayIds.includes(c.id);
 let dropSel = new Set(), dropSure = false;
 function showDrop() {
   const list = [...locker].sort((a, b) => STATS.reduce((s, k) => s + a.iv[k] - b.iv[k], 0));
-  showGot('#f87171', `<div class="nm">捨てる選手をタップ</div><div class="ten drop">${list.map(c => { const r = overall(c); return `<button class="cell${dropSel.has(c.id) ? ' on' : ''}" data-g="dsel" data-id="${esc(c.id)}"${inUse(c) ? ' disabled' : ''}><b style="color:${LCOL[r]}">${r}</b><span>${esc(c.name)}</span><small>${inUse(c) ? '使用中' : typeName(c)}</small></button>`; }).join('')}</div>`,
-    `<button data-g="dlow">C以下を全部選ぶ</button><button class="main" data-g="drop">${dropSure ? `本当に${dropSel.size}人捨てる` : `${dropSel.size}人を捨てる`}</button><button data-g="ok">やめる</button>`);
+  showGot('#f87171', `<div class="nm">捨てる選手をタップ</div><div class="ten drop">${list.map(c => { const r = overall(c); return `<button class="cell${dropSel.has(c.id) ? ' on' : ''}" data-g="dsel" data-id="${esc(c.id)}"${inUse(c) ? ' disabled' : ''}>${specTag(c)}<span>${esc(c.name)}</span><small>${inUse(c) ? '使用中' : typeName(c)}</small></button>`; }).join('')}</div>`,
+    `<button class="main" data-g="drop">${dropSure ? `本当に${dropSel.size}人捨てる` : `${dropSel.size}人を捨てる`}</button><button data-g="ok">やめる</button>`);
 }
 let relaySlot = 0;
 const teamPress = gotW.onclick;
@@ -7930,7 +7941,7 @@ const openRelay = () => { relaySlot = 0; showRelay(); };
 // ===== リレメン専用画面 =====
 const relayPanel = panel(); relayPanel.id = 'relay'; relayPanel.style.zIndex = 88;
 const LEGS = ['スタート・曲走路', 'バックストレート', '曲走路', 'アンカー・直線'];
-const relayRank = c => { const r = overall(c); return `<b class="rl" style="color:${LCOL[r]}">${r}</b>`; };
+const relayRank = c => specTag(c);
 const relaySts = c => ['反応', '加速', '最高速', 'バトン'].map(k => { const r = letter(c.iv[k]); return `<i>${k}<b style="color:${LCOL[r]}">${r}</b></i>`; }).join('');
 function showRelay() {
   const top = relayPanel.querySelector('.rlist')?.scrollTop || 0;
@@ -8066,7 +8077,7 @@ ACH.push(
   ...[1, 3, 5, 8].map((v, i) => [`スパイク${v}足`, `ガチャのスパイクを${v}足集める`, [80, 200, 500, 2000][i], atLeast(() => spikeN(), v)]),
   ['超激レア', 'URのスパイクを手に入れる', 1500, atLeast(() => spikeN('UR'), 1)],
   ...[10, 20].map((v, i) => [`レベル${v}`, `レベル${v}になる`, [150, 300][i], atLeast(level, v)]),
-  ...[1, 5, 10].map((v, i) => [`S級${v}人`, `総合AかSの選手を${v}人そろえる`, [150, 500, 1200][i], atLeast(() => locker.filter(c => /[AS]/.test(overall(c))).length, v)])
+  ...[1, 5, 10].map((v, i) => [`S級${v}人`, `Sの能力を持つ選手を${v}人そろえる`, [150, 500, 1200][i], atLeast(() => locker.filter(hasS).length, v)])
 );
 BADGES.push(
   ['ur', 'UR', '超激レア持ち', 'violet', 'URのスパイクを持つ', () => spikeN('UR') > 0],
@@ -8237,7 +8248,7 @@ const ACH_TABS = [['rec', '記録'], ['win', '勝利・大会'], ['run', 'レー
 function achCat([name, desc]) {
   const t = name + ' ' + desc;
   if (/フレンド|仲間|レベル|名前|実績/.test(t)) return 'etc';
-  if (/ガチャ|ロッカー|スパイク|装飾|背景|枠|能力|総合[A-S]|S級|集める|そろえる|硬貨|ピン/.test(t)) return 'col';
+  if (/ガチャ|ロッカー|スパイク|装飾|背景|枠|能力|総合[A-S]|Sの能力|S級|集める|そろえる|硬貨|ピン/.test(t)) return 'col';
   if (/1着|優勝|ランキング|部屋|対戦|金メダル|連勝/.test(t)) return 'win';
   if (/切る|秒\d|以内|自己|PB|[\d.]+m\d*$|走幅跳で|記録/.test(t)) return 'rec';
   return 'run';
@@ -8492,7 +8503,7 @@ return module; };
     ['衣装持ち', '背景と枠を10個持つ', at(own, 10)], ['貯金', 'スパイクピン3000本を持つ', at(coin, 3000)], ['新入部員', 'レベル10になる', at(lv, 10)], ['二年生', 'レベル20になる', at(lv, 20)], ['練習の日々', 'プレイ時間3時間', at(hr, 3)],
     ['追い風参考', '追い風1.5m以上で10回完走', c('tailrun', 10)], ['向かい風', '向かい風で5回1着', c('headwin', 5)], ['反省中', 'フライング10回', c('dq', 10)], ['県の壁を越えて', '大会の準決勝に進む', c('passQ', 1)], ['中学の舞台', '全国中学選手権で1勝する', () => n('win_jhs') > 0],
     ['二刀流', '100m 12秒と200m 24秒を切る', all([tm('t100', 12), tm('t200', 24)])], ['三種目', '3つの種目で記録を残す', () => ['t100', 't200', 't110h', 'tR', 'lj'].filter(k => got(P.n['b_' + k])).length >= 3], ['実績20', '実績を20個達成', at(ach, 20)], ['実績40', '実績を40個達成', at(ach, 40)], ['仲間集め', 'ロッカーに15人', () => locker.length >= 15],
-    ['逸材発見', '総合AかSの選手を持つ', () => locker.some(x => /[AS]/.test(overall(x)))], ['予選突破', '大会の準決勝に5回進む', c('passQ', 5)], ['準決勝突破', '大会の決勝に3回進む', c('passS', 3)], ['百五十本', '150回完走する', c('races', 150)], ['皆勤の芽', '7日遊ぶ', () => (P.dayN || 0) >= 7]];
+    ['逸材発見', 'Sの能力を持つ選手を持つ', () => locker.some(hasS)], ['予選突破', '大会の準決勝に5回進む', c('passQ', 5)], ['準決勝突破', '大会の決勝に3回進む', c('passS', 3)], ['百五十本', '150回完走する', c('races', 150)], ['皆勤の芽', '7日遊ぶ', () => (P.dayN || 0) >= 7]];
   const R = [
     ['300本', '300回完走する', c('races', 300)], ['500本', '500回完走する', c('races', 500)], ['100勝', '100回1着になる', c('wins', 100)], ['150勝', '150回1着になる', c('wins', 150)], ['鋭い反応', '反応0秒115以内', () => got(P.n.b_rt) && P.n.b_rt <= 0.115],
     ['胸差し職人', 'ナイストルソー50回', c('dips', 50)], ['ピッチ職人', '1レースの75%を適正ピッチ', () => n('rhythm') >= 0.75], ['10秒50', '100mで10秒50以内', tm('t100', 10.5)], ['21秒の世界', '200mで21秒以内', tm('t200', 21)], ['14秒の壁', '110mHで14秒以内', tm('t110h', 14)],
@@ -8747,7 +8758,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1229-10030';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1229-10040';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== やり込み: ゴースト対戦・参加標準記録・記録ノート =====
@@ -9308,6 +9319,33 @@ const boardApply = danApply;
 danApply = function (rank) { const text = boardApply(rank); setTimeout(() => danPublish().catch(() => {}), 500); return text; };
 setTimeout(() => danPublish().catch(() => {}), 10000);
 document.head.insertAdjacentHTML('beforeend', '<style>#yari .yr em.no{font-style:normal;width:2em;color:var(--amb)}#yari .yr.me{border-color:var(--grn)}#yari .yr small{color:#9ab}</style>');
+
+// ===== 60mのランキング: 段位と同じ場所でも共有する (ranking側に60mが載らないため) =====
+let t60Rows = {};
+const t60Url = async path => `${online.base}/rooms/t60-board${path}.json?auth=${await online.auth()}`;
+async function t60Sync() {
+  if (!(await rankConnect) || !online.auth) return;
+  const v = myBest('t60');
+  if (v !== null && PF.name) await fetch(await t60Url('/' + online.id), { method: 'PUT', body: JSON.stringify({ name: String(PF.name).slice(0, 10), pref: myPref, t: +v.toFixed(2), ts: { '.sv': 'timestamp' } }) });
+  const r = await fetch(await t60Url(''), { cache: 'no-store' });
+  if (r.ok) { t60Rows = await r.json() || {}; drawRank(); }
+}
+const rows60 = rankRows;
+rankRows = function (k) {
+  const rows = rows60(k);
+  if (k !== 't60') return rows;
+  Object.entries(t60Rows).forEach(([id, v]) => {
+    if (id === online.id || rows.some(r => r.id === id) || !v || !(v.t >= 6.33)) return;
+    if (rankScope === 'pref' && v.pref !== myPref) return;
+    rows.push({ id, name: clean(String(v.name || '').slice(0, 10)), pref: PREFS.includes(v.pref) ? v.pref : '?', v: +v.t });
+  });
+  return rows.sort((a, b) => a.v - b.v);
+};
+const show60 = showRank;
+showRank = function () { show60(); t60Sync().catch(() => {}); };
+const after60 = openScoreboard;
+openScoreboard = function (after, payload) { after60(after, payload); if (after && m60) setTimeout(() => t60Sync().catch(() => {}), 800); };
+setTimeout(() => t60Sync().catch(() => {}), 9000);
 
 // ===== スパイクをレア度順に並び替え =====
 let spSort = false;
