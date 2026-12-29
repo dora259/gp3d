@@ -15,7 +15,7 @@ document.documentElement.innerHTML='<head><meta name="viewport" content="width=d
 +'iframe{position:fixed;border:0;top:0;left:0;width:100%;height:100%;transform-origin:0 0}'
 +'#sa{position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}'
 +'</style></head><body></body>';
-var f=document.createElement('iframe');f.setAttribute('allow',"autoplay; clipboard-write; fullscreen 'none'");f.src=location.pathname+q;document.body.appendChild(f);
+var f=document.createElement('iframe');f.setAttribute('allow',"autoplay; clipboard-write; web-share; fullscreen 'none'");f.src=location.pathname+q;document.body.appendChild(f);
 var sa=document.createElement('div');sa.id='sa';document.body.appendChild(sa);
 var last='';
 function fit(){var v=window.visualViewport,W=window.innerWidth,H=window.innerHeight;
@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1229-10350</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1230-10360</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -6337,6 +6337,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 105, date: '12/30', title: '結果をシェアできるようになりました', items: ['結果画面の「シェア」から、記録の画像とURLを送れます'] },
   { id: 104, date: '12/29', title: '通信を軽くしました', items: ['読み込みの回数を減らしました', 'フレンド以外の人のバナーや名前の変更は、反映が少し遅れることがあります'] },
   { id: 103, date: '12/29', title: 'データの削除', items: ['設定から自分のデータを全部消せるようにしました', '他の選手の通報とブロックを追加'] },
   { id: 102, date: '12/29', title: '不具合を修正', items: ['ロッカーの枠を増やしても10連が引けなかったのを直しました'] },
@@ -6912,7 +6913,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1229-10350';
+const UI_VER = '1230-10360';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8842,7 +8843,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1229-10350';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1230-10360';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のバナー(cards)は30分に1回だけ。あとはフレンドと招待だけを読む
@@ -10979,6 +10980,54 @@ setPanel.addEventListener('click', e => {
 });
 new MutationObserver(() => { if (setPanel.style.display === 'block') drawBlocked(); }).observe(setPanel, { attributes: true, attributeFilter: ['style'] });
 
+// ===== 結果のシェア: 掲示板の画像にURLを付けて、LINEやインスタに送る
+{
+  const URL_SHARE = 'https://dora259.github.io/gp3d/';
+  const btn = document.createElement('button');
+  btn.id = 'sb-share'; btn.type = 'button';
+  btn.className = document.querySelector('#screen-scoreboard button[onclick="returnToMenu()"]').className;
+  btn.style.display = 'none';
+  btn.textContent = 'シェア';
+  document.getElementById('sb-btn-retry').after(btn);
+  let last = null;
+  const shareImage = () => {
+    const shot = document.getElementById('sb-photo'), c = document.createElement('canvas');
+    c.width = 768; c.height = 524;
+    const g = c.getContext('2d'), GF = "'DotGothic16','Hiragino Kaku Gothic ProN',monospace";
+    g.fillStyle = '#0a0d0a'; g.fillRect(0, 0, 768, 524); g.drawImage(shot, 0, 0, 768, 390, 0, 0, 768, 390);   // 下の流れる文字は入れない
+    g.fillStyle = '#555d66'; g.fillRect(0, 390, 768, 6);
+    const text = (t, x, y, color, size, align) => { g.font = `${size}px ${GF}`; g.fillStyle = color; g.textAlign = align || 'left'; g.fillText(t, x, y); };
+    text(`${last.event} ${last.score}`, 24, 454, '#ffb52e', 40);
+    text('この記録に勝てる？', 744, 450, '#7dff8a', 28, 'right');
+    text('BEAM OF LIGHT', 24, 500, '#ffffff', 24);
+    text(URL_SHARE.replace('https://', ''), 744, 500, '#cbd5e1', 22, 'right');
+    return c;
+  };
+  // 押した操作のまま共有画面を出すため、画像はその場で作る
+  const toFile = c => { const b = atob(c.toDataURL('image/png').split(',')[1]); return new File([Uint8Array.from(b, x => x.charCodeAt(0))], 'beamoflight.png', { type: 'image/png' }); };
+  btn.onclick = async () => {
+    if (!last) return;
+    const file = toFile(shareImage());
+    const data = { files: [file], text: `BEAM OF LIGHT ${last.event} ${last.score}${last.rank}\nこの記録に勝てる？\n${URL_SHARE}` };
+    try {
+      if (navigator.canShare && navigator.canShare(data)) { await navigator.share(data); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  };
+  const plainBoard = openScoreboard;
+  openScoreboard = function (after, payload) {
+    plainBoard(after, payload);
+    if (game.screen !== 'scoreboard') return;
+    last = null;
+    const score = String((payload && payload.scoreText) || '').trim();
+    if (after && /\d\.\d/.test(score)) {
+      const i = (payload.standings || []).findIndex(r => r.isPlayer);
+      last = { score, rank: i >= 0 ? `（${i + 1}着）` : '', event: game.mode !== '100m' ? '走幅跳' : relay ? '4×100mR' : hur ? '110mH' : m200 ? '200m' : m60 ? '60m' : '100m' };
+    }
+    btn.style.display = last ? '' : 'none';
+  };
+}
 // ===== 育成モード: 高校3年間で1人を育てて、ロッカーの選手にする =====
 const IKU_ID = 'iku-run';
 const ikuR = (a, b) => a + Math.random() * (b - a);
