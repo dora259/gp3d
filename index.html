@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1229-10010</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1229-10030</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -6280,6 +6280,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 85, date: '12/29', title: '育成モードをパワーアップ', items: ['才能と成長型を追加（怪物・天才・秀才・普通・努力家）', 'こづかいで買える道具を追加', '画面をドット風に一新', '県・地区予選は6着以内、新人戦の県大会は4着以内で次へ'] },
   { id: 84, date: '12/29', title: '育成モードを作り直しました', items: ['全国高校選手権や新人戦を勝ち上がる形に', '冬季練、合宿、季節の景色と服、引退の場面を追加', '世界大会の参加標準記録を9.95に変更'] },
   { id: 83, date: '12/29', title: '育成モードを追加', items: ['高校3年間で1人の選手を育てる', '県総体と全国大会は自分で走る', '卒業した選手はどのモードでも使える'] },
   { id: 82, date: '12/29', title: '段位戦の上位を調整', items: ['プラチナ以上の相手のタイムを見直し'] },
@@ -6836,7 +6837,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1229-10010';
+const UI_VER = '1229-10030';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8746,7 +8747,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1229-10010';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1229-10030';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== やり込み: ゴースト対戦・参加標準記録・記録ノート =====
@@ -10362,6 +10363,8 @@ const IKU_PLAN = [['4月前半', 'p'], ['4月後半', 'spring'], ['5月前半', 
   ['8月', 'zy', 'chiku'], ['8月', 'zf', 'zy'], ['8月後半', 'p'], ['9月前半', 'p'], ['9月', 'sk', null, 1], ['9月末', 'sc', 'sk', 1], ['10月', 'aki'], ['11月前半', 'p'], ['11月後半', 'p'],
   ['12月前半', 'p'], ['12月後半', 'wcamp'], ['1月前半', 'p'], ['1月後半', 'p'], ['2月前半', 'p'], ['2月後半', 'p'], ['3月', 'p']];
 const IKU_MEET = { spring: '春季記録会', ken: '全国高校選手権 県予選', chiku: '全国高校選手権 地区予選', zy: '全国高校選手権 予選', zf: '全国高校選手権 決勝', sk: '新人戦 県大会', sc: '新人戦 地区大会', aki: '秋季大会' };
+// 次のステージに進める順位
+const IKU_PASS = { ken: 6, chiku: 6, zy: 3, sk: 4 };
 // 出場選手のタイム (速い順の7人)。2026年の実際の高校の結果が目安
 // 決勝=滋賀インターハイ(10.27〜10.45)、地区=南関東・東海(10.53〜10.87)、県=兵庫・長崎・愛媛の決勝(10.45〜11.25)
 const IKU_FIELD = {
@@ -10379,6 +10382,18 @@ const IKU_RIVAL_T = [11.45, 10.98, 10.58];
 // [名前, 主に伸びる力, 少し伸びる力, 体力, 動き]
 const IKU_MENU = [['スタート練習', '反応', '加速', -14, 'start'], ['加速走', '加速', '最高速', -18, 'run'], ['全力走', '最高速', '加速', -22, 'run'], ['走り込み', '持久', '最高速', -22, 'jog'], ['バトン練習', 'バトン', '反応', -11, 'baton']];
 const IKU_WINTER = [['階段ダッシュ', '反応', '加速', -16, 'run'], ['タイヤ引き', '加速', '持久', -22, 'tire'], ['筋トレ', '最高速', '持久', -20, 'squat'], ['冬の走り込み', '持久', '最高速', -26, 'jog'], ['バトン練習', 'バトン', '反応', -11, 'baton']];
+// 才能 [名前, 色, 出る確率, 伸びやすさ, 入部時の上乗せ]
+const IKU_GIFT = [['怪物', '#ff5a4a', 0.03, 1.4, 12], ['天才', '#ffb52e', 0.12, 1.22, 7], ['秀才', '#7dff8a', 0.3, 1.1, 3], ['普通', '#dfe6ee', 0.4, 1, 0], ['努力家', '#9fd0ff', 0.15, 0.92, -2]];
+// 成長型 [名前, 1年, 2年, 3年の伸び]
+const IKU_GROW = { early: ['早熟', 1.25, 1, 0.8], normal: ['普通', 1, 1, 1], late: ['晩成', 0.8, 1, 1.28] };
+function ikuBorn() {
+  let x = Math.random(), t = IKU_GIFT[3];
+  for (const g of IKU_GIFT) { if (x < g[2]) { t = g; break; } x -= g[2]; }
+  const y = Math.random();
+  return { gift: t[0], grow: y < 0.2 ? 'early' : y < 0.4 ? 'late' : 'normal', g: Object.fromEntries(STATS.map(k => [k, +(t[3] + ikuR(-0.14, 0.14)).toFixed(2)])) };
+}
+const ikuGiftOf = n => IKU_GIFT.find(x => x[0] === n) || IKU_GIFT[3];
+const ikuMark = v => v >= 1.25 ? '◎' : v >= 1.08 ? '○' : v < 0.92 ? '△' : '';
 const IKU_MOOD = [['絶不調', '#8aa0ff', 0.7, -6], ['不調', '#9fd0ff', 0.85, -3], ['ふつう', '#dfe6ee', 1, 0], ['好調', '#ffd27a', 1.15, 3], ['絶好調', '#ff7a6a', 1.3, 6]];
 const IKU_RIVALS = [['神崎 蓮', '西陵高'], ['黒田 迅', '北翔学園'], ['早瀬 陸斗', '城南高'], ['真壁 颯', '明星学園'], ['氷室 翔', '青葉高']];
 let ikuRace = false, ikuType = 'all', ikuCm = 175, ikuName = '', ikuQ = [], ikuText = '', ikuBusy = null, ikuView = 'main', ikuQuit = false;
@@ -10392,6 +10407,21 @@ const ikuMood = v => { P.iku.mood = ikuCl(P.iku.mood + v, 0, 4); };
 const ikuAdd = (k, v) => { P.iku.iv[k] = ikuCl(P.iku.iv[k] + v, 1, 99); };
 const ikuAll = v => STATS.forEach(k => ikuAdd(k, v));
 
+// 出場校: 県の大会は県内の高校、地区大会は地区内、全国は各地の高校
+const IKU_SCHOOL_WORDS = ['青嵐', '白鳳', '翠陵', '暁星', '光陽', '緑風', '若葉台', '清流館', '星稜台', '朝凪'];
+function ikuSchools(prefs, n) {
+  const out = SCHOOLS.filter(x => prefs.includes(x.pref)).map(x => ({ name: x.name, pref: x.pref }));
+  // 学校が足りない県は、県名の入った学校で埋める
+  for (let i = 0; out.length < n; i++) { const pref = prefs[i % prefs.length]; out.push({ pref, name: pref.replace(/[都府県]$/, '') + IKU_SCHOOL_WORDS[i % IKU_SCHOOL_WORDS.length] + '高校' }); }
+  return out.sort(() => Math.random() - 0.5);
+}
+function ikuMySchools() {
+  const d = P.iku;
+  if (d.home !== myPref) {
+    const list = ikuSchools([myPref], 9);
+    d.home = myPref; d.school = list[0].name; d.rival.sc = list[1].name; saveP();
+  }
+}
 function ikuClean() {
   if (P.ikuSpike !== undefined) { custom.spike = P.ikuSpike; delete P.ikuSpike; }
   if (!locker.some(c => c.id === IKU_ID) && activeId !== IKU_ID) return;
@@ -10400,17 +10430,23 @@ function ikuClean() {
   applyChar(active()); saveLocker();
 }
 function ikuNew() {
-  const iv = Object.fromEntries(STATS.map(k => [k, Math.round(ikuR(16, 24))]));
+  const born = ikuBorn(), tier = ikuGiftOf(born.gift);
+  const iv = Object.fromEntries(STATS.map(k => [k, Math.round(ikuR(16, 24) + tier[4] + (born.g[k] - tier[3]) * 20)]));
   const up = { early: '加速', late: '持久', pitch: '反応', stride: '最高速' }[ikuType];
   if (up) iv[up] += 6;
   const [rn, rs] = ikuPick(IKU_RIVALS);
-  P.iku = { v: 2, name: clean(ikuName) || randomName(), type: ikuType, cm: ikuCm, iv, ab: [], y: 1, t: 0, hp: 100, mood: 2, hurt: 0, q: {}, pending: false, wins: 0, hist: [],
+  P.iku = { v: 2, ...born, name: clean(ikuName) || randomName(), type: ikuType, cm: ikuCm, iv, ab: [], y: 1, t: 0, hp: 100, mood: 2, hurt: 0, q: {}, pending: false, wins: 0, hist: [],
+    money: 500, bag: { drink: 1 }, buff: { guard: 0, boost: 0, pin: 0 },
     rival: { name: rn, sc: rs, w: 0, l: 0 }, shirt: ikuPick([0x1d4ed8, 0x059669, 0x7c3aed, 0xf59e0b, 0x0f766e]), hair: String(Math.floor(ikuR(0, 3))), haircolor: '#14100e', skin: custom.skin };
   ikuQ = [];
   ikuSay('', `4月。${P.iku.name}は陸上部の門をたたいた。`);
+  const G = born.gift;
+  ikuSay('顧問', `（${G === '怪物' ? '…とんでもないのが来たぞ。百年に一人かもしれん' : G === '天才' ? 'これは天性のバネだ。モノが違う' : G === '秀才' ? '筋がいい。伸びるぞ' : G === '努力家' ? '不器用だが、目の色がいい' : 'よくいる新入生だ。これからだな'}）`);
+  ikuSay('', `才能：${G}　／　成長型：${IKU_GROW[born.grow][0]}`);
   ikuSay('顧問', '100mを選んだか。3年間は長いようで短いぞ。毎日の積み重ねがタイムになる。');
-  ikuSay(rn, `${rs}の${rn}。同じ1年だな。全国に行くのは俺だ。`);
-  ikuSay('顧問', '6月の県予選で3着に入れば地区予選、そこも3着なら全国だ。まずは練習を始めよう。');
+  ikuMySchools();
+  ikuSay(rn, `${P.iku.rival.sc}の${rn}。同じ1年だな。全国に行くのは俺だ。`);
+  ikuSay('顧問', '6月の県予選で6着に入れば地区予選、そこも6着なら全国だ。まずは練習を始めよう。');
   saveP();
 }
 // 古い育成データは、その学年の4月から続ける
@@ -10418,6 +10454,40 @@ if (P.iku && P.iku.v !== 2) {
   const o = P.iku, [rn, rs] = ikuPick(IKU_RIVALS);
   P.iku = { ...o, v: 2, y: Math.min(3, 1 + Math.floor((o.turn || 0) / 8)), t: 0, mood: 2, hurt: 0, q: {}, pending: false, hist: [], rival: { name: rn, sc: rs, w: 0, l: 0 }, shirt: 0x1d4ed8 };
   saveP();
+}
+
+if (P.iku && !P.iku.g) { Object.assign(P.iku, { gift: '普通', grow: 'normal', g: Object.fromEntries(STATS.map(k => [k, 1])) }); saveP(); }
+
+// 道具 [名前, 値段, 効果, 絵]
+const IKU_ITEM = {
+  drink: ['スポーツドリンク', 200, '体力+30', 'drink'],
+  patch: ['湿布', 250, 'ケガを治す', 'patch'],
+  tape: ['テーピング', 300, '練習3回ケガをしない', 'tape'],
+  pin: ['新品のピン', 400, '次の試合で全能力+4', 'pin'],
+  protein: ['プロテイン', 450, '練習3回の伸び1.3倍', 'protein'],
+  book: ['陸上雑誌', 500, 'どれかの力+3', 'book'],
+  charm: ['必勝お守り', 600, '絶好調になる', 'charm'],
+};
+function ikuKit(d) { if (d.money === undefined) Object.assign(d, { money: 500, bag: { drink: 1 }, buff: { guard: 0, boost: 0, pin: 0 } }); }
+if (P.iku) ikuKit(P.iku);
+const ikuGive = id => { P.iku.bag[id] = Math.min(9, (P.iku.bag[id] || 0) + 1); };
+function ikuBuy(id) {
+  const d = P.iku, it = IKU_ITEM[id];
+  if (d.money < it[1] || (d.bag[id] || 0) >= 9) return;
+  d.money -= it[1]; ikuGive(id); saveP();
+}
+function ikuUse(id) {
+  const d = P.iku; if (!d.bag[id]) return;
+  let msg = '';
+  if (id === 'drink') { if (d.hp >= 100) return; d.hp = ikuCl(d.hp + 30, 0, 100); msg = 'スポーツドリンクを飲んだ。体力+30'; }
+  if (id === 'patch') { if (!d.hurt) return; d.hurt = 0; msg = '湿布が効いた。ケガが治った！'; }
+  if (id === 'tape') { d.buff.guard = 3; msg = 'テーピングを巻いた。練習3回はケガの心配なし。'; }
+  if (id === 'protein') { d.buff.boost = 3; msg = 'プロテインを飲み始めた。練習3回は伸びが1.3倍。'; }
+  if (id === 'pin') { if (d.buff.pin) return; d.buff.pin = 1; msg = 'ピンを新品に替えた。次の試合は全能力+4。'; }
+  if (id === 'book') { const k = ikuPick(STATS); ikuAdd(k, 3); msg = `雑誌のフォーム解説を読み込んだ。${k}+3`; }
+  if (id === 'charm') { if (d.mood >= 4) return; d.mood = 4; msg = 'お守りを握った。やれる気がする！ 絶好調になった。'; }
+  d.bag[id]--; ikuSay('', msg); saveP();
+  return true;
 }
 
 // 次の時期へ
@@ -10473,31 +10543,39 @@ function ikuChoice(c) {
 // 練習1回 (i: 0-4=練習, 5=休む, 6=遊びに行く)
 function ikuTrain(i) {
   const d = P.iku, menu = ikuWinter() ? IKU_WINTER : IKU_MENU;
+  ikuKit(d);
   let pose = 'rest', msg = '';
   if (d.hurt) { d.hurt--; d.hp = ikuCl(d.hp + 30, 0, 100); msg = d.hurt ? 'ケガの治療中。無理はできない。' : 'ケガが治った！'; }
-  else if (i === 5) { d.hp = ikuCl(d.hp + 42, 0, 100); msg = 'ゆっくり休んだ。体力+42'; }
-  else if (i === 6) { pose = 'walk'; d.hp = ikuCl(d.hp + 18, 0, 100); ikuMood(Math.random() < 0.4 ? 2 : 1); msg = '思いきり遊んだ。調子が上がった！'; }
+  else if (i === 5) { d.hp = ikuCl(d.hp + 42, 0, 100); ikuMood(2); msg = 'ゆっくり休んだ。体力+42、調子がぐっと上がった！'; }
+  else if (i === 6) { pose = 'walk'; d.hp = ikuCl(d.hp + 18, 0, 100); ikuMood(1); msg = '思いきり遊んだ。調子が上がった！'; }
   else {
     const [name, main, sub, cost, act] = menu[i]; pose = act;
-    if (Math.random() < Math.max(0, (50 - d.hp) / 70)) {
+    const guard = d.buff.guard > 0, boost = d.buff.boost > 0;
+    if (guard) d.buff.guard--;
+    if (boost) d.buff.boost--;
+    if (!guard && Math.random() < Math.max(0, (50 - d.hp) / 70) * (d.gift === '努力家' ? 0.5 : 1)) {
       pose = 'fail';
       if (d.hp < 28 && Math.random() < 0.5) { d.hurt = 2; ikuAdd(main, -3); ikuMood(-2); d.hp = 30; msg = `肉離れだ… しばらく練習できない。${main}-3`; }
       else { d.hp = ikuCl(d.hp - 8, 0, 100); ikuMood(-1); msg = '脚がつった… 今回は伸びなかった。'; }
     } else {
-      const big = Math.random() < 0.08, k = IKU_MOOD[d.mood][2] * (ikuWinter() ? 1.15 : 1) * (big ? 1.7 : 1);
+      const big = Math.random() < 0.08, k = IKU_MOOD[d.mood][2] * (ikuWinter() ? 1.15 : 1) * (big ? 1.7 : 1) * (boost ? 1.3 : 1);
       const a = Math.max(1, Math.round(ikuR(2.4, 4.0) * k)), b = Math.max(1, Math.round(ikuR(0.8, 1.6) * k));
       // 能力が高くなるほど伸びにくい
-      const slow = (n, key) => Math.max(1, Math.round(n * (1 - Math.max(0, d.iv[key] - 55) / 80)));
+      const slow = (n, key) => Math.max(1, Math.round(n * d.g[key] * IKU_GROW[d.grow][d.y] * (1 - Math.max(0, d.iv[key] - 55 - (d.g[key] - 1) * 40) / 80)));
       const ga = slow(a, main), gb = slow(b, sub); ikuAdd(main, ga); ikuAdd(sub, gb); d.hp = ikuCl(d.hp + cost, 0, 100);
       msg = `${big ? '会心の練習！　' : ''}${name}　${main}+${ga}　${sub}+${gb}`;
     }
   }
-  if (Math.random() < 0.12) ikuMood(Math.random() < 0.5 ? -1 : 1);
+  if (i < 5 && Math.random() < 0.12) ikuMood(Math.random() < 0.5 ? -1 : 1);
+  d.money += 100;
   ikuBusy = { pose, t: 0, len: 2.1, done: () => {
     ikuBusy = null; ikuSay('', msg);
     if (!d.hurt && Math.random() < 0.2) {
       const ev = ikuPick(IKU_EVENTS.filter(e => !e[3] || d.y >= e[3]));
       ikuSay(ev[0] === 'RIVAL' ? d.rival.name : ev[0], ev[1], { ch: ev[2] });
+    } else if (Math.random() < 0.1) {
+      const id = ikuPick(Object.keys(IKU_ITEM));
+      ikuGive(id); ikuSay(ikuPick(['マネージャー', '先輩', '顧問']), `これ、使いなよ。（${IKU_ITEM[id][0]}をもらった）`);
     }
     ikuNext(); drawIku();
   } };
@@ -10507,10 +10585,13 @@ function ikuResult(rank, time) {
   const d = P.iku; if (!d || !d.pending) return '';
   const [m, k] = ikuE(), name = IKU_MEET[k], final = k === 'zf';
   d.pending = false;
+  ikuKit(d); d.buff.pin = 0;
+  const prize = rank === 1 ? 800 : rank <= 3 ? 500 : 100; d.money += prize;
   const up = rank === 1 && (k === 'chiku' || k === 'zf') ? 1 : 0; // 大きい大会で勝つと伸びる
   ikuAll(up);
   ikuMood(rank <= 3 ? 1 : -1);
-  if (['ken', 'chiku', 'zy', 'sk'].includes(k)) d.q[k] = rank <= 3;
+  const pass = rank <= (IKU_PASS[k] || 0);
+  if (IKU_PASS[k]) d.q[k] = pass;
   let skill = '';
   if (rank === 1) {
     d.wins++;
@@ -10518,10 +10599,10 @@ function ikuResult(rank, time) {
     if (d.ab.length < 2 && rest.length && (final || (k === 'chiku' || k === 'aki') && Math.random() < 0.5)) { const x = ikuPick(rest); d.ab.push(x); skill = `　特技「${GOOD[x][0]}」を覚えた`; }
   }
   d.hist.push({ y: d.y, m, k, name, rank, time: time || null });
-  ikuText = `${name} ${rank}着${up ? `　全能力+${up}` : ''}${skill}`;
+  ikuText = `${name} ${rank}着${up ? `　全能力+${up}` : ''}${skill}　こづかい+${prize}円`;
   ikuSay('', ikuText);
   const next = { ken: '地区予選', chiku: '全国大会', zy: '決勝', sk: '新人戦の地区大会' }[k];
-  if (next) ikuSay('顧問', rank <= 3 ? `よくやった！ ${next}進出だ。` : 'ここまでか。悔しさは次の練習で返せ。');
+  if (next) ikuSay('顧問', pass ? `よくやった！ ${next}進出だ。` : 'ここまでか。悔しさは次の練習で返せ。');
   else if (final) ikuSay('顧問', rank === 1 ? '日本一だ…！ お前は本当にすごい選手になった。' : rank <= 3 ? '全国の表彰台だ。胸を張れ。' : '全国の決勝で走った。それは誰にも消せない。');
   else ikuSay('顧問', rank === 1 ? '文句なしだ。' : rank <= 3 ? '悪くない。まだ速くなれる。' : '課題が見えたな。');
   const r = d.rival;
@@ -10540,10 +10621,10 @@ function ikuTitle(h) {
   return f.some(x => x.rank === 1) ? '高校日本一' : f.some(x => x.rank <= 3) ? '全国表彰台' : f.length ? '全国ファイナリスト' : h.some(x => x.k === 'zy') ? '全国出場' : h.some(x => x.k === 'chiku') ? '地区予選進出' : h.some(x => x.rank <= 3) ? '県の実力者' : '走り抜いた3年間';
 }
 function ikuGraduate() {
-  const d = P.iku, c = { id: newId(), name: d.name, iv: { ...d.iv }, ab: [...d.ab], drive: rnd(18, 24), type: d.type, cm: d.cm, hair: d.hair, haircolor: d.haircolor, skin: d.skin, ikusei: true };
+  const d = P.iku, c = { id: newId(), gift: d.gift, name: d.name, iv: { ...d.iv }, ab: [...d.ab], drive: rnd(18, 24), type: d.type, cm: d.cm, hair: d.hair, haircolor: d.haircolor, skin: d.skin, ikusei: true };
   locker.push(c); saveLocker(); P.ikuCount = (P.ikuCount || 0) + 1;
-  P.ikuEnd = { id: c.id, name: d.name, iv: c.iv, hist: d.hist, rival: d.rival, wins: d.wins, shirt: d.shirt, type: d.type, cm: d.cm, hair: d.hair, haircolor: d.haircolor, skin: d.skin, i: 0 };
-  P.ikuHall = [{ name: d.name, best: ikuBest(d.hist), title: ikuTitle(d.hist), id: c.id }, ...(P.ikuHall || [])].slice(0, 30);
+  P.ikuEnd = { gift: d.gift, g: d.g, id: c.id, name: d.name, iv: c.iv, hist: d.hist, rival: d.rival, wins: d.wins, shirt: d.shirt, type: d.type, cm: d.cm, hair: d.hair, haircolor: d.haircolor, skin: d.skin, i: 0 };
+  P.ikuHall = [{ name: d.name, best: ikuBest(d.hist), title: ikuTitle(d.hist), gift: d.gift, id: c.id }, ...(P.ikuHall || [])].slice(0, 30);
   P.iku = null; ikuQ = [];
   saveP();
 }
@@ -10569,7 +10650,8 @@ function ikuStart() {
   const d = P.iku; if (!d || d.pending) return;
   ikuClean();
   P.ikuPrev = activeId;
-  const adj = IKU_MOOD[d.mood][3] - (d.hurt ? 10 : 0);
+  ikuKit(d);
+  const adj = IKU_MOOD[d.mood][3] - (d.hurt ? 10 : 0) + (d.buff.pin ? 4 : 0);
   locker.push({ id: IKU_ID, name: d.name, iv: Object.fromEntries(STATS.map(k => [k, ikuCl(d.iv[k] + adj, 1, 99)])), ab: [...d.ab], drive: 20, type: d.type, cm: d.cm, hair: d.hair, haircolor: d.haircolor, skin: d.skin });
   activeId = IKU_ID; applyChar(active()); P.ikuSpike = custom.spike; custom.spike = 'basic'; saveLocker();
   ikuHide();
@@ -10582,6 +10664,9 @@ setupEntities = function () {
   if (!ikuRace || !P.iku || game.mode !== '100m') return;
   rivalSel.style.display = 'none';
   const d = P.iku, k = ikuE()[1], field = k === 'spring' ? IKU_HEAT[d.y - 1] : IKU_FIELD[k];
+  ikuMySchools();
+  const area = ['ken', 'sk', 'aki', 'spring'].includes(k) ? [myPref] : k === 'chiku' || k === 'sc' ? myArea().prefs : PREFS;
+  const others = ikuSchools(area, 9).filter(x => x.name !== d.school && x.name !== d.rival.sc);
   const cpus = game.runners.filter(r => !r.isPlayer).sort(() => Math.random() - 0.5);
   const rivalHere = k !== 'spring' || Math.random() < 0.6;
   // ライバルは学年が上がるごとに速くなる (決勝では上位の力を出す)
@@ -10596,7 +10681,12 @@ setupEntities = function () {
     r.accelFactor = 0.7;
     const a = r.accelFactor * 1.18;
     r.topSpeed = 100 / (T - (1 - Math.exp(-a * T)) / a);
-    if (r.ikuRival) { r.name = d.rival.name; r.pref = d.rival.sc; }
+    if (r.ikuRival) { r.name = d.rival.name; r.pref = d.rival.sc; } else r.pref = others[n].name;
+  });
+  game.runners.forEach(r => {
+    if (r.isPlayer) r.pref = d.school;
+    const chest = r.torso.children[0], old = chest.material;
+    chest.material = new THREE.MeshStandardMaterial({ map: jersey(r.color, r.pref, r.bib), transparent: old.transparent, opacity: old.opacity });
   });
 };
 const ikuStartMatch = startMatch;
@@ -10661,7 +10751,7 @@ function ikuBuild(kind) {
   const eve = kind === 'evening';
   ikuScene.add(new THREE.HemisphereLight(eve ? 0xffc9a0 : 0xdfefff, eve ? 0x3a2b30 : 0x6b5a48, kind === 'club' ? 0.7 : 0.68));
   const sun = new THREE.DirectionalLight(eve ? 0xff8a4a : 0xfff2dd, eve ? 0.95 : 0.6); sun.position.set(eve ? 9 : 4, eve ? 3.5 : 9, 6); sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8 }); ikuScene.add(sun);
+  sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 8, bottom: -8 }); ikuScene.add(sun);
   if (kind === 'club') return ikuClubroom();
   ikuScene.fog = new THREE.Fog(new THREE.Color(sky[1]).getHex(), 35, 110);
   const winter = kind === 'winter';
@@ -10706,6 +10796,30 @@ function ikuBuild(kind) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a, 3));
     ikuFall = new THREE.Points(g, new THREE.PointsMaterial({ color: fall, size: winter ? 0.045 : 0.07 })); ikuScene.add(ikuFall);
   }
+}
+// 背景の部品を同じ色ごとに1つにまとめて、描画を軽くする (カクつき対策)
+function ikuMerge() {
+  ikuScene.updateMatrixWorld(true);
+  const groups = new Map(), keep = [ikuProps.tire, ikuProps.rope];
+  ikuScene.traverse(m => {
+    if (!m.isMesh || keep.includes(m)) return;
+    const t = m.material, key = [t.type, t.color.getHex(), t.map ? t.map.uuid : '', !!t.flatShading, t.transparent, m.receiveShadow].join();
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(m);
+  });
+  groups.forEach(list => {
+    const parts = list.map(m => (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()).applyMatrix4(m.matrixWorld));
+    const g = new THREE.BufferGeometry();
+    ['position', 'normal', 'uv'].forEach(n => {
+      if (!parts.every(x => x.attributes[n])) return;
+      const a = new Float32Array(parts.reduce((s, x) => s + x.attributes[n].array.length, 0)); let o = 0;
+      parts.forEach(x => { a.set(x.attributes[n].array, o); o += x.attributes[n].array.length; });
+      g.setAttribute(n, new THREE.BufferAttribute(a, parts[0].attributes[n].itemSize));
+    });
+    const one = new THREE.Mesh(g, list[0].material); one.receiveShadow = list[0].receiveShadow;
+    list.forEach(m => m.parent.remove(m));
+    ikuScene.add(one);
+  });
 }
 function ikuClubroom() {
   const wood = ikuTex(256, 256, g => { for (let x = 0; x < 256; x += 32) { g.fillStyle = ['#8a6440', '#7d5a39', '#93704b'][(x / 32) % 3]; g.fillRect(x, 0, 31, 256); g.fillStyle = '#5c4129'; g.fillRect(x + 31, 0, 1, 256); } });
@@ -10772,30 +10886,42 @@ function ikuStand(r, x, z, face) {
   [r.armL, r.armR].forEach((a, i) => { a.shoulder.rotation.z = i ? -0.06 : 0.08; a.elbow.rotation.z = 0.22; });
   r.root.position.set(x, 0, z); r.root.rotation.y = face; r.x = x; r.vx = 0;
 }
+const IKU_MOVE = { run: [8.2, -9], jog: [7.6, -8.5], tire: [7, -8], last: [6, -8] };
+// ゲーム本番の動きを使う (位置はあとで置き直す)
+function ikuAnim(r, phase, at, x, dt) {
+  const scr = game.screen, ph = game.phase;
+  game.screen = 'match'; game.phase = phase; r.x = TRACK_START_X + at;
+  try { animateRunnerPose(r, dt); } finally { game.screen = scr; game.phase = ph; }
+  r.root.rotation.y = 0; r.root.position.set(x, 0, 0);
+}
 function ikuPose(r, pose, t, dt) {
   const s = Math.sin(t * 2);
-  if (pose === 'run' || pose === 'jog' || pose === 'walk' || pose === 'tire' || pose === 'last') {
-    const v = { run: 8.5, jog: 4.6, walk: 1.6, tire: 3.4, last: 5.5 }[pose];
-    const x = pose === 'last' ? -5 + t * 1.5 % 12 : pose === 'walk' ? -0.8 + Math.min(t, 2.4) * 0.7 : -2.4 + (t * (pose === 'run' ? 2.6 : 1.5)) % 4.8;
-    r.vx = v; r.phase += legRate(v) * dt * (pose === 'walk' ? 0.8 : 1); r.x = TRACK_START_X + 60; // 出だしではなく中間疾走の姿勢
-    const scr = game.screen, ph = game.phase; game.screen = 'match'; game.phase = 'running';
-    try { animateRunnerPose(r, dt); } finally { game.screen = scr; game.phase = ph; }
-    r.torso.rotation.z = { run: -0.17, jog: -0.1, last: -0.12, tire: -0.55, walk: -0.03 }[pose]; r.hips.position.y = Math.max(r.hips.position.y, 0.93);
-    r.root.rotation.y = 0; r.root.position.x = x; r.root.position.z = 0;
-    if (pose === 'walk') { [r.armL, r.armR].forEach(a => { a.shoulder.rotation.z *= 0.35; a.elbow.rotation.z = 0.25; }); [r.legL, r.legR].forEach(l => { l.hipJoint.rotation.z *= 0.45; l.knee.rotation.z *= 0.35; }); r.torso.rotation.z = -0.03; r.hips.position.y = 0.96; }
-    if (ikuProps.tire) { const on = pose === 'tire'; ikuProps.tire.visible = ikuProps.rope.visible = on; ikuProps.tire.position.x = x - 1.15; ikuProps.rope.position.x = x - 0.58; }
+  if (ikuProps.tire) ikuProps.tire.visible = ikuProps.rope.visible = pose === 'tire';
+  if (IKU_MOVE[pose]) {
+    // 速さと足の回転を合わせて、実際に前へ進ませる (足が滑らないように)
+    const [v, from] = IKU_MOVE[pose], x = pose === 'last' ? from + (t * v) % 17 : from + t * v;
+    {
+      r.vx = v; r.phase = legRate(v) * t;
+      ikuAnim(r, 'running', 60, x, dt);
+      if (pose === 'tire') { r.torso.rotation.z = -0.5; ikuProps.tire.position.x = x - 1.15; ikuProps.rope.position.x = x - 0.58; }
+    }
+    return;
+  }
+  if (pose === 'start') {
+    // 「セット」で構えてから、号砲で飛び出す
+    const GO = 0.85;
+    if (t < GO) { r.vx = 0; r.phase = 0; ikuAnim(r, 'set', 0, -3, dt); return; }
+    const u = t - GO, k = 1 - Math.exp(-u / 0.8), dist = 8.5 * (u - 0.8 * k);
+    r.vx = 8.5 * k; r.phase += legRate(Math.max(2.5, r.vx)) * dt;
+    ikuAnim(r, 'running', dist, -3 + dist, dt);
     return;
   }
   if (ikuProps.tire) ikuProps.tire.visible = ikuProps.rope.visible = false;
   ikuStand(r, 0, 0, -0.45);
+  if (pose === 'walk') pose = 'stand';
   if (pose === 'stand') { r.torso.rotation.z = -0.03 + s * 0.012; r.hips.position.y = 0.96 + s * 0.004; }
   if (pose === 'sit' || pose === 'rest') { r.root.rotation.y = -1.05; r.hips.position.y = 0.58; r.torso.rotation.z = -0.18 + s * 0.02; [r.legL, r.legR].forEach(l => { l.hipJoint.rotation.z = 1.5; l.knee.rotation.z = -1.45; }); [r.armL, r.armR].forEach(a => { a.shoulder.rotation.z = 0.45; a.elbow.rotation.z = 0.75; }); }
   if (pose === 'squat') { const k = (1 - Math.cos(t * 6)) / 2; r.hips.position.y = 0.96 - k * 0.38; r.torso.rotation.z = -k * 0.55; [r.legL, r.legR].forEach(l => { l.hipJoint.rotation.z = k * 1.35; l.knee.rotation.z = -k * 1.9; }); [r.armL, r.armR].forEach(a => { a.shoulder.rotation.z = k * 1.4; a.elbow.rotation.z = 0.1; }); }
-  if (pose === 'start') {
-    r.root.rotation.y = 0;
-    if (t < 1.1) { r.hips.position.y = 0.66; r.torso.rotation.z = -1.35; r.legL.hipJoint.rotation.z = 1.5; r.legL.knee.rotation.z = -1.7; r.legR.hipJoint.rotation.z = 0.45; r.legR.knee.rotation.z = -1.2; [r.armL, r.armR].forEach(a => { a.shoulder.rotation.z = 1.35; a.elbow.rotation.z = 0; }); }
-    else return ikuPose(r, 'run', (t - 1.1) + 0.9, dt);
-  }
   if (pose === 'fail') { r.hips.position.y = 0.62; r.torso.rotation.z = -0.75; r.legL.hipJoint.rotation.z = 1.35; r.legL.knee.rotation.z = -1.9; r.legR.hipJoint.rotation.z = -0.25; r.legR.knee.rotation.z = -1.5; [r.armL, r.armR].forEach(a => { a.shoulder.rotation.z = 0.9; a.elbow.rotation.z = 0.4; }); }
   if (pose === 'baton') return ikuPose(r, 'jog', t, dt);
 }
@@ -10820,27 +10946,31 @@ function ikuTick() {
   if (ikuStadium) return;
   const who = want.who, key = `${want.kind}|${want.wear}|${who ? who.name + who.shirt : ''}`;
   if (key !== ikuKey) {
-    ikuKey = key; ikuScKind = want.kind; ikuBuild(want.kind);
+    ikuKey = key; ikuScKind = want.kind; ikuBuild(want.kind); ikuMerge();
     ikuMe = who ? ikuRunner({ seed: who.name, color: who.shirt, cm: who.cm, type: who.type, hair: who.hair, haircolor: who.haircolor, skin: who.skin }) : null;
     ikuMate = who ? ikuRunner({ color: 0x475569, cm: 172 }) : null;
     if (who) { ikuDress(ikuMe, want.wear, who.shirt); ikuDress(ikuMate, want.wear, 0x475569); }
     ikuClock = 0;
   }
-  const t = ikuBusy ? ikuBusy.t : ikuClock;
-  if (ikuMe) ikuPose(ikuMe, want.pose || 'stand', t, dt);
+  const slow = IKU_MOVE[want.pose] || want.pose === 'start' || want.pose === 'baton' ? 0.7 : 1;
+  const t = (ikuBusy ? ikuBusy.t : ikuClock) * slow;
+  if (ikuMe) ikuPose(ikuMe, want.pose || 'stand', t, dt * slow);
   if (ikuMate) {
     ikuMate.root.visible = want.pose === 'baton' || want.pose === 'walk';
-    if (ikuMate.root.visible) { ikuPose(ikuMate, want.pose === 'walk' ? 'walk' : 'jog', t + 0.55, dt); ikuMate.root.position.z = -0.9; }
+    if (want.pose === 'walk') { ikuPose(ikuMate, 'stand', t, dt); ikuMate.root.rotation.y = Math.PI; ikuMate.root.position.set(0.95, 0, -0.15); }
+    else if (ikuMate.root.visible) { ikuPose(ikuMate, 'jog', t, dt * slow); ikuMate.root.position.x += 1.25; ikuMate.root.position.z = -0.7; }
   }
   if (ikuFall) {
     const a = ikuFall.geometry.attributes.position;
     for (let i = 0; i < a.count; i++) { let y = a.getY(i) - dt * (0.35 + (i % 5) * 0.08); if (y < 0) y += 5; a.setY(i, y); a.setX(i, a.getX(i) + Math.sin(ikuClock * 1.3 + i) * dt * 0.3); }
     a.needsUpdate = true;
+    ikuFall.position.x = ikuMe ? ikuMe.root.position.x : 0;
   }
   const narrow = ikuView !== 'main' || P.ikuEnd;
-  const cx = ikuMe && want.pose === 'last' ? ikuMe.root.position.x : 0, swing = Math.sin(ikuClock * 0.25) * 0.25;
+  const cx = ikuMe && (IKU_MOVE[want.pose] || want.pose === 'start' || want.pose === 'baton') ? ikuMe.root.position.x : 0, swing = Math.sin(ikuClock * 0.25) * 0.25;
   ikuCam.aspect = innerWidth / innerHeight; ikuCam.updateProjectionMatrix();
-  ikuCam.position.set(cx + 0.9 + swing, 1.45, 4.6);
+  const near = IKU_MOVE[want.pose] || want.pose === 'start' || want.pose === 'baton';
+  ikuCam.position.set(cx + (near ? 0.7 : 0.9 + swing), near ? 1.3 : 1.45, near ? 3.9 : 4.6);
   ikuCam.lookAt(cx + (narrow ? 0.2 : 0.7), 0.68, 0);
 }
 const ikuRender = renderer.render.bind(renderer);
@@ -10855,7 +10985,54 @@ renderer.render = function (s, c) {
 // ----- 画面 -----
 const ikuEl = panel();
 ikuEl.id = 'iku';
-const ikuStats = iv => STATS.map(k => `<div class="st"><span>${k}</span><em style="color:${LCOL[letter(iv[k])]}">${letter(iv[k])}</em><i><u style="width:${iv[k]}%"></u></i><small>${iv[k]}</small></div>`).join('');
+const ikuStats = (iv, g) => STATS.map(k => `<div class="st"><span>${k}</span><em style="background:${LCOL[letter(iv[k])]}">${letter(iv[k])}</em><i><u style="width:${iv[k]}%"></u></i><small>${iv[k]}</small></div>`).join('');
+// ドット絵のアイコン
+const IKU_ART = {
+  start: '.......... ......##.. ......##.. ....####.. ...##.#... ..##.##... ..#.##.#.. .....#..#. ##..##.... ##########',
+  run: '.......... .....##... .....###.. .....###.. ....####.. ...######. .#########. ########## .#.#.#.#.. ..........',
+  full: '....#..... ....##.... ...###.#.. ..####.##. .#######.# .###.##### ###..#.### ###....### .###..###. ..######..',
+  jog: '....##.... ....##.... ...###.... ..#.##.#.. ..#.##..#. ....###... ...##.#... ..##..#... .##...##.. ..........',
+  baton: '........## .......### ......###. .....###.. ....###... .#.###.... ######.... .####..... ###.##.... .#........',
+  stair: '.......... .......### .......### ....###### ....###### .######### .######### ########## ########## ..........',
+  tire: '...####... .########. .##....##. ##......## ##......## ##......## ##......## .##....##. .########. ...####...',
+  gym: '.......... .......... ##......## ##......## ########## ########## ##......## ##......## .......... ..........',
+  rest: '...####... ..###..... .###...... ###....... ###....... ###....... ###....#.. .###..###. ..######.. ...####...',
+  play: '....##.... ....##.... ...####... ########## .########. ..######.. ..######.. .###..###. .##....##. ..........',
+  bag: '...####... ..#....#.. ..#....#.. .########. ########## ########## ###....### ########## ########## .########.',
+  drink: '....##.... ....##.... ...####... ..######.. ..#....#.. ..#....#.. ..######.. ..######.. ..######.. ...####...',
+  patch: '.......... .########. ##########  ##..##..## ##########  ##########  ##..##..## ########## .########. ..........',
+  tape: '...####... .########. .###..###. ###....### ##......## ###....### .###..###. .########. ...####.## ........##',
+  pin: '....##.... ....##.... ...####... ...####... ..######.. ..######.. .########. ########## ...####... ...####...',
+  protein: '..######.. ..######.. ...####... .########. .########. .#......#. .#......#. .########. .########. .########.',
+  book: '.......... ####..#### #...##...# #.#.##.#.# #...##...# #.#.##.#.# #...##...# ####..#### ...####... ..........',
+  charm: '....##.... ...#..#... ....##.... ..######.. .########. .###..###. .##....##. .###..###. .########. .########.',
+  coin: '...####... ..######.. .###..###. ###.##.### ###.##.### ###.##.### ###.##.### .###..###. ..######.. ...####...',
+};
+const ikuIcon = (n, col = 'currentColor', px = 20) => `<svg viewBox="0 0 10 10" width="${px}" height="${px}" shape-rendering="crispEdges">${IKU_ART[n].split(/\s+/).map((row, y) => [...row.slice(0, 10)].map((c, x) => c === '#' ? `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${col}"/>` : '').join('')).join('')}</svg>`;
+// 調子の顔
+function ikuFace(m) {
+  const col = ['#7f95ff', '#8fd0ff', '#ffe066', '#ffab40', '#ff6b57'][m];
+  const mouth = [['##....##', '.######.'], ['###..###', '.##..##.'], ['##....##', '.######.'], ['##....##', '.##..##.'], ['#......#', '.#....#.']];
+  const g = ['..####..', '.######.', '##.##.##', '##.##.##', m === 2 ? '########' : '########', ...mouth[m], '..####..'];
+  if (m === 2) { g[5] = '##....##'; g[6] = '.######.'; }
+  if (m === 3) { g[5] = '#.####.#'; g[6] = '.#....#.'; }
+  if (m === 4) { g[4] = '#......#'; g[5] = '#......#'; g[6] = '.##..##.'; }
+  if (m === 0) { g[5] = '##....##'; g[6] = '.#.##.#.'; }
+  if (m === 1) { g[5] = '###..###'; g[6] = '.#.##.#.'; }
+  const inside = (x, y) => y === 0 || y === 7 ? x > 1 && x < 6 : y === 1 || y === 6 ? x > 0 && x < 7 : true;
+  return `<svg viewBox="0 0 8 8" width="28" height="28" shape-rendering="crispEdges">${g.map((r, y) => [...r].map((ch, x) => inside(x, y) ? `<rect x="${x}" y="${y}" width="1.03" height="1.03" fill="${ch === '#' ? col : '#14213d'}"/>` : '').join('')).join('')}</svg>`;
+}
+const IKU_ICONS = ['start', 'run', 'full', 'jog', 'baton'], IKU_ICONW = ['stair', 'tire', 'gym', 'jog', 'baton'];
+const IKU_COL = ['#e8503a', '#f08a1c', '#d39b00', '#2e9e57', '#2f7fd6'];
+let ikuBag = null; // 'use' か 'shop' で道具の画面
+function ikuItems() {
+  const d = P.iku, shop = ikuBag === 'shop';
+  const list = Object.entries(IKU_ITEM).filter(([id]) => shop || d.bag[id]);
+  const off = id => shop ? d.money < IKU_ITEM[id][1] || (d.bag[id] || 0) >= 9
+    : (id === 'drink' && d.hp >= 100) || (id === 'patch' && !d.hurt) || (id === 'pin' && d.buff.pin) || (id === 'charm' && d.mood >= 4);
+  return `<div class="veil dim"></div><div class="card bag"><div class="tabs"><button class="tab ${shop ? '' : 'on'}" data-tab="use">持ち物</button><button class="tab ${shop ? 'on' : ''}" data-tab="shop">購買</button><span class="money">${ikuIcon('coin', '#d39b00', 18)}${d.money}円</span><button class="yb" data-tab="">閉じる</button></div>
+<div class="items">${list.length ? list.map(([id, it]) => `<button class="it" data-${shop ? 'buy' : 'use'}="${id}" ${off(id) ? 'disabled' : ''}><i>${ikuIcon(it[3], '#14213d', 30)}</i><b>${it[0]}</b><small>${it[2]}</small><em>${shop ? `${it[1]}円${d.bag[id] ? `　所持${d.bag[id]}` : ''}` : `×${d.bag[id]}　使う`}</em></button>`).join('') : '<div class="ys">何も持っていません。購買で買えます。</div>'}</div></div>`;
+}
 const ikuMsgBox = p => `<div class="msg" data-next="1">${p.who ? `<b>${esc(p.who)}</b>` : ''}<p>${esc(p.text)}</p>${p.ch ? `<div class="ch">${p.ch.map(c => `<button class="yb" data-ch="${c[1]}">${c[0]}</button>`).join('')}</div>` : '<s>▼</s>'}</div>`;
 function ikuUntil() {
   const d = P.iku, k = ikuE()[1];
@@ -10871,7 +11048,7 @@ function drawIku() {
   if (E) {
     const p = ikuEnding(E);
     if (p.memo) h = `<div class="memo"><small>思い出</small><b>${p.memo.y}年 ${p.memo.m}</b><p>${p.memo.name}</p><strong>${p.memo.rank}着${p.memo.time ? `　${p.memo.time.toFixed(2)}` : ''}</strong></div><div class="tap" data-end="1">画面をタップ</div>`;
-    else if (p.board) h = `<div class="card end"><div class="yh">${esc(E.name)}　引退記念</div><div class="title">${ikuTitle(E.hist)}</div><div class="cols"><div>${ikuStats(E.iv)}</div><div class="rec"><p>自己ベスト<b>${p.board.best ? p.board.best.toFixed(2) : '--.--'}</b></p><p>優勝<b>${p.board.top}回</b></p><p>出場<b>${E.hist.length}試合</b></p><p>${esc(E.rival.name)}に<b>${E.rival.w}勝${E.rival.l}敗</b></p></div></div><button class="yb on big" data-locker="1">ロッカーに迎える</button></div>`;
+    else if (p.board) h = `<div class="card end"><div class="yh">${esc(E.name)}　${E.gift || ''}　引退記念</div><div class="title">${ikuTitle(E.hist)}</div><div class="cols"><div>${ikuStats(E.iv, E.g)}</div><div class="rec"><p>自己ベスト<b>${p.board.best ? p.board.best.toFixed(2) : '--.--'}</b></p><p>優勝<b>${p.board.top}回</b></p><p>出場<b>${E.hist.length}試合</b></p><p>${esc(E.rival.name)}に<b>${E.rival.w}勝${E.rival.l}敗</b></p></div></div><button class="yb on big" data-locker="1">ロッカーに迎える</button></div>`;
     else h = ikuMsgBox(p).replace('data-next', 'data-end');
     if (!p.board) h += '<div class="veil"></div>';
   } else if (!d) {
@@ -10880,18 +11057,21 @@ function drawIku() {
 <div class="row">${TYPES.map(t => `<button class="yb ${t.id === ikuType ? 'on' : ''}" data-ty="${t.id}">${t.name}</button>`).join('')}</div>
 <div class="row">${[165, 175, 185].map(v => `<button class="yb ${v === ikuCm ? 'on' : ''}" data-cm="${v}">${v}cm</button>`).join('')}</div>
 <button class="yb on big" data-new="1">入部する</button></div>
-<div><div class="yh">卒業生</div>${hall.length ? hall.slice(0, 8).map(x => `<div class="hall"><span>${clean(x.name)}</span><em>${x.title}</em><b>${x.best ? x.best.toFixed(2) : '--.--'}</b></div>`).join('') : '<div class="ys">まだいません</div>'}</div></div></div>`;
+<div><div class="yh">卒業生</div>${hall.length ? hall.slice(0, 8).map(x => `<div class="hall"><span>${clean(x.name)}</span><em style="color:${ikuGiftOf(x.gift)[1]}">${x.gift || ''}</em><em>${x.title}</em><b>${x.best ? x.best.toFixed(2) : '--.--'}</b></div>`).join('') : '<div class="ys">まだいません</div>'}</div></div></div>`;
   } else {
-    const [m, k] = ikuE(), meet = ikuIsMeet(k), mood = IKU_MOOD[d.mood], menu = ikuWinter() ? IKU_WINTER : IKU_MENU;
-    h = `<div class="top"><div class="when"><b>${d.y}年 ${m}</b><span>${ikuUntil()}</span></div><div class="hp"><span>体力</span><i><u class="${d.hp < 40 ? 'low' : ''}" style="width:${d.hp}%"></u></i></div><div class="mood" style="color:${mood[1]}">${mood[0]}</div><button class="yb" data-x="1">閉じる</button></div>`;
+    ikuKit(d);
+    const [m, k] = ikuE(), meet = ikuIsMeet(k), mood = IKU_MOOD[d.mood], menu = ikuWinter() ? IKU_WINTER : IKU_MENU, icons = ikuWinter() ? IKU_ICONW : IKU_ICONS;
+    h = `<div class="top"><div class="when"><small>${d.y}年</small><b>${m}</b></div><div class="until">${ikuUntil()}</div><div class="hp"><span>体力</span><i><u class="${d.hp < 40 ? 'low' : ''}" style="width:${d.hp}%"></u></i><small>${d.hp}</small></div><div class="mood">${ikuFace(d.mood)}<span>${mood[0]}</span></div><button class="yb" data-x="1">閉じる</button></div>`;
     if (ikuBusy) h += '<div class="tap" data-skip="1"></div>';
     else {
-      h += `<div class="side"><div class="nm">${clean(d.name)}</div>${ikuStats(d.iv)}${d.ab.length ? `<div class="ys">${d.ab.map(x => GOOD[x][0]).join('・')}</div>` : ''}${d.hurt ? '<div class="hurt">ケガ中</div>' : ''}</div>`;
+      const chips = [d.hurt ? '<u class="bad">ケガ中</u>' : '', d.buff.guard ? `<u>テーピング ${d.buff.guard}</u>` : '', d.buff.boost ? `<u>プロテイン ${d.buff.boost}</u>` : '', d.buff.pin ? '<u>新品ピン</u>' : '', ...d.ab.map(x => `<u class="sk">${GOOD[x][0]}</u>`)].join('');
+      h += `<div class="side"><div class="nm">${clean(d.name)}<b style="background:${ikuGiftOf(d.gift)[1]}">${d.gift}</b></div><div class="sts">${ikuStats(d.iv, d.g)}</div><div class="wallet">${ikuIcon('coin', '#d39b00', 16)}<span>こづかい</span><b>${d.money}円</b></div></div>${chips ? `<div class="chips">${chips}</div>` : ''}`;
+      const bagBtn = `<button class="cmd" data-bag="use" style="--c:#6a5acd">${ikuIcon('bag', '#fff', 26)}<b>道具</b><small>購買</small></button>`;
       if (ikuQ.length) h += ikuMsgBox(ikuQ[0]);
-      else if (meet) h += `<div class="bottom meet"><div><small>${d.y}年 ${m}</small><b>${IKU_MEET[k]}</b><span>${['ken', 'chiku', 'zy', 'sk'].includes(k) ? '3着以内で次へ進む' : k === 'zf' ? '勝てば高校日本一' : '100mを走る'}</span></div><button class="yb on big" data-race="1">スタート地点へ</button></div>`;
-      else if (d.hurt) h += '<div class="bottom"><button class="cmd wide" data-do="5"><b>治療する</b></button></div>';
-      else h += `<div class="bottom">${menu.map((x, i) => `<button class="cmd" data-do="${i}"><b>${x[0]}</b><small>${x[1]}・${x[2]}</small><em>${x[3]}</em></button>`).join('')}<button class="cmd r" data-do="5"><b>休む</b><small>体力</small><em>+42</em></button><button class="cmd r" data-do="6"><b>遊ぶ</b><small>調子</small><em>+18</em></button></div>
+      else if (meet) h += `<div class="bottom meet"><div><small>${d.y}年 ${m}</small><b>${IKU_MEET[k]}</b><span>${IKU_PASS[k] ? `${IKU_PASS[k]}着以内で次へ進む` : k === 'zf' ? '勝てば高校日本一' : '100mを走る'}</span></div>${bagBtn}<button class="yb on big" data-race="1">スタート地点へ</button></div>`;
+      else h += `<div class="bottom">${d.hurt ? `<button class="cmd wide" data-do="5" style="--c:#3bb3b0">${ikuIcon('patch', '#fff', 26)}<b>治療する</b><small>練習はお休み</small></button>` : menu.map((x, i) => `<button class="cmd" data-do="${i}" style="--c:${IKU_COL[i]}">${ikuIcon(icons[i], '#fff', 26)}<b>${x[0]}</b><small>体力${x[3]}</small></button>`).join('') + `<button class="cmd" data-do="5" style="--c:#1f9e9b">${ikuIcon('rest', '#fff', 26)}<b>休む</b><small>調子↑↑</small></button><button class="cmd" data-do="6" style="--c:#d858a8">${ikuIcon('play', '#fff', 26)}<b>遊ぶ</b><small>調子↑</small></button>`}${bagBtn}</div>
 <button class="yb quit" data-quit="1">${ikuQuit ? 'もう一度押すと退部（消えます）' : '退部'}</button>`;
+      if (ikuBag && !ikuQ.length) h += ikuItems();
     }
   }
   ikuEl.innerHTML = h;
@@ -10908,7 +11088,12 @@ ikuEl.onclick = e => {
     else if (tap.dataset.next && ikuQ[0] && !ikuQ[0].ch) ikuQ.shift();
     return drawIku();
   }
-  const { ty, cm, x, race, quit, ch, locker: join } = b.dataset;
+  const { ty, cm, x, race, quit, ch, locker: join, bag, tab, buy, use } = b.dataset;
+  if (bag !== undefined) ikuBag = bag;
+  if (tab !== undefined) ikuBag = tab || null;
+  if (buy) ikuBuy(buy);
+  if (use && ikuUse(use)) ikuBag = null;
+  if (x || race) ikuBag = null;
   if (!quit) ikuQuit = false;
   if (x) return ikuHide();
   if (ch !== undefined) { ikuQ.shift(); ikuChoice(ch); }
@@ -10925,45 +11110,83 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 body.ikuon #screen-menu,body.ikuon #home{visibility:hidden !important}
 body.ikuon #screen-match,body.ikuon #kmeter{display:none !important}
 #iku{font:400 15px var(--gf) !important;background:transparent !important;padding:0 !important;overflow:hidden !important;user-select:none;-webkit-user-select:none;text-align:left !important;touch-action:manipulation}
-#iku .top{position:absolute;left:max(8px,var(--sal,0px));right:max(8px,var(--sar,0px));top:6px;display:flex;gap:8px;align-items:center;padding-right:52px}
-#iku .when,#iku .hp,#iku .mood{background:#0b0f14e6;border:2px solid #555d66;border-radius:6px;padding:4px 10px;height:22px;display:flex;align-items:center;gap:8px}
-#iku .when b{font-weight:400;color:var(--amb);font-size:17px}#iku .when span{color:var(--grn);font-size:13px}
-#iku .hp{flex:1;color:#fff}#iku .hp i{flex:1;height:11px;background:#1c2128;border:1px solid #3a4048}#iku .hp u{display:block;height:100%;background:var(--grn);text-decoration:none}#iku .hp u.low{background:#ff7a6a}
-#iku .side{position:absolute;right:max(8px,var(--sar,0px));top:62px;width:214px;background:#0b0f14e0;border:2px solid #555d66;border-radius:8px;padding:6px 10px}
-#iku .nm{color:#fff;font-size:17px;border-bottom:1px solid #3a4048;margin-bottom:3px}
-#iku .st{display:flex;align-items:center;gap:6px;margin:3px 0}#iku .st span{width:3.7em;color:#cfd6dd;font-size:13px}#iku .st em{font-style:normal;width:1em;font-size:18px}
-#iku .st i{flex:1;height:8px;background:#1c2128}#iku .st u{display:block;height:100%;background:var(--amb);text-decoration:none}#iku .st small{width:1.8em;text-align:right;color:#aab}
-#iku .hurt{color:#ff7a6a}
-#iku .bottom{position:absolute;left:max(8px,var(--sal,0px));right:max(8px,var(--sar,0px));bottom:26px;display:flex;gap:6px}
-#iku .cmd{flex:1;min-width:0;font:400 15px var(--gf);background:#10151be8;color:#fff;border:2px solid #555d66;border-bottom:4px solid var(--amb);border-radius:6px;padding:7px 2px;text-align:center;white-space:nowrap}
-#iku .cmd.r{border-bottom-color:var(--grn);flex:0.75}#iku .cmd.wide{border-bottom-color:var(--grn);padding:14px}
-#iku .cmd b{display:block;font-weight:400}#iku .cmd small{display:block;font-size:10px;color:#aab;margin:2px 0}#iku .cmd em{display:block;font-style:normal;font-size:11px;color:#ffb52e}
-#iku .bottom.meet{justify-content:space-between;align-items:center;background:#0b0f14ee;border:2px solid var(--amb);border-radius:8px;padding:10px 14px}
-#iku .meet small{color:#aab;display:block}#iku .meet b{display:block;font-weight:400;color:var(--amb);font-size:22px}#iku .meet span{color:var(--grn);font-size:13px}
-#iku .meet .yb.big{width:220px}
-#iku .yb{font:400 15px var(--gf);background:#151a15;color:var(--amb);border:2px solid #555d66;border-radius:6px;padding:6px 12px;margin:2px}
-#iku .yb.on{background:var(--amb);border-color:var(--amb);color:#111}
+#iku{--nv:#14213d;--paper:#fffdf5}
+#iku .top{position:absolute;left:max(8px,var(--sal,0px));right:max(8px,var(--sar,0px));top:6px;display:flex;gap:7px;align-items:stretch;height:42px;padding-right:52px}
+#iku .when,#iku .until,#iku .hp,#iku .mood{background:var(--paper);border:3px solid var(--nv);border-radius:10px;box-shadow:0 3px 0 #0006;display:flex;align-items:center;gap:6px;padding:0 9px;color:var(--nv);white-space:nowrap}
+#iku .when{padding:0 9px 0 0;overflow:hidden}#iku .when small{background:#e8503a;color:#fff;align-self:stretch;display:flex;align-items:center;padding:0 7px}#iku .when b{font-weight:400;font-size:18px}
+#iku .until{font-size:13px}
+#iku .hp{flex:1;min-width:0}#iku .hp i{flex:1;height:16px;background:#cfd3dc;border:2px solid var(--nv);border-radius:9px;overflow:hidden}#iku .hp u{display:block;height:100%;background:linear-gradient(#8dffa0,#1fbf52);text-decoration:none}#iku .hp u.low{background:linear-gradient(#ffb09a,#e8503a)}#iku .hp small{width:2em;text-align:right}
+#iku .mood{gap:4px;padding:0 8px 0 4px}
+#iku .side{position:absolute;right:max(8px,var(--sar,0px));top:56px;width:214px;background:var(--paper);border:3px solid var(--nv);border-radius:12px;box-shadow:0 4px 0 #0006;overflow:hidden;color:var(--nv)}
+#iku .nm{display:flex;justify-content:space-between;align-items:center;background:var(--nv);color:#fff;font-size:16px;padding:4px 10px}#iku .nm b{font-weight:400;font-size:13px;color:var(--nv);border-radius:5px;padding:0 7px}
+#iku .sts{padding:3px 9px}
+#iku .st{display:flex;align-items:center;gap:6px;margin:1px 0}#iku .st span{white-space:nowrap;min-width:52px;font-size:13px}
+#iku .st em{font-style:normal;width:20px;height:20px;line-height:20px;text-align:center;font-size:17px;color:var(--nv);border:2px solid var(--nv);border-radius:5px}
+#iku .st i{flex:1;height:8px;background:#e1e3ea;border-radius:4px;overflow:hidden}#iku .st u{display:block;height:100%;background:#f08a1c;text-decoration:none}#iku .st small{width:1.8em;text-align:right}
+#iku .chips{position:absolute;left:max(8px,var(--sal,0px));top:56px;display:flex;flex-direction:column;align-items:flex-start;gap:4px}#iku .chips u{color:var(--nv);text-decoration:none;font-size:11px;border:2px solid var(--nv);border-radius:5px;padding:0 4px;background:#d9f2ff}#iku .chips u.bad{background:#ffc4ba}#iku .chips u.sk{background:#ffe27a}
+#iku .wallet{display:flex;align-items:center;gap:5px;border-top:2px dashed #b9bdc9;padding:3px 9px;font-size:12px}#iku .wallet b{font-weight:400;font-size:16px;margin-left:auto}
+#iku .bottom{position:absolute;left:max(8px,var(--sal,0px));right:max(8px,var(--sar,0px));bottom:25px;display:flex;gap:5px}
+#iku .cmd{flex:1;min-width:0;font:400 13px var(--gf);background:var(--c);color:#fff;border:3px solid var(--nv);border-radius:12px;box-shadow:inset 0 3px 0 #fff5,inset 0 -5px 0 #0003,0 3px 0 #0007;padding:6px 1px 8px;text-align:center;white-space:nowrap;text-shadow:0 1px 0 #0008}
+#iku .cmd:active,#iku .it:active{transform:translateY(3px)}
+#iku .cmd svg{display:block;margin:0 auto 2px;filter:drop-shadow(0 2px 0 #0006)}
+#iku .cmd b{display:block;font-weight:400;font-size:12px;letter-spacing:-.3px}#iku .cmd small{display:block;font-size:10px;opacity:.95}
+#iku .cmd.wide{flex:4}
+#iku .bottom.meet{align-items:center;background:var(--paper);border:3px solid var(--nv);border-radius:12px;box-shadow:0 4px 0 #0006;padding:4px 10px;gap:12px;color:var(--nv)}
+#iku .meet>div{flex:1}#iku .meet>div small{display:block;font-size:12px}#iku .meet>div b{display:block;font-weight:400;color:#e8503a;font-size:20px}#iku .meet>div span{font-size:13px}
+#iku .meet .cmd{flex:0 0 62px}#iku .meet .yb.big{width:200px;margin:0}
+#iku .yb{font:400 15px var(--gf);background:var(--paper);color:var(--nv);border:3px solid var(--nv);border-radius:10px;padding:5px 11px;margin:2px;box-shadow:0 3px 0 #0006}
+#iku .yb.on{background:linear-gradient(#ffd75e,#ffab1a)}
 #iku .yb.big{width:100%;font-size:20px;padding:11px;margin:6px 0 0}
-#iku .yb.quit{position:absolute;left:max(8px,var(--sal,0px));bottom:3px;font-size:10px;padding:1px 8px;color:#99a;background:#0b0f14cc;border-width:1px}
-#iku .msg{position:absolute;left:max(10px,var(--sal,0px));right:max(10px,var(--sar,0px));bottom:10px;min-height:84px;background:#0b0f14f2;border:2px solid #fff;border-radius:10px;padding:14px 18px 10px;z-index:3}
-#iku .msg>b{position:absolute;left:14px;top:-15px;background:var(--amb);color:#111;font-weight:400;border-radius:5px;padding:2px 12px}
-#iku .msg p{margin:2px 0;color:#fff;font-size:17px;line-height:1.6}#iku .msg s{text-decoration:none;position:absolute;right:14px;bottom:6px;color:var(--amb)}
+#iku .yb.quit{position:absolute;left:max(8px,var(--sal,0px));bottom:3px;font-size:10px;padding:0 8px;border-width:2px;box-shadow:none;opacity:.85}
+#iku .msg{position:absolute;left:max(10px,var(--sal,0px));right:max(10px,var(--sar,0px));bottom:10px;min-height:84px;background:var(--paper);border:4px solid var(--nv);border-radius:14px;box-shadow:inset 0 0 0 3px #9bc4ff,0 4px 0 #0006;padding:14px 18px 10px;z-index:3}
+#iku .msg>b{position:absolute;left:14px;top:-16px;background:#2f7fd6;color:#fff;font-weight:400;border:3px solid var(--nv);border-radius:8px;padding:1px 12px}
+#iku .msg p{margin:2px 0;color:var(--nv);font-size:17px;line-height:1.6}#iku .msg s{text-decoration:none;position:absolute;right:14px;bottom:6px;color:#e8503a}
 #iku .msg .ch{display:flex;gap:10px;margin-top:6px}#iku .msg .ch .yb{flex:1;padding:9px}
 #iku .msg:before{content:'';position:absolute;left:-20px;right:-20px;top:-100vh;bottom:-20px;z-index:-1}
 #iku .msg>*{position:relative}#iku .msg>b,#iku .msg>s{position:absolute}
-#iku .veil,#iku .tap{position:absolute;inset:0}#iku .tap{z-index:2;display:flex;align-items:flex-end;justify-content:center;color:#fff9;padding-bottom:8px;box-sizing:border-box}
-#iku .veil{z-index:-1}
-#iku .memo{position:absolute;left:max(24px,var(--sal,0px));top:50%;transform:translateY(-50%);background:#0b0f14e6;border:2px solid #555d66;border-radius:8px;padding:14px 22px;min-width:250px}
-#iku .memo small{color:#aab}#iku .memo b{display:block;font-weight:400;color:var(--grn);font-size:18px}#iku .memo p{color:#fff;margin:6px 0;font-size:17px}#iku .memo strong{font-weight:400;color:var(--amb);font-size:30px}
-#iku .card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(680px,94vw);max-height:96vh;overflow:auto;box-sizing:border-box;background:#0b0f14ee;border:2px solid #555d66;border-radius:10px;padding:10px 16px}
-#iku .yt{display:flex;justify-content:space-between;align-items:center;font-size:22px;color:var(--amb)}
-#iku .yh{color:var(--grn);margin:4px 0;font-size:17px}#iku .row{display:flex;flex-wrap:wrap}
+#iku .veil,#iku .tap{position:absolute;inset:0}#iku .tap{z-index:2;display:flex;align-items:flex-end;justify-content:center;color:#fff;padding-bottom:8px;box-sizing:border-box;text-shadow:0 1px 3px #000}
+#iku .veil{z-index:-1}#iku .veil.dim{z-index:4;background:#0008}
+#iku .memo{position:absolute;left:max(24px,var(--sal,0px));top:50%;transform:translateY(-50%);background:var(--paper);border:3px solid var(--nv);border-radius:12px;box-shadow:0 4px 0 #0006;padding:14px 22px;min-width:250px;color:var(--nv)}
+#iku .memo small{color:#667}#iku .memo b{display:block;font-weight:400;color:#2f7fd6;font-size:18px}#iku .memo p{margin:6px 0;font-size:17px}#iku .memo strong{font-weight:400;color:#e8503a;font-size:30px}
+#iku .card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(680px,94vw);max-height:96vh;overflow:auto;box-sizing:border-box;background:var(--paper);color:var(--nv);border:4px solid var(--nv);border-radius:16px;box-shadow:0 5px 0 #0006;padding:10px 16px}
+#iku .card.bag{z-index:5}
+#iku .tabs{display:flex;gap:6px;align-items:center}#iku .tab{font:400 16px var(--gf);background:#dfe3ec;color:var(--nv);border:3px solid var(--nv);border-radius:10px;padding:5px 18px}#iku .tab.on{background:#2f7fd6;color:#fff}
+#iku .money{margin-left:auto;margin-right:56px;display:flex;align-items:center;gap:5px;font-size:18px}
+#iku .items{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:8px}
+#iku .it{font:400 13px var(--gf);color:var(--nv);background:#fff;border:3px solid var(--nv);border-radius:10px;padding:6px 3px;box-shadow:0 3px 0 #0005;display:flex;flex-direction:column;align-items:center;gap:2px}
+#iku .it:disabled{opacity:.4;box-shadow:none}#iku .it b{font-weight:400;font-size:13px;white-space:nowrap}#iku .it small{font-size:10px;color:#556;line-height:1.3}#iku .it em{font-style:normal;background:var(--nv);color:#fff;border-radius:5px;padding:0 6px;font-size:11px;margin-top:auto}
+#iku .items .ys{grid-column:1/-1;text-align:center;padding:30px}
+#iku .yt{display:flex;justify-content:space-between;align-items:center;font-size:22px}
+#iku .yh{color:#2f7fd6;margin:4px 0;font-size:17px}#iku .row{display:flex;flex-wrap:wrap}
 #iku .cols{display:grid;grid-template-columns:1.2fr 1fr;gap:16px}
-#iku .hall{display:flex;gap:8px;align-items:center;border-bottom:1px solid #2a3038;padding:4px 0}#iku .hall span{color:#fff;flex:1}#iku .hall em{font-style:normal;font-size:11px;color:var(--grn)}#iku .hall b{font-weight:400;color:var(--amb)}
-#iku .title{font-size:28px;color:var(--amb);text-align:center;border-block:2px solid #555d66;margin:4px 0 8px}
-#iku .rec p{display:flex;justify-content:space-between;margin:5px 0;color:#cfd6dd}#iku .rec b{font-weight:400;color:var(--amb);font-size:18px}
-#iku .ys{font-size:12px;color:#aab;margin:4px 0}
-#iku input{font:400 16px var(--gf);background:#0b0f14;color:#fff;border:2px solid #555d66;border-radius:6px;padding:7px;width:100%;box-sizing:border-box;margin:3px 0}
+#iku .hall{display:flex;gap:8px;align-items:center;border-bottom:2px dashed #c5c9d4;padding:4px 0}#iku .hall span{flex:1}#iku .hall em{font-style:normal;font-size:11px;-webkit-text-stroke:0;background:var(--nv);border-radius:4px;padding:0 4px}#iku .hall b{font-weight:400;color:#e8503a}
+#iku .title{font-size:28px;color:#e8503a;text-align:center;border-block:3px solid var(--nv);margin:4px 0 8px}
+#iku .rec p{display:flex;justify-content:space-between;margin:5px 0}#iku .rec b{font-weight:400;color:#e8503a;font-size:18px}
+#iku .ys{font-size:12px;color:#667;margin:4px 0}
+#iku input{font:400 16px var(--gf);background:#fff;color:var(--nv);border:3px solid var(--nv);border-radius:8px;padding:7px;width:100%;box-sizing:border-box;margin:3px 0}
+/* 能力は左、練習は右に2列。枠もドット絵風 */
+#iku .top{left:max(12px,var(--sal,0px));gap:12px}
+#iku .when,#iku .until,#iku .hp,#iku .mood,#iku .side,#iku .msg,#iku .msg>b,#iku .card,#iku .memo,#iku .bottom.meet,#iku .yb,#iku .tab,#iku .it,#iku input{border:0;border-radius:0;box-shadow:0 -3px 0 var(--nv),0 3px 0 var(--nv),-3px 0 0 var(--nv),3px 0 0 var(--nv)}
+#iku .hp i{border-radius:0}#iku .hp u{background:repeating-linear-gradient(90deg,#35d466 0 8px,#cfd3dc 8px 10px)}#iku .hp u.low{background:repeating-linear-gradient(90deg,#e8503a 0 8px,#cfd3dc 8px 10px)}
+#iku .side{left:max(12px,var(--sal,0px));right:auto;top:60px;width:200px}
+#iku .nm b{border-radius:0}
+#iku .st em{border-radius:0;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center}
+#iku .st i{border-radius:0;height:9px}#iku .st u{background:repeating-linear-gradient(90deg,#f08a1c 0 6px,#e1e3ea 6px 8px)}
+#iku .wallet{border-top:2px dotted #9298a8}
+#iku .chips{left:calc(max(12px,var(--sal,0px)) + 214px);top:60px}#iku .chips u{border-radius:0}
+#iku .bottom{left:auto;right:max(12px,var(--sar,0px));top:60px;bottom:12px;width:266px;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:12px}
+#iku .cmd{display:grid;grid-template-columns:34px 1fr;align-content:center;align-items:center;text-align:left;padding:2px 6px;min-height:0;border:0;border-radius:0;box-shadow:0 -3px 0 var(--nv),0 3px 0 var(--nv),-3px 0 0 var(--nv),3px 0 0 var(--nv),inset 4px 4px 0 #fff6,inset -4px -4px 0 #0004;text-shadow:2px 2px 0 #0007}
+#iku .cmd svg{grid-row:span 2;margin:0;width:30px;height:30px;filter:drop-shadow(2px 2px 0 #0007)}#iku .cmd b{font-size:15px;white-space:nowrap}
+#iku .cmd.wide{grid-column:1/-1;grid-row:span 3}
+#iku .bottom.meet{left:max(12px,var(--sal,0px));right:max(12px,var(--sar,0px));top:auto;width:auto;display:flex;gap:14px}
+#iku .meet .cmd{display:block;text-align:center;align-self:stretch}#iku .meet .cmd svg{margin:0 auto}
+#iku .msg{box-shadow:0 -4px 0 var(--nv),0 4px 0 var(--nv),-4px 0 0 var(--nv),4px 0 0 var(--nv),inset 0 0 0 3px #9bc4ff}
+#iku .yb.quit{left:max(12px,var(--sal,0px));bottom:5px;box-shadow:0 0 0 2px var(--nv)}
+/* 試合の日: 帯なし、白いボタン */
+#iku .bottom.meet{background:none;box-shadow:none}
+#iku .meet>div b{color:#fff;font-size:24px;text-shadow:2px 2px 0 #14213d,-2px -2px 0 #14213d,2px -2px 0 #14213d,-2px 2px 0 #14213d}
+#iku .meet>div small,#iku .meet>div span{color:#fff;text-shadow:1px 1px 0 #14213d,-1px -1px 0 #14213d,1px -1px 0 #14213d,-1px 1px 0 #14213d}
+#iku .meet .yb.big{background:#fffdf5;color:#14213d}
 #iku-btn{position:fixed;right:max(10px,var(--sar,0px));bottom:74px;width:240px;height:108px;font:400 42px/1.1 var(--gf);background:#ffb52e;color:#111;border:3px solid #ffb52e;border-radius:8px}
 #iku-btn small{display:block;font-size:13px}
 #go-btn{right:calc(max(10px,var(--sar,0px)) + 250px) !important;width:170px !important;height:108px !important;font-size:30px !important}
