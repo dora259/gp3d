@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1230-10360</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1230-10370</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -6337,6 +6337,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 106, date: '12/30', title: 'さらに通信を軽くしました', items: ['写真の読み込み方を変えました', 'フレンドの写真が出ないときは、お互いに新しい版を開いてね'] },
   { id: 105, date: '12/30', title: '結果をシェアできるようになりました', items: ['結果画面の「シェア」から、記録の画像とURLを送れます'] },
   { id: 104, date: '12/29', title: '通信を軽くしました', items: ['読み込みの回数を減らしました', 'フレンド以外の人のバナーや名前の変更は、反映が少し遅れることがあります'] },
   { id: 103, date: '12/29', title: 'データの削除', items: ['設定から自分のデータを全部消せるようにしました', '他の選手の通報とブロックを追加'] },
@@ -6913,7 +6914,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1230-10360';
+const UI_VER = '1230-10370';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8843,7 +8844,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1230-10360';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1230-10370';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のバナー(cards)は30分に1回だけ。あとはフレンドと招待だけを読む
@@ -10857,7 +10858,7 @@ showLocker = function () {
 const delPanel = panel(); delPanel.style.zIndex = 97;
 async function delPaths() {
   const id = online.id, list = [`ranking/${id}`, `cards/${id}`];
-  ['t60-board', 'dan-board', 'iku-board', 'meet-rec', 'report-box', ...Object.keys(GH_EV).map(k => 'ghost-' + k)].forEach(r => list.push(`rooms/${r}/${id}`));
+  ['t60-board', 'dan-board', 'iku-board', 'meet-rec', 'report-box', 'face-board', ...Object.keys(GH_EV).map(k => 'ghost-' + k)].forEach(r => list.push(`rooms/${r}/${id}`));
   for (let n = 1; n <= seaNum(); n++) list.push(`rooms/${seaKey(n)}/${id}`);
   // 引き継ぎ用の自動保存 (暗号の機能がない環境では、保存もされていない)
   if (window.crypto && crypto.subtle) list.push(`rooms/${await bkRoom(bkCode())}/${id}`);
@@ -11026,6 +11027,59 @@ new MutationObserver(() => { if (setPanel.style.display === 'block') drawBlocked
       last = { score, rank: i >= 0 ? `（${i + 1}着）` : '', event: game.mode !== '100m' ? '走幅跳' : relay ? '4×100mR' : hur ? '110mH' : m200 ? '200m' : m60 ? '60m' : '100m' };
     }
     btn.style.display = last ? '' : 'none';
+  };
+}
+// ===== 写真は別の場所に置く: バナーには目印(phv)だけ。写真はフレンドが1回だけ読んで端末に残す
+{
+  const faceUrl = async (id, q) => `${online.base}/rooms/face-board/${id}.json?${q || ''}auth=${await online.auth()}`;
+  const hash = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return h.toString(36) + '-' + t.length; };
+  const lsGet = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+  const lsSet = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} };
+  let seen = {};
+  try { seen = JSON.parse(lsGet('face-cache')) || {}; } catch (e) {}
+  const busy = {}, tried = {};
+  // 別の場所に送れたときだけ、バナーから写真を外す (送れないときは今まで通り)
+  const bigCard = myCard;
+  myCard = function () {
+    const c = bigCard();
+    if (c.ph && lsGet('face-sent') === online.id + ':' + hash(c.ph)) { c.phv = hash(c.ph); delete c.ph; }
+    return c;
+  };
+  const sendCard = publishCard;
+  publishCard = async function () {
+    if (PF.name && await rankConnect && online.auth) {
+      const ph = myPhoto(), want = ph ? online.id + ':' + hash(ph) : '';
+      if (lsGet('face-sent') !== want) {
+        try {
+          const r = await fetch(await faceUrl(online.id, ph ? 'print=silent&' : ''), ph ? { method: 'PUT', body: JSON.stringify({ ph, v: hash(ph) }) } : { method: 'DELETE' });
+          if (r.ok) lsSet('face-sent', want);
+        } catch (e) {}
+      }
+    }
+    return sendCard.apply(this, arguments);
+  };
+  async function getFace(id, v) {
+    if (busy[id] || Date.now() - tried[id] < 60000 || !online.auth) return;
+    busy[id] = 1; tried[id] = Date.now();
+    try {
+      const r = await fetch(await faceUrl(id), { cache: 'no-store' }), d = r.ok && await r.json();
+      if (d && photoOk(d.ph)) {
+        seen[id] = { v, ph: d.ph }; lsSet('face-cache', JSON.stringify(seen));
+        document.querySelectorAll(`[data-face="${CSS.escape(id)}"]`).forEach(el => { el.style.display = ''; el.innerHTML = `<img src="${d.ph}" alt="" style="display:block;width:44px;height:44px;object-fit:cover;border-radius:3px">`; });
+      }
+    } catch (e) {}
+    busy[id] = 0;
+  }
+  const plainFace = faceOf;
+  faceOf = function (id, c) {
+    const mutual = id && id !== online.id && c.phv && P.friends.includes(id) && Array.isArray(c.friends) && c.friends.includes(online.id);
+    if (!mutual) return plainFace(id, c);
+    const got = seen[id];
+    if (got && got.v === c.phv) return plainFace(id, { ...c, ph: got.ph });
+    getFace(id, c.phv);
+    const old = plainFace(id, c);
+    const inner = old ? old.slice(old.indexOf('>') + 1, old.lastIndexOf('</div>')) : '';
+    return `<div data-face="${esc(id)}" style="${inner ? '' : 'display:none;'}flex:none;padding:2px;background:#10140f;border:2px solid #555d66;border-radius:6px">${inner}</div>`;
   };
 }
 // ===== 育成モード: 高校3年間で1人を育てて、ロッカーの選手にする =====
