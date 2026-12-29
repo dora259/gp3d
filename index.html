@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1229-9977</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1229-9979</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -1605,7 +1605,7 @@ function windMul(r, v = r.vx) {
                 }
               }
               if (!r.finished) {
-                const wm = windMul(r);
+                const wm = r.peer ? 1 : windMul(r);
                 r.x += r.vx * dt * wm * (r.isPlayer ? paceReal(r, r.vx * wm) : 1);
                 r.phase += legRate(r.vx) * dt;
                 if (r.x >= TRACK_FINISH_X) {
@@ -3530,13 +3530,31 @@ function peerRun(r) {
   return run && run.id === myGo.id ? run : null;
 }
 function remoteStep(r, dt) {
-  const run = peerRun(r);
-  if (!run) { r.vx = 0; return; }
-  const v = Math.max(0, Math.min(13, Number(run.v) || 0)), lag = Math.max(0, Math.min(0.4, game.time - (Number(run.t) || 0)));
-  const goal = (Number(run.d) || 0) + v * lag;
-  r.vx = Math.max(0, Math.min(14, v + (goal - (r.x - TRACK_START_X)) * 3));
+  const run = peerRun(r), pos = r.x - TRACK_START_X;
+  let v, goal;
+  if (run) {
+    // 最後に届いた位置から今の位置を予想する
+    v = Math.max(0, Math.min(13, Number(run.v) || 0));
+    goal = (Number(run.d) || 0) + v * Math.max(0, Math.min(1.2, game.time - (Number(run.t) || 0)));
+  } else {
+    if (game.time > 3) { r.vx = 0; return; }
+    // まだ何も届いていない出だしは、ふつうの加速で走らせる
+    const t = Math.max(0, game.time - 0.18), k = 1 - Math.exp(-t / 1.1);
+    v = 8.8 * k; goal = 8.8 * (t - 1.1 * k);
+  }
+  let want = Math.max(0, Math.min(14, v + (goal - pos) * 1.5));
+  if (run && Number(run.fin) > 5 && r.x < TRACK_FINISH_X) want = Math.max(want, v, 9);
+  r.vx = (r.vx || 0) + (want - (r.vx || 0)) * (1 - Math.exp(-dt * 6));   // 急に速さを変えない
+  if (!run) return;
   if (Number(run.fin) > 5) r.fin = Number(run.fin);
   if (Number(run.rt)) r.rt = Number(run.rt);
+  // ゴール前は、相手の記録の時刻ちょうどにラインを越えるように合わせる（見た目と順位をそろえる）
+  const D = TRACK_FINISH_X - TRACK_START_X, left = TRACK_FINISH_X - r.x;
+  const T = Number(run.fin) > 5 ? Number(run.fin) : v > 3 ? (Number(run.t) || 0) + (D - (Number(run.d) || 0)) / v : 0;
+  if (!T || left <= 0 || left > 25) return;
+  const remain = T - game.time;
+  if (remain <= dt) { r.vx = Math.max(v, 9); r.x = TRACK_FINISH_X - r.vx * dt + 0.001; }
+  else r.vx = Math.min(14, left / remain);
 }
 roomPanel.onclick = e => {
   const a = e.target.dataset.a;
@@ -6815,7 +6833,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1229-9977';
+const UI_VER = '1229-9979';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8725,7 +8743,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1229-9977';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1229-9979';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== やり込み: ゴースト対戦・参加標準記録・記録ノート =====
