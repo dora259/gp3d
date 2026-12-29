@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1229-10060</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1229-10070</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -6293,6 +6293,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+    { id: 88, date: '12/29', title: '公式記録とランキングを新しくしました', items: ['今の難易度の記録だけを公式記録にします', 'これまでの自己ベストは参考記録に移しました(記録ノートで見られます)', '育成モードは入部候補3人から選びます'] },
     { id: 87, date: '12/29', title: '育成モードの大会が予選からに', items: ['大会が予選・準決勝・決勝の勝ち上がりになりました', 'プロテインとテーピングは使い切るまで次が使えません', '宮城の学校名を一部変更しました'] },
     { id: 86, date: '12/29', title: '専門種目と見やすさの改善', items: ['選手ごとに専門種目を追加(専門種目を走ると強くなる)', '選手の総合評価をなくしました', '60mのランキングにフレンドの記録も表示', 'ハードルの操作をやさしくしました', 'ロッカー画面をすっきりさせました', '結果の掲示板の学校名を見やすくしました'] },
   { id: 85, date: '12/29', title: '育成モードをパワーアップ', items: ['才能と成長型を追加（怪物・天才・秀才・普通・努力家）', 'こづかいで買える道具を追加', '画面をドット風に一新', '県・地区予選は6着以内、新人戦の県大会は4着以内で次へ'] },
@@ -6850,7 +6851,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1229-10060';
+const UI_VER = '1229-10070';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8759,7 +8760,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1229-10060';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1229-10070';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== やり込み: ゴースト対戦・参加標準記録・記録ノート =====
@@ -9327,7 +9328,7 @@ const t60Url = async path => `${online.base}/rooms/t60-board${path}.json?auth=${
 async function t60Sync() {
   if (!(await rankConnect) || !online.auth) return;
   const v = myBest('t60');
-  if (v !== null && PF.name) await fetch(await t60Url('/' + online.id), { method: 'PUT', body: JSON.stringify({ name: String(PF.name).slice(0, 10), pref: myPref, t: +v.toFixed(2), ts: { '.sv': 'timestamp' } }) });
+  if (v !== null && PF.name) await fetch(await t60Url('/' + online.id), { method: 'PUT', body: JSON.stringify({ d2: 1, name: String(PF.name).slice(0, 10), pref: myPref, t: +v.toFixed(2), ts: { '.sv': 'timestamp' } }) });
   const r = await fetch(await t60Url(''), { cache: 'no-store' });
   if (r.ok) { t60Rows = await r.json() || {}; drawRank(); }
 }
@@ -9336,7 +9337,7 @@ rankRows = function (k) {
   const rows = rows60(k);
   if (k !== 't60') return rows;
   Object.entries(t60Rows).forEach(([id, v]) => {
-    if (id === online.id || rows.some(r => r.id === id) || !v || !(v.t >= 6.33)) return;
+    if (id === online.id || rows.some(r => r.id === id) || !v || !v.d2 || !(v.t >= 6.33)) return;
     if (rankScope === 'pref' && v.pref !== myPref) return;
     rows.push({ id, name: clean(String(v.name || '').slice(0, 10)), pref: PREFS.includes(v.pref) ? v.pref : '?', v: +v.t });
   });
@@ -10199,6 +10200,8 @@ async function topCheck() {
       const list = rows.filter(([, v]) => v && typeof v[k] === 'number' && v[k] > 0).sort((a, b) => low ? a[1][k] - b[1][k] : b[1][k] - a[1][k]);
       let top = null;
       for (const [id, v] of list) {
+        cardList = cardList || await get('cards');
+        if (id !== online.id && !(cardList[id] || {}).d2) continue;
         // 更新していない人の調整前の記録は数えない
         if (overWR(k, v[k]) || (k === 'tR' && bad36(v[k]))) {
           cardList = cardList || await get('cards');
@@ -10392,6 +10395,52 @@ footer = function () {
   return `大会記録 ${r.t.toFixed(2)}` + (r.name ? ` ${clean(r.name)}` : '') + (gpRound < 2 ? '  3着＋2が通過' : LEVELS[gpLevel].up ? '  上位6名が通過' : '');
 };
 
+// ===== 公式記録は、今の難易度になってからのものだけ (前の記録は参考記録へ。一度だけ) =====
+(() => {
+  // それまでに持っていたバッジは、そのまま持てる
+  BADGES.forEach(b => { const now = b[5]; b[5] = () => now() || (P.keepB || []).includes(b[0]); });
+  if (P.fixD2) return;
+  P.keepB = BADGES.filter(b => b[0] !== 'dev' && b[5]()).map(b => b[0]);
+  P.fixD2 = 1;
+  const rec = getRecords(), old = { ...(P.oldRec || {}) };
+  Object.keys(WR_KEY).forEach(k => {
+    const all = [old[k], P.n[k], P.n['b_' + k], rec[WR_KEY[k]]].filter(v => typeof v === 'number' && v > 0);
+    if (all.length) old[k] = k === 'lj' ? Math.max(...all) : Math.min(...all);
+    delete rec[WR_KEY[k]]; delete P.n[k]; delete P.n['b_' + k];
+    const e = P.note && P.note[k];
+    if (e) { e.st = {}; e.last = []; }
+    locker.forEach(c => { if (c.pb) delete c.pb[k]; });
+  });
+  rec.pb100m = null; rec.pbLJ = null;
+  if (Object.keys(old).length) P.oldRec = old;
+  delete P.bw; delete P.topSeen;
+  try { localStorage.setItem(REC_KEY, JSON.stringify(rec)); localStorage.removeItem('gp3d_ghost'); } catch (e) {}
+  if (typeof ghStore !== 'undefined') Object.keys(ghStore).forEach(k => delete ghStore[k]);
+  saveLocker(); saveP(); refreshMenuPB();
+})();
+// ランキングは、新しい版で記録を送り直した人だけを載せる (cards の d2 が目印)
+const d2Push = pushRanking;
+pushRanking = async function () {
+  await d2Push();
+  if (sent && !P.d2row) { P.d2row = 1; saveP(); publishCard().catch(() => {}); }
+};
+const d2Card = myCard;
+myCard = function () { return P.d2row ? { ...d2Card(), d2: 1 } : { ...d2Card(), own: 1 }; };
+const d2Rows = rankRows;
+rankRows = function (k) { return d2Rows(k).filter(r => r.me || r.cpu || !r.id || (cards[r.id] || {}).d2 || (k === 't60' && t60Rows[r.id] && t60Rows[r.id].d2)); };
+async function d2Cards() {
+  if (!(await rankConnect)) return;
+  const r = await fetch(online.base + '/cards.json', { cache: 'no-store' });
+  if (r.ok) { cards = await r.json() || {}; drawRank(); }
+}
+const d2Show = showRank;
+showRank = function () { d2Show(); d2Cards().catch(() => {}); };
+setTimeout(() => { pushRanking().catch(() => {}); d2Cards().catch(() => {}); }, 6000);
+const d2Clean = c => !c || c.d2 || c.own ? c : { ...c, t100: undefined, pb: {}, bw: undefined };
+const d2Banner = banner, d2Stats = pfStats;
+banner = function (id, c, buttons) { return d2Banner(id, id === online.id ? c : d2Clean(c), buttons); };
+pfStats = c => d2Stats(d2Clean(c));
+
 // ===== 育成モード: 高校3年間で1人を育てて、ロッカーの選手にする =====
 const IKU_ID = 'iku-run';
 const ikuR = (a, b) => a + Math.random() * (b - a);
@@ -10443,7 +10492,7 @@ const ikuGiftOf = n => IKU_GIFT.find(x => x[0] === n) || IKU_GIFT[3];
 const ikuMark = v => v >= 1.25 ? '◎' : v >= 1.08 ? '○' : v < 0.92 ? '△' : '';
 const IKU_MOOD = [['絶不調', '#8aa0ff', 0.7, -6], ['不調', '#9fd0ff', 0.85, -3], ['ふつう', '#dfe6ee', 1, 0], ['好調', '#ffd27a', 1.15, 3], ['絶好調', '#ff7a6a', 1.3, 6]];
 const IKU_RIVALS = [['神崎 蓮', '西陵高'], ['黒田 迅', '北翔学園'], ['早瀬 陸斗', '城南高'], ['真壁 颯', '明星学園'], ['氷室 翔', '青葉高']];
-let ikuRace = false, ikuType = 'all', ikuCm = 175, ikuName = '', ikuQ = [], ikuText = '', ikuBusy = null, ikuView = 'main', ikuQuit = false;
+let ikuRace = false, ikuSel = 0, ikuName = '', ikuQ = [], ikuText = '', ikuBusy = null, ikuView = 'main', ikuQuit = false;
 
 const ikuE = () => IKU_PLAN[P.iku.t];
 const ikuWinter = () => /^(11|12|1|2|3)月/.test(ikuE()[0]);
@@ -10479,15 +10528,26 @@ function ikuClean() {
   if (activeId === IKU_ID || !byId(activeId)) activeId = byId(P.ikuPrev) ? P.ikuPrev : locker[0].id;
   applyChar(active()); saveLocker();
 }
+// 4月の入部候補3人。身長と型は決まっていて、閉じて開き直しても変わらない
+function ikuCands() {
+  if (!P.ikuCands) {
+    const list = [];
+    while (list.length < 3) { const name = randomName(); if (!list.some(c => c.name === name)) list.push({ name, cm: Math.floor(ikuR(160, 191)), type: ikuPick(TYPES).id }); }
+    P.ikuCands = list; saveP();
+  }
+  return P.ikuCands;
+}
 function ikuNew() {
+  const cand = ikuCands()[ikuSel] || ikuCands()[0];
   const born = ikuBorn(), tier = ikuGiftOf(born.gift);
   const iv = Object.fromEntries(STATS.map(k => [k, Math.round(ikuR(16, 24) + tier[4] + (born.g[k] - tier[3]) * 20)]));
-  const up = { early: '加速', late: '持久', pitch: '反応', stride: '最高速' }[ikuType];
+  const up = { early: '加速', late: '持久', pitch: '反応', stride: '最高速' }[cand.type];
   if (up) iv[up] += 6;
   const [rn, rs] = ikuPick(IKU_RIVALS);
-  P.iku = { v: 2, ...born, name: clean(ikuName) || randomName(), type: ikuType, cm: ikuCm, iv, ab: [], y: 1, t: 0, hp: 100, mood: 2, hurt: 0, q: {}, pending: false, wins: 0, hist: [],
+  P.iku = { v: 2, ...born, name: clean(ikuName) || cand.name, type: cand.type, cm: cand.cm, iv, ab: [], y: 1, t: 0, hp: 100, mood: 2, hurt: 0, q: {}, pending: false, wins: 0, hist: [],
     money: 500, bag: { drink: 1 }, buff: { guard: 0, boost: 0, pin: 0 },
     rival: { name: rn, sc: rs, w: 0, l: 0 }, shirt: ikuPick([0x1d4ed8, 0x059669, 0x7c3aed, 0xf59e0b, 0x0f766e]), hair: String(Math.floor(ikuR(0, 3))), haircolor: '#14100e', skin: custom.skin };
+  delete P.ikuCands; ikuSel = 0; ikuName = '';
   ikuQ = [];
   ikuSay('', `4月。${P.iku.name}は陸上部の門をたたいた。`);
   const G = born.gift;
@@ -11119,9 +11179,9 @@ function drawIku() {
     if (!p.board) h += '<div class="veil"></div>';
   } else if (!d) {
     const hall = P.ikuHall || [];
-    h = `<div class="card"><div class="yt">育成<button class="yb" data-x="1">閉じる</button></div><div class="cols"><div><div class="yh">新入部員</div><input id="iku-name" maxlength="12" placeholder="名前（空欄ならおまかせ）" value="${esc(ikuName)}">
-<div class="row">${TYPES.map(t => `<button class="yb ${t.id === ikuType ? 'on' : ''}" data-ty="${t.id}">${t.name}</button>`).join('')}</div>
-<div class="row">${[165, 175, 185].map(v => `<button class="yb ${v === ikuCm ? 'on' : ''}" data-cm="${v}">${v}cm</button>`).join('')}</div>
+    h = `<div class="card"><div class="yt">育成<button class="yb" data-x="1">閉じる</button></div><div class="cols"><div><div class="yh">新入部員（誰を育てる？）</div>
+${ikuCands().map((c, i) => `<button class="yb cand ${i === ikuSel ? 'on' : ''}" data-cand="${i}"><span>${clean(c.name)}</span><small>${c.cm}cm　${TYPES.find(t => t.id === c.type).name}</small></button>`).join('')}
+<input id="iku-name" maxlength="12" placeholder="名前を変える（空欄ならそのまま）" value="${esc(ikuName)}">
 <button class="yb on big" data-new="1">入部する</button></div>
 <div><div class="yh">卒業生</div>${hall.length ? hall.slice(0, 8).map(x => `<div class="hall"><span>${clean(x.name)}</span>${x.gift ? `<em style="color:${ikuGiftOf(x.gift)[1]}">${x.gift}</em>` : ''}<em>${x.title}</em><b>${x.best ? x.best.toFixed(2) : '--.--'}</b></div>`).join('') : '<div class="ys">まだいません</div>'}</div></div></div>`;
   } else {
@@ -11154,7 +11214,7 @@ ikuEl.onclick = e => {
     else if (tap.dataset.next && ikuQ[0] && !ikuQ[0].ch) ikuQ.shift();
     return drawIku();
   }
-  const { ty, cm, x, race, quit, ch, locker: join, bag, tab, buy, use } = b.dataset;
+  const { x, race, quit, ch, locker: join, bag, tab, buy, use } = b.dataset;
   if (bag !== undefined) ikuBag = bag;
   if (tab !== undefined) ikuBag = tab || null;
   if (buy) ikuBuy(buy);
@@ -11163,8 +11223,7 @@ ikuEl.onclick = e => {
   if (!quit) ikuQuit = false;
   if (x) return ikuHide();
   if (ch !== undefined) { ikuQ.shift(); ikuChoice(ch); }
-  if (ty) ikuType = ty;
-  if (cm) ikuCm = +cm;
+  if (b.dataset.cand) ikuSel = +b.dataset.cand;
   if (b.dataset.new) ikuNew();
   if (b.dataset.do !== undefined && P.iku && !ikuQ.length) ikuTrain(+b.dataset.do);
   if (race) return ikuStart();
@@ -11225,7 +11284,7 @@ body.ikuon #screen-match,body.ikuon #kmeter{display:none !important}
 #iku .yt{display:flex;justify-content:space-between;align-items:center;font-size:22px}
 #iku .yh{color:#2f7fd6;margin:4px 0;font-size:17px}#iku .row{display:flex;flex-wrap:wrap}
 #iku .cols{display:grid;grid-template-columns:1.2fr 1fr;gap:16px}
-#iku .hall{display:flex;gap:8px;align-items:center;border-bottom:2px dashed #c5c9d4;padding:4px 0}#iku .hall span{flex:1}#iku .hall em{font-style:normal;font-size:11px;-webkit-text-stroke:0;background:var(--nv);border-radius:4px;padding:0 4px;color:#fff}#iku .hall b{font-weight:400;color:#e8503a}
+#iku .cand{display:flex;width:100%;box-sizing:border-box;justify-content:space-between;align-items:center;margin-bottom:6px}#iku .cand small{font-size:12px}#iku .hall{display:flex;gap:8px;align-items:center;border-bottom:2px dashed #c5c9d4;padding:4px 0}#iku .hall span{flex:1}#iku .hall em{font-style:normal;font-size:11px;-webkit-text-stroke:0;background:var(--nv);border-radius:4px;padding:0 4px;color:#fff}#iku .hall b{font-weight:400;color:#e8503a}
 #iku .title{font-size:28px;color:#e8503a;text-align:center;border-block:3px solid var(--nv);margin:4px 0 8px}
 #iku .rec p{display:flex;justify-content:space-between;margin:5px 0}#iku .rec b{font-weight:400;color:#e8503a;font-size:18px}
 #iku .ys{font-size:12px;color:#667;margin:4px 0}
