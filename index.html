@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1229-10040</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1229-10050</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -1978,7 +1978,7 @@ window.addEventListener('pointerdown', () => sfx.init(), { once: true });
       for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; c.beginPath(); c.moveTo(70 + Math.sin(a) * 34, 70 - Math.cos(a) * 34); c.lineTo(70 + Math.sin(a) * 44, 70 - Math.cos(a) * 44); c.stroke(); }
       const d = new Date();
       [[(d.getHours() % 12) / 12, 24], [d.getMinutes() / 60, 36]].forEach(([v, l]) => { c.beginPath(); c.moveTo(70, 70); c.lineTo(70 + Math.sin(v * 6.283) * l, 70 - Math.cos(v * 6.283) * l); c.stroke(); });
-      text('男子', 135, 45, '#fff'); text(event, 135, 77, '#fff'); text(gp ? ROUNDS[gpRound] : sotai && soRound === 1 ? '予選' : '決勝', 135, 109, '#fff');
+      text('男子', 135, 45, '#fff'); text(event, 135, 77, '#fff'); text(typeof ikuRace !== 'undefined' && ikuRace ? game.ikuRound : gp ? ROUNDS[gpRound] : sotai && soRound === 1 ? '予選' : '決勝', 135, 109, '#fff');
       text('OFFICIAL', 380, 45, '#ff3b3b', 30);
       if (!relay) text(`${game.wind >= 0 ? '+' : ''}${game.wind.toFixed(1)}`, 580, 80, '#fff');
       const rec = getRecords(), pb = relay ? rec.pbR : event === '200m' ? rec.pb200 : event === '110mH' ? rec.pb110h : event === '60m' ? rec.pb60 : event === '100m' ? rec.pb100m : rec.pbLJ;
@@ -6293,6 +6293,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+    { id: 87, date: '12/29', title: '育成モードの大会が予選からに', items: ['大会が予選・準決勝・決勝の勝ち上がりになりました', 'プロテインとテーピングは使い切るまで次が使えません', '宮城の学校名を一部変更しました'] },
     { id: 86, date: '12/29', title: '専門種目と見やすさの改善', items: ['選手ごとに専門種目を追加(専門種目を走ると強くなる)', '選手の総合評価をなくしました', '60mのランキングにフレンドの記録も表示', 'ハードルの操作をやさしくしました', 'ロッカー画面をすっきりさせました', '結果の掲示板の学校名を見やすくしました'] },
   { id: 85, date: '12/29', title: '育成モードをパワーアップ', items: ['才能と成長型を追加（怪物・天才・秀才・普通・努力家）', 'こづかいで買える道具を追加', '画面をドット風に一新', '県・地区予選は6着以内、新人戦の県大会は4着以内で次へ'] },
   { id: 84, date: '12/29', title: '育成モードを作り直しました', items: ['全国高校選手権や新人戦を勝ち上がる形に', '冬季練、合宿、季節の景色と服、引退の場面を追加', '世界大会の参加標準記録を9.95に変更'] },
@@ -6849,7 +6850,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1229-10040';
+const UI_VER = '1229-10050';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8758,7 +8759,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1229-10040';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1229-10050';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== やり込み: ゴースト対戦・参加標準記録・記録ノート =====
@@ -10400,7 +10401,15 @@ const ikuCl = (v, a, b) => Math.max(a, Math.min(b, v));
 const IKU_PLAN = [['4月前半', 'p'], ['4月後半', 'spring'], ['5月前半', 'p'], ['5月後半', 'p'], ['6月前半', 'p'], ['6月', 'ken'], ['6月末', 'chiku', 'ken'], ['7月前半', 'p'], ['7月後半', 'camp'],
   ['8月', 'zy', 'chiku'], ['8月', 'zf', 'zy'], ['8月後半', 'p'], ['9月前半', 'p'], ['9月', 'sk', null, 1], ['9月末', 'sc', 'sk', 1], ['10月', 'aki'], ['11月前半', 'p'], ['11月後半', 'p'],
   ['12月前半', 'p'], ['12月後半', 'wcamp'], ['1月前半', 'p'], ['1月後半', 'p'], ['2月前半', 'p'], ['2月後半', 'p'], ['3月', 'p']];
-const IKU_MEET = { spring: '春季記録会', ken: '全国高校選手権 県予選', chiku: '全国高校選手権 地区予選', zy: '全国高校選手権 予選', zf: '全国高校選手権 決勝', sk: '新人戦 県大会', sc: '新人戦 地区大会', aki: '秋季大会' };
+const IKU_MEET = { spring: '春季記録会', ken: '全国高校選手権 県予選', chiku: '全国高校選手権 地区予選', zy: '全国高校選手権', zf: '全国高校選手権', sk: '新人戦 県大会', sc: '新人戦 地区大会', aki: '秋季大会' };
+// 1つの大会の中のラウンド (春季記録会は1本だけ)。全国は予選・準決勝の日と決勝の日に分かれる
+const IKU_ROUNDS = { ken: ['予選', '準決勝', '決勝'], chiku: ['予選', '準決勝', '決勝'], zy: ['予選', '準決勝'], zf: ['決勝'], sk: ['予選', '準決勝', '決勝'], sc: ['予選', '準決勝', '決勝'], aki: ['予選', '準決勝', '決勝'] };
+const ikuRounds = k => IKU_ROUNDS[k] || [''];
+const ikuRound = () => ikuRounds(ikuE()[1])[P.iku.rd || 0];
+// 次へ進むのに必要な順位: 予選・準決勝は4着まで
+function ikuNeed() { const k = ikuE()[1], last = (P.iku.rd || 0) >= ikuRounds(k).length - 1; return last ? IKU_PASS[k] || 0 : 4; }
+// ラウンドごとの相手のタイム差 (早いラウンドほど遅い)
+function ikuSlack() { const k = ikuE()[1], r = ikuRound(); return k === 'zy' ? (r === '予選' ? 0 : -0.07) : r === '予選' ? 0.25 : r === '準決勝' ? 0.12 : 0; }
 // 次のステージに進める順位
 const IKU_PASS = { ken: 6, chiku: 6, zy: 3, sk: 4 };
 // 出場選手のタイム (速い順の7人)。2026年の実際の高校の結果が目安
@@ -10450,11 +10459,14 @@ const IKU_SCHOOL_WORDS = ['青嵐', '白鳳', '翠陵', '暁星', '光陽', '緑
 function ikuSchools(prefs, n) {
   const out = SCHOOLS.filter(x => prefs.includes(x.pref)).map(x => ({ name: x.name, pref: x.pref }));
   // 学校が足りない県は、県名の入った学校で埋める
-  for (let i = 0; out.length < n; i++) { const pref = prefs[i % prefs.length]; out.push({ pref, name: pref.replace(/[都府県]$/, '') + IKU_SCHOOL_WORDS[i % IKU_SCHOOL_WORDS.length] + '高校' }); }
+  for (let i = 0; out.length < n; i++) { const pref = prefs[i % prefs.length]; out.push({ pref, name: (pref === '宮城' ? '仙台' : pref.replace(/[都府県]$/, '')) + IKU_SCHOOL_WORDS[i % IKU_SCHOOL_WORDS.length] + '高校' }); }
   return out.sort(() => Math.random() - 0.5);
 }
 function ikuMySchools() {
   const d = P.iku;
+  // 前に作った「宮城〇〇」の学校名は「仙台〇〇」に直す
+  if (d.school) d.school = d.school.replace(/^宮城/, '仙台');
+  if (d.rival.sc) d.rival.sc = d.rival.sc.replace(/^宮城/, '仙台');
   if (d.home !== myPref) {
     const list = ikuSchools([myPref], 9);
     d.home = myPref; d.school = list[0].name; d.rival.sc = list[1].name; saveP();
@@ -10484,7 +10496,7 @@ function ikuNew() {
   ikuSay('顧問', '100mを選んだか。3年間は長いようで短いぞ。毎日の積み重ねがタイムになる。');
   ikuMySchools();
   ikuSay(rn, `${P.iku.rival.sc}の${rn}。同じ1年だな。全国に行くのは俺だ。`);
-  ikuSay('顧問', '6月の県予選で6着に入れば地区予選、そこも6着なら全国だ。まずは練習を始めよう。');
+  ikuSay('顧問', '大会は予選・準決勝・決勝だ。6月の県予選は決勝で6着に入れば地区予選、そこも6着なら全国だ。まずは練習を始めよう。');
   saveP();
 }
 // 古い育成データは、その学年の4月から続ける
@@ -10519,8 +10531,8 @@ function ikuUse(id) {
   let msg = '';
   if (id === 'drink') { if (d.hp >= 100) return; d.hp = ikuCl(d.hp + 30, 0, 100); msg = 'スポーツドリンクを飲んだ。体力+30'; }
   if (id === 'patch') { if (!d.hurt) return; d.hurt = 0; msg = '湿布が効いた。ケガが治った！'; }
-  if (id === 'tape') { d.buff.guard = 3; msg = 'テーピングを巻いた。練習3回はケガの心配なし。'; }
-  if (id === 'protein') { d.buff.boost = 3; msg = 'プロテインを飲み始めた。練習3回は伸びが1.3倍。'; }
+  if (id === 'tape') { if (d.buff.guard > 0) return; d.buff.guard = 3; msg = 'テーピングを巻いた。練習3回はケガの心配なし。'; }
+  if (id === 'protein') { if (d.buff.boost > 0) return; d.buff.boost = 3; msg = 'プロテインを飲み始めた。練習3回は伸びが1.3倍。'; }
   if (id === 'pin') { if (d.buff.pin) return; d.buff.pin = 1; msg = 'ピンを新品に替えた。次の試合は全能力+4。'; }
   if (id === 'book') { const k = ikuPick(STATS); ikuAdd(k, 3); msg = `雑誌のフォーム解説を読み込んだ。${k}+3`; }
   if (id === 'charm') { if (d.mood >= 4) return; d.mood = 4; msg = 'お守りを握った。やれる気がする！ 絶好調になった。'; }
@@ -10621,42 +10633,57 @@ function ikuTrain(i) {
 // 大会の順位を反映する
 function ikuResult(rank, time) {
   const d = P.iku; if (!d || !d.pending) return '';
-  const [m, k] = ikuE(), name = IKU_MEET[k], final = k === 'zf';
+  const [m, k] = ikuE(), rounds = ikuRounds(k), rd = d.rd || 0, round = rounds[rd], name = IKU_MEET[k] + (round ? ` ${round}` : ''), final = k === 'zf';
+  const last = rd >= rounds.length - 1, pass = rank <= ikuNeed();
+  // mid: 勝ち進んでまだ次のレースがある (順位は優勝回数などに数えない)
+  const mid = pass && (!last || k === 'zy');
   d.pending = false;
-  ikuKit(d); d.buff.pin = 0;
-  const prize = rank === 1 ? 800 : rank <= 3 ? 500 : 100; d.money += prize;
-  const up = rank === 1 && (k === 'chiku' || k === 'zf') ? 1 : 0; // 大きい大会で勝つと伸びる
-  ikuAll(up);
-  ikuMood(rank <= 3 ? 1 : -1);
-  const pass = rank <= (IKU_PASS[k] || 0);
+  ikuKit(d);
+  d.hist.push({ y: d.y, m, k, name, rank, time: time || null, ...(mid ? { mid: true } : {}) });
+  const r = d.rival, beat = r.last;
+  delete r.last;
+  if (mid && !last) {
+    d.rd = rd + 1;
+    ikuText = `${name} ${rank}着　${rounds[rd + 1]}へ進出`;
+    ikuSay('', ikuText);
+    ikuSay('顧問', rank === 1 ? 'いい走りだ。次も落ち着いていけ。' : '通過だ。次はもう一段上げていけ。');
+    saveP();
+    return ikuText;
+  }
+  d.rd = 0; d.buff.pin = 0;
   if (IKU_PASS[k]) d.q[k] = pass;
-  let skill = '';
-  if (rank === 1) {
+  const won = rank === 1 && !mid;
+  let prize = 0, up = 0, skill = '';
+  if (!mid) {
+    prize = won ? 800 : last && rank <= 3 ? 500 : 100; d.money += prize;
+    up = won && (k === 'chiku' || final) ? 1 : 0; // 大きい大会で勝つと伸びる
+    ikuAll(up);
+    ikuMood(last && rank <= 3 ? 1 : -1);
+  }
+  if (won) {
     d.wins++;
     const rest = Object.keys(GOOD).filter(x => !d.ab.includes(x));
     if (d.ab.length < 2 && rest.length && (final || (k === 'chiku' || k === 'aki') && Math.random() < 0.5)) { const x = ikuPick(rest); d.ab.push(x); skill = `　特技「${GOOD[x][0]}」を覚えた`; }
   }
-  d.hist.push({ y: d.y, m, k, name, rank, time: time || null });
-  ikuText = `${name} ${rank}着${up ? `　全能力+${up}` : ''}${skill}　こづかい+${prize}円`;
+  ikuText = mid ? `${name} ${rank}着　決勝へ進出` : `${name} ${rank}着${up ? `　全能力+${up}` : ''}${skill}　こづかい+${prize}円`;
   ikuSay('', ikuText);
   const next = { ken: '地区予選', chiku: '全国大会', zy: '決勝', sk: '新人戦の地区大会' }[k];
   if (next) ikuSay('顧問', pass ? `よくやった！ ${next}進出だ。` : 'ここまでか。悔しさは次の練習で返せ。');
   else if (final) ikuSay('顧問', rank === 1 ? '日本一だ…！ お前は本当にすごい選手になった。' : rank <= 3 ? '全国の表彰台だ。胸を張れ。' : '全国の決勝で走った。それは誰にも消せない。');
-  else ikuSay('顧問', rank === 1 ? '文句なしだ。' : rank <= 3 ? '悪くない。まだ速くなれる。' : '課題が見えたな。');
-  const r = d.rival;
-  if (r.last !== undefined) {
-    if (r.last) { r.w++; ikuSay(r.name, ikuPick(['…次は負けない。', 'やるな。でもこれで終わりじゃないぞ。', '背中を見せられたのは久しぶりだ。'])); }
+  else ikuSay('顧問', !last ? '決勝には届かなかったな。次は残るぞ。' : won ? '文句なしだ。' : rank <= 3 ? '悪くない。まだ速くなれる。' : '課題が見えたな。');
+  if (!mid && beat !== undefined) {
+    if (beat) { r.w++; ikuSay(r.name, ikuPick(['…次は負けない。', 'やるな。でもこれで終わりじゃないぞ。', '背中を見せられたのは久しぶりだ。'])); }
     else { r.l++; ikuSay(r.name, ikuPick(['まだまだだな。', '次はもっと本気で来いよ。', '俺の背中、覚えとけ。'])); }
-    delete r.last;
   }
-  d.hp = ikuCl(d.hp + 20, 0, 100);
+  if (!mid) d.hp = ikuCl(d.hp + 20, 0, 100);
   ikuNext();
   return ikuText;
 }
 function ikuBest(h) { const t = h.filter(x => x.time).map(x => x.time); return t.length ? Math.min(...t) : null; }
-function ikuTitle(h) {
+function ikuTitle(all) {
+  const h = all.filter(x => !x.mid || x.k === 'zy');
   const f = h.filter(x => x.k === 'zf');
-  return f.some(x => x.rank === 1) ? '高校日本一' : f.some(x => x.rank <= 3) ? '全国表彰台' : f.length ? '全国ファイナリスト' : h.some(x => x.k === 'zy') ? '全国出場' : h.some(x => x.k === 'chiku') ? '地区予選進出' : h.some(x => x.rank <= 3) ? '県の実力者' : '走り抜いた3年間';
+  return f.some(x => x.rank === 1) ? '高校日本一' : f.some(x => x.rank <= 3) ? '全国表彰台' : f.length ? '全国ファイナリスト' : h.some(x => x.k === 'zy') ? '全国出場' : h.some(x => x.k === 'chiku') ? '地区予選進出' : h.some(x => !x.mid && x.rank <= 3) ? '県の実力者' : '走り抜いた3年間';
 }
 function ikuGraduate() {
   const d = P.iku, c = { id: newId(), gift: d.gift, name: d.name, iv: { ...d.iv }, ab: [...d.ab], drive: rnd(18, 24), type: d.type, cm: d.cm, hair: d.hair, haircolor: d.haircolor, skin: d.skin, ikusei: true };
@@ -10668,13 +10695,13 @@ function ikuGraduate() {
 }
 // 引退の場面
 function ikuEnding(E) {
-  const best = ikuBest(E.hist), champ = E.hist.some(x => x.k === 'zf' && x.rank === 1), top = E.hist.filter(x => x.rank === 1).length;
-  const marks = E.hist.filter(x => x.rank <= 3 || ['zy', 'zf'].includes(x.k)).slice(-6);
+  const best = ikuBest(E.hist), champ = E.hist.some(x => x.k === 'zf' && x.rank === 1), top = E.hist.filter(x => !x.mid && x.rank === 1).length;
+  const marks = E.hist.filter(x => !x.mid && (x.rank <= 3 || ['zy', 'zf'].includes(x.k))).slice(-6);
   const pages = [
     { sc: 'evening', pose: 'stand', who: '', text: '10月。最後のレースが終わった。' },
     { sc: 'evening', pose: 'stand', who: '', text: '誰もいなくなったグラウンドに、もう一度だけ立ってみる。' },
     { sc: 'evening', pose: 'last', who: '', text: '何千回も走った100m。最後の1本は、タイムを計らなかった。' },
-    ...(marks.length ? marks : E.hist.slice(-3)).map(h => ({ sc: h.m.startsWith('4') ? 'spring' : /^(6|7|8)/.test(h.m) ? 'summer' : 'autumn', pose: 'stand', memo: h })),
+    ...(marks.length ? marks : E.hist.filter(x => !x.mid).slice(-3)).map(h => ({ sc: h.m.startsWith('4') ? 'spring' : /^(6|7|8)/.test(h.m) ? 'summer' : 'autumn', pose: 'stand', memo: h })),
     { sc: 'club', pose: 'sit', who: '顧問', text: champ ? '日本一の選手を教えられた。俺の一生の自慢だ。' : E.hist.some(x => x.k === 'zy') ? '全国まで連れて行ってくれて、ありがとうな。' : '最後まで逃げなかった。それが一番の記録だ。' },
     { sc: 'club', pose: 'sit', who: E.rival.name, text: E.rival.w > E.rival.l ? `結局、${E.rival.w}勝${E.rival.l}敗でお前の勝ち越しか。…大学で取り返す。` : E.rival.w === E.rival.l ? `${E.rival.w}勝${E.rival.l}敗。決着はまた今度だ。` : `${E.rival.l}勝${E.rival.w}敗で俺の勝ちだ。でも、お前がいたから速くなれた。` },
     { sc: 'club', pose: 'sit', who: '後輩', text: '先輩のスパイクの音、ずっと覚えてます。今度は僕が走ります。' },
@@ -10715,7 +10742,7 @@ setupEntities = function () {
   cpus.forEach((r, n) => {
     r.paced = Math.min(r.paced || 0, 0.25);
     r.ikuRival = rivalHere && n === 0;
-    const T = (r.ikuRival ? rt : times[n - (rivalHere ? 1 : 0)]) + ikuR(-0.03, 0.03) + 0.31;
+    const T = (r.ikuRival ? rt : times[n - (rivalHere ? 1 : 0)]) + ikuSlack() + ikuR(-0.03, 0.03) + 0.31;
     r.accelFactor = 0.7;
     const a = r.accelFactor * 1.18;
     r.topSpeed = 100 / (T - (1 - Math.exp(-a * T)) / a);
@@ -10734,7 +10761,8 @@ startMatch = function () {
   ikuStartMatch();
   if (!ikuRace) return;
   P.iku.pending = true; saveP();
-  const title = `${P.iku.y}年 ${IKU_MEET[ikuE()[1]]}`;
+  game.ikuRound = ikuRound() || 'タイムレース';
+  const title = `${P.iku.y}年 ${IKU_MEET[ikuE()[1]]}${ikuRound() ? ` ${ikuRound()}` : ''}`;
   document.getElementById('hud-event-name').textContent = title;
   lobby.innerHTML = `<div style="font-size:22px;color:#ffb52e">${title}</div>`
     + game.runners.slice().sort((a, b) => a.laneNum - b.laneNum).map(r => `<div style="color:${r.isPlayer ? '#4ade80' : r.ikuRival ? '#ff7a6a' : '#fff'}">${r.laneNum}レーン　${esc(r.name)}（${esc(r.pref || '')}）</div>`).join('');
@@ -11067,7 +11095,7 @@ function ikuItems() {
   const d = P.iku, shop = ikuBag === 'shop';
   const list = Object.entries(IKU_ITEM).filter(([id]) => shop || d.bag[id]);
   const off = id => shop ? d.money < IKU_ITEM[id][1] || (d.bag[id] || 0) >= 9
-    : (id === 'drink' && d.hp >= 100) || (id === 'patch' && !d.hurt) || (id === 'pin' && d.buff.pin) || (id === 'charm' && d.mood >= 4);
+    : (id === 'drink' && d.hp >= 100) || (id === 'patch' && !d.hurt) || (id === 'pin' && d.buff.pin) || (id === 'protein' && d.buff.boost > 0) || (id === 'tape' && d.buff.guard > 0) || (id === 'charm' && d.mood >= 4);
   return `<div class="veil dim"></div><div class="card bag"><div class="tabs"><button class="tab ${shop ? '' : 'on'}" data-tab="use">持ち物</button><button class="tab ${shop ? 'on' : ''}" data-tab="shop">購買</button><span class="money">${ikuIcon('coin', '#d39b00', 18)}${d.money}円</span><button class="yb" data-tab="">閉じる</button></div>
 <div class="items">${list.length ? list.map(([id, it]) => `<button class="it" data-${shop ? 'buy' : 'use'}="${id}" ${off(id) ? 'disabled' : ''}><i>${ikuIcon(it[3], '#14213d', 30)}</i><b>${it[0]}</b><small>${it[2]}</small><em>${shop ? `${it[1]}円${d.bag[id] ? `　所持${d.bag[id]}` : ''}` : `×${d.bag[id]}　使う`}</em></button>`).join('') : '<div class="ys">何も持っていません。購買で買えます。</div>'}</div></div>`;
 }
@@ -11086,7 +11114,7 @@ function drawIku() {
   if (E) {
     const p = ikuEnding(E);
     if (p.memo) h = `<div class="memo"><small>思い出</small><b>${p.memo.y}年 ${p.memo.m}</b><p>${p.memo.name}</p><strong>${p.memo.rank}着${p.memo.time ? `　${p.memo.time.toFixed(2)}` : ''}</strong></div><div class="tap" data-end="1">画面をタップ</div>`;
-    else if (p.board) h = `<div class="card end"><div class="yh">${esc(E.name)}　${E.gift || ''}　引退記念</div><div class="title">${ikuTitle(E.hist)}</div><div class="cols"><div>${ikuStats(E.iv, E.g)}</div><div class="rec"><p>自己ベスト<b>${p.board.best ? p.board.best.toFixed(2) : '--.--'}</b></p><p>優勝<b>${p.board.top}回</b></p><p>出場<b>${E.hist.length}試合</b></p><p>${esc(E.rival.name)}に<b>${E.rival.w}勝${E.rival.l}敗</b></p></div></div><button class="yb on big" data-locker="1">ロッカーに迎える</button></div>`;
+    else if (p.board) h = `<div class="card end"><div class="yh">${esc(E.name)}　${E.gift || ''}　引退記念</div><div class="title">${ikuTitle(E.hist)}</div><div class="cols"><div>${ikuStats(E.iv, E.g)}</div><div class="rec"><p>自己ベスト<b>${p.board.best ? p.board.best.toFixed(2) : '--.--'}</b></p><p>優勝<b>${p.board.top}回</b></p><p>出場<b>${E.hist.filter(x => !x.mid).length}試合</b></p><p>${esc(E.rival.name)}に<b>${E.rival.w}勝${E.rival.l}敗</b></p></div></div><button class="yb on big" data-locker="1">ロッカーに迎える</button></div>`;
     else h = ikuMsgBox(p).replace('data-next', 'data-end');
     if (!p.board) h += '<div class="veil"></div>';
   } else if (!d) {
@@ -11106,7 +11134,7 @@ function drawIku() {
       h += `<div class="side"><div class="nm">${clean(d.name)}<b style="background:${ikuGiftOf(d.gift)[1]}">${d.gift}</b></div><div class="sts">${ikuStats(d.iv, d.g)}</div><div class="wallet">${ikuIcon('coin', '#d39b00', 16)}<span>こづかい</span><b>${d.money}円</b></div></div>${chips ? `<div class="chips">${chips}</div>` : ''}`;
       const bagBtn = `<button class="cmd" data-bag="use" style="--c:#6a5acd">${ikuIcon('bag', '#fff', 26)}<b>道具</b><small>購買</small></button>`;
       if (ikuQ.length) h += ikuMsgBox(ikuQ[0]);
-      else if (meet) h += `<div class="bottom meet"><div><small>${d.y}年 ${m}</small><b>${IKU_MEET[k]}</b><span>${IKU_PASS[k] ? `${IKU_PASS[k]}着以内で次へ進む` : k === 'zf' ? '勝てば高校日本一' : '100mを走る'}</span></div>${bagBtn}<button class="yb on big" data-race="1">スタート地点へ</button></div>`;
+      else if (meet) h += `<div class="bottom meet"><div><small>${d.y}年 ${m}</small><b>${IKU_MEET[k]}${ikuRound() ? ` ${ikuRound()}` : ''}</b><span>${ikuNeed() ? `${ikuNeed()}着以内で${ikuRounds(k)[(d.rd || 0) + 1] || { ken: '地区予選', chiku: '全国大会', zy: '決勝', sk: '地区大会' }[k]}へ` : k === 'zf' ? '勝てば高校日本一' : '100mを走る'}</span></div>${bagBtn}<button class="yb on big" data-race="1">スタート地点へ</button></div>`;
       else h += `<div class="bottom">${d.hurt ? `<button class="cmd wide" data-do="5" style="--c:#3bb3b0">${ikuIcon('patch', '#fff', 26)}<b>治療する</b><small>練習はお休み</small></button>` : menu.map((x, i) => `<button class="cmd" data-do="${i}" style="--c:${IKU_COL[i]}">${ikuIcon(icons[i], '#fff', 26)}<b>${x[0]}</b><small>体力${x[3]}</small></button>`).join('') + `<button class="cmd" data-do="5" style="--c:#1f9e9b">${ikuIcon('rest', '#fff', 26)}<b>休む</b><small>調子↑↑</small></button><button class="cmd" data-do="6" style="--c:#d858a8">${ikuIcon('play', '#fff', 26)}<b>遊ぶ</b><small>調子↑</small></button>`}${bagBtn}</div>
 <button class="yb quit" data-quit="1">${ikuQuit ? 'もう一度押すと退部（消えます）' : '退部'}</button>`;
       if (ikuBag && !ikuQ.length) h += ikuItems();
