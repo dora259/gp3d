@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1230-11200</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1230-11300</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -6441,6 +6441,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 125, date: '12/30', title: 'ご意見を送れます', items: ['設定の「ご意見・不具合を送る」から、制作者に意見を送れるようになりました'] },
   { id: 123, date: '12/30', title: '150mと日本選手権', items: ['150mを追加しました', '育成に日本選手権を追加しました（6月上旬・参加標準記録10秒21）', '育成のPBランキングを学年別でも見られるようにしました', '走り幅跳び用のスパイクを6種類追加しました', '育成の道具にカフェインを追加しました'] },
   { id: 122, date: '12/30', title: '安全対策', items: ['写真はフレンドだけが読める場所に移しました', '名前に本名、所属に学校名は入れないでください', '新しく始めた人は、10回完走するとランキングに載ります（今遊んでいる人はそのままです）', '引き継ぎコードの形式を変えました。前に作ったコードは使えないので、必要な人は作り直してください（復元コードはそのまま使えます）'] },
   { id: 121, date: '12/30', title: '画面の拡大とヘルプ', items: ['2本指やダブルタップで画面が拡大されないようにしました', 'ヘルプに、画面の向きのロック中の遊び方と、スクショや小窓が縦向きになる理由を書きました'] },
@@ -7042,7 +7043,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1230-11200';
+const UI_VER = '1230-11300';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8988,7 +8989,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1230-11200';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1230-11300';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
@@ -11241,7 +11242,7 @@ showLocker = function () {
 // ===== データの削除 (サーバーの記録・匿名アカウント・この端末の保存) =====
 const delPanel = panel(); delPanel.style.zIndex = 97;
 async function delPaths() {
-  const id = online.id, list = [`ranking/${id}`, `cards/${id}`, `faces/${id}`, ...Array.from({ length: 60 }, (_, i) => `stats/${statDay(i)}/${id}`)];
+  const id = online.id, list = [`ranking/${id}`, `cards/${id}`, `faces/${id}`, `feedback/${id}`, ...Array.from({ length: 60 }, (_, i) => `stats/${statDay(i)}/${id}`)];
   ['t60-board', 't150-board', 'dan-board', 'iku-board', 'meet-rec', 'report-box', 'face-board', ...Object.keys(GH_EV).map(k => 'ghost-' + k)].forEach(r => list.push(`rooms/${r}/${id}`));
   for (let n = 1; n <= seaNum(); n++) list.push(`rooms/${seaKey(n)}/${id}`);
   // 引き継ぎ用の自動保存 (暗号の機能がない環境では、保存もされていない)
@@ -11740,6 +11741,54 @@ window.addEventListener('load', () => {
     b.className = 'bkbtn'; b.textContent = '遊んだ人数'; b.onclick = statShow;
     body.append(b);
   }, 2000);
+});
+
+// ===== ご意見: プレイヤーから制作者へ。読めるのは制作者だけ(サーバーのルールで制限) =====
+document.head.insertAdjacentHTML('beforeend', `<style>.bkbox textarea{box-sizing:border-box;width:100%;height:84px;margin:6px 0 2px;padding:8px;background:#151a15;border:2px solid #555d66;border-radius:6px;color:#7dff8a;font:16px/1.5 var(--gf,'DotGothic16'),monospace;-webkit-user-select:text;user-select:text;touch-action:auto;resize:none}
+.bkbox .fblist{max-height:58vh;overflow-y:auto;text-align:left;touch-action:pan-y pan-x}.bkbox .fblist p{margin:0;padding:6px 0;border-bottom:1px solid #333a33;white-space:pre-wrap;word-break:break-all;-webkit-user-select:text;user-select:text}.bkbox .fblist small{color:#ffb52e;display:block}</style>`);
+let fbLast = 0;
+function fbOpen() {
+  const box = bkOpen('<h3>ご意見・不具合</h3><textarea maxlength="300" placeholder="気になったこと、ほしい機能など"></textarea><div data-a="msg" style="color:#7dff8a;min-height:20px;font-size:12px">制作者だけが読めます</div><button class="bkbtn" data-a="no">閉じる</button><button class="bkbtn go" data-a="send">送る</button>');
+  const area = box.querySelector('textarea'), msg = box.querySelector('[data-a="msg"]'), send = box.querySelector('[data-a="send"]');
+  box.querySelector('[data-a="no"]').onclick = () => box.remove();
+  send.onclick = async () => {
+    const text = area.value.trim();
+    if (!text) { msg.textContent = '内容を書いてください'; return; }
+    if (Date.now() - fbLast < 60000) { msg.textContent = '続けて送る場合は1分あけてください'; return; }
+    send.disabled = true; msg.textContent = '送っています…';
+    try {
+      if (!(await rankConnect) || !online.auth) throw 0;
+      const r = await fetch(`${online.base}/feedback/${online.id}/${Date.now()}.json?auth=${await online.auth()}`, { method: 'PUT', body: JSON.stringify({ text: text.slice(0, 300), name: String(PF.name || '').slice(0, 10), ver: UI_VER, ts: { '.sv': 'timestamp' } }) });
+      if (!r.ok) throw 0;
+      fbLast = Date.now(); area.value = ''; msg.textContent = '送りました。ありがとう！';
+    } catch (e) { msg.textContent = '送れませんでした。時間をおいて試してください'; }
+    send.disabled = false;
+  };
+}
+async function fbShow() {
+  const box = bkOpen('<h3>届いたご意見</h3><div class="fblist" data-a="list">読み込み中…</div><button class="bkbtn" data-a="no">閉じる</button>');
+  box.querySelector('[data-a="no"]').onclick = () => box.remove();
+  const list = box.querySelector('[data-a="list"]');
+  try {
+    if (!(await rankConnect) || !online.auth) throw 0;
+    const r = await fetch(`${online.base}/feedback.json?auth=${await online.auth()}`, { cache: 'no-store' });
+    if (!r.ok) throw 0;
+    const rows = Object.values(await r.json() || {}).flatMap(u => Object.values(u || {})).sort((a, b) => b.ts - a.ts).slice(0, 100);
+    list.textContent = rows.length ? '' : 'まだ届いていません';
+    rows.forEach(v => {
+      const p = document.createElement('p'), h = document.createElement('small'), d = new Date(v.ts);
+      h.textContent = `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}　${v.name || '名前なし'}　ver ${v.ver || '?'}`;
+      p.append(h, document.createTextNode(String(v.text || ''))); list.append(p);
+    });
+  } catch (e) { list.textContent = '読み込めませんでした（サーバーのルールを確認）'; }
+}
+window.addEventListener('load', () => {
+  const add = (label, fn) => { const b = document.createElement('button'); b.className = 'bkbtn'; b.textContent = label; b.onclick = fn; document.getElementById('set-body').append(b); };
+  const t = setInterval(() => {
+    if (!document.getElementById('set-body')) return;
+    clearInterval(t); add('ご意見・不具合を送る', fbOpen);
+    const o = setInterval(() => { if (!online.id) return; clearInterval(o); if (codeOf(online.id) === STAT_OWNER) add('届いたご意見', fbShow); }, 2000);
+  }, 1500);
 });
 
 // ===== ランキングは10回完走してから (アカウントを大量に作って埋められないように) =====
