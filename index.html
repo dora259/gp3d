@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1230-10450</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1230-10460</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -4860,6 +4860,8 @@ const soBtn = document.createElement('button');
 soBtn.id = 'menu-mode-sotai';
 soBtn.innerHTML = '<div></div><div>高校4継</div><div class="font-mono-num text-amber-300">高校対抗</div>';
 relayBtn.after(soBtn);
+// 高校4継は入り口を閉じた (記録やバッジはそのまま残る)
+soBtn.style.setProperty('display', 'none', 'important');
 const soPanel = panel();
 function showSchools() {
   soPanel.style.display = 'block';
@@ -6383,6 +6385,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 117, date: '12/30', title: '通信を軽くしました', items: ['読み込むデータを大きく減らしました', 'ランキングの他の人の記録は、反映まで最大10分ほどかかることがあります', '高校4継はお休みにしました（記録とバッジは残ります）', 'バッジの文字が暗く見えることがあるのを直しました'] },
   { id: 116, date: '12/30', title: 'トルソー', items: ['選手ごとに違うトルソーになりました（ロッカーの選手編集で変えられます）'] },
   { id: 115, date: '12/30', title: 'リレーの受け渡し', items: ['次の走者が前傾したままバトンを受けるようになりました', '結果画面の対抗戦の点数をなくしました'] },
   { id: 114, date: '12/30', title: 'ランキングの不正対策など', items: ['ありえない速さの記録は、サーバーが受け付けないようにしました', '遊んでいる人数を数えるため、遊んだ日を1日1回送るようになりました (データの扱いの説明も更新)'] },
@@ -6777,7 +6780,7 @@ const BADGES = [
   ['ach25', '★', '実績ハンター', 'green', '実績を25個達成', () => Object.keys(P.done).length >= 25],
   ['start', '走', 'はじめの一歩', 'bronze', 'はじめて完走する', () => num('races') >= 1]
 ];
-let badgeHex = (b, size = 34) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" style="filter:drop-shadow(0 1px 2px #000a)"><title>${b[2]}</title><path d="M12 .8l10 5.700v11L12 23.200 2 17.500v-11z" fill="${G(b[3])}" stroke="#fff" stroke-width="1.100"/><text x="12" y="${b[1].length > 2 ? 14.8 : 15.6}" font-size="${b[1].length > 2 ? 7.5 : 10}" font-weight="900" text-anchor="middle" fill="#111827" stroke="#fff" stroke-width="2" paint-order="stroke">${b[1]}</text>${b[0] === 'dev' || b[1] === 'WR' ? star(18, 5, 4) : ''}</svg>`;
+let badgeHex = (b, size = 34) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" style="filter:drop-shadow(0 1px 2px #000a);text-shadow:none"><title>${b[2]}</title><path d="M12 .8l10 5.700v11L12 23.200 2 17.500v-11z" fill="${G(b[3])}" stroke="#fff" stroke-width="1.100"/><text x="12" y="${b[1].length > 2 ? 14.8 : 15.6}" font-size="${b[1].length > 2 ? 7.5 : 10}" font-weight="900" text-anchor="middle" fill="#111827" stroke="#fff" stroke-width="2" paint-order="stroke">${b[1]}</text>${b[0] === 'dev' || b[1] === 'WR' ? star(18, 5, 4) : ''}</svg>`;
 // [ID, 名前, レア度, CSS]
 const BGS = [['navy', 'ネイビー', 'N', 'linear-gradient(120deg,#0f172a,#1e3a8a)'], ['track', 'タータン', 'N', 'repeating-linear-gradient(168deg,#b91c1c 0 16px,#fff6 16px 18px)'], ['turf', '芝生', 'N', 'repeating-linear-gradient(90deg,#166534 0 26px,#15803d 26px 52px)'],
   ['sky', '青空', 'R', 'linear-gradient(#38bdf8,#1d4ed8)'], ['sunset', '夕焼け', 'R', 'linear-gradient(120deg,#7c3aed,#f43f5e,#f59e0b)'], ['sakura', '桜', 'R', 'radial-gradient(circle at 15% 30%,#fff9 0 6px,transparent 7px),radial-gradient(circle at 70% 70%,#fff9 0 5px,transparent 6px),radial-gradient(circle at 88% 20%,#fff9 0 8px,transparent 9px),linear-gradient(#f9a8d4,#db2777)'],
@@ -6969,7 +6972,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1230-10450';
+const UI_VER = '1230-10460';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8901,38 +8904,84 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1230-10450';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1230-10460';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
-// ===== 通信を軽くする: 全員分のバナー(cards)は30分に1回だけ。あとはフレンドと招待だけを読む
+// ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
 const netFetch = window.fetch.bind(window);
-const CARD_FULL = 30 * 60000, CARD_OPEN = 2 * 60000, CARD_FRIEND = 5 * 60000, CARD_INV = 14000;
+const CARD_FULL = 7 * 86400000, CARD_FRIEND = 10 * 60000, CARD_BOX = 18000, CARD_ON = 25000, CARD_RETRY = 6 * 3600000, BOARD_TTL = 10 * 60000;
+const BOARD = /^\/(ranking|rooms\/(t60-board|dan-board|iku-board|meet-rec|season-\d{6}))(\/([\w-]+))?\.json$/;
 let cc = null, ccBusy = null, ccFresh = false, ccStored = false;
-const ccTried = {};
+const ccTried = {}, boards = {};
 const getJson = async path => { const r = await netFetch(`${online.base}/${path}.json`, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); return r.json(); };
-const ccSave = async () => { try { await (await caches.open('tfgp-cards')).put('/tfgp-cards.json', new Response(JSON.stringify(cc))); } catch (e) {} };
-const ccRead = async () => { try { const r = await (await caches.open('tfgp-cards')).match('/tfgp-cards.json'); return r ? await r.json() : null; } catch (e) { return null; } };
+const jsonRes = v => new Response(JSON.stringify(v), { status: 200, headers: { 'Content-Type': 'application/json' } });
+const keep = async (key, v) => { try { await (await caches.open('tfgp-cards')).put(key, jsonRes(v)); } catch (e) {} };
+const kept = async key => { try { const r = await (await caches.open('tfgp-cards')).match(key); return r ? await r.json() : null; } catch (e) { return null; } };
+const ccSave = () => keep('/tfgp-cards.json', cc);
 const ccOne = async id => { try { const v = await getJson('cards/' + id); if (v) cc.all[id] = v; else delete cc.all[id]; } catch (e) {} };
+const ccMany = async ids => { for (let i = 0; i < ids.length; i += 20) await Promise.all(ids.slice(i, i + 20).map(ccOne)); };
+const validId = id => typeof id === 'string' && /^[\w-]+$/.test(id);
+// 自分あての知らせ箱 (申請・承認・招待があった相手だけが書き込む)。変わった人のカードだけ読み直す
+async function ccInbox() {
+  const box = await netFetch(`${online.base}/rooms/rq-${online.id}.json?auth=${await online.auth()}`, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!box) return;
+  cc.box = cc.box || {};
+  const ids = Object.keys(box).filter(id => validId(id) && box[id] && box[id].at !== cc.box[id]).slice(0, 40);
+  if (!ids.length) return;
+  await ccMany(ids);
+  ids.forEach(id => { if (cc.all[id]) cc.box[id] = box[id].at; });
+  ccSave();
+}
+// 相手に関係する内容が変わったら、相手の知らせ箱に印を置く
+async function ping(card) {
+  let sent = {};
+  try { sent = JSON.parse(localStorage.getItem('gp3d_ping')) || {}; } catch (e) {}
+  const has = (v, id) => Array.isArray(v) && v.includes(id);
+  const ids = [...new Set([...(card.req || []), ...(card.friends || []), card.inv && card.inv.to])].filter(id => validId(id) && id !== online.id);
+  for (const id of ids) {
+    const mark = [has(card.req, id), has(card.friends, id), card.inv && card.inv.to === id ? card.inv.at : ''].join();
+    if (sent[id] === mark) continue;
+    try {
+      const r = await netFetch(`${online.base}/rooms/rq-${id}/${online.id}.json?print=silent&auth=${await online.auth()}`, { method: 'PUT', body: JSON.stringify({ at: { '.sv': 'timestamp' } }) });
+      if (r.ok) sent[id] = mark;
+    } catch (e) {}
+  }
+  try { localStorage.setItem('gp3d_ping', JSON.stringify(sent)); } catch (e) {}
+}
 // 失敗したときだけ、サーバーの返事をそのまま返す
 async function ccLoad(fresh) {
-  if (!ccStored) { ccStored = true; const s = await ccRead(); if (s && s.all && !cc) cc = s; }
+  if (!ccStored) { ccStored = true; const s = await kept('/tfgp-cards.json'); if (s && s.all && !cc) cc = s; }
   const now = Date.now();
-  if (!cc || cc.me !== online.id || now - cc.at > (fresh ? CARD_OPEN : CARD_FULL)) {
+  if (!cc || cc.me !== online.id || now - cc.at > CARD_FULL) {
     const r = await netFetch(online.base + '/cards.json', { cache: 'no-store' });
     if (!r.ok) return r;
-    cc = { me: online.id, at: now, fat: now, it: now, all: await r.json() || {} };
+    cc = { me: online.id, at: now, fat: now, all: await r.json() || {}, box: {} };
+    await ccInbox();
     ccSave(); return null;
   }
-  const ids = [...new Set([...P.friends, ...(P.sent || [])])].filter(id => /^[\w-]+$/.test(id));
-  if (fresh || now - cc.fat > CARD_FRIEND) { cc.fat = cc.it = now; await Promise.all(ids.map(ccOne)); ccSave(); }
-  else if (now - cc.it > CARD_INV) {
+  const ids = [...new Set([...P.friends, ...(P.sent || [])])].filter(validId);
+  if (fresh || now - cc.fat > CARD_FRIEND) { cc.fat = now; await ccMany(ids); ccSave(); }
+  if (fresh || !(now - cc.bx < CARD_BOX)) { cc.bx = now; await ccInbox(); }
+  // オンラインかどうかは、フレンド画面を開いている間だけ読む
+  if (frPanel.style.display === 'block' && !(now - cc.it < CARD_ON)) {
     cc.it = now;
-    await Promise.all(ids.filter(id => cc.all[id]).map(async id => {
-      try { const [inv, seen, on] = await Promise.all(['inv', 'seen', 'on'].map(k => getJson(`cards/${id}/${k}`)));
-        Object.entries({ inv, seen, on }).forEach(([k, v]) => { if (v === null) delete cc.all[id][k]; else cc.all[id][k] = v; }); } catch (e) {}
+    await Promise.all(P.friends.filter(id => validId(id) && cc.all[id]).map(async id => {
+      try { const [seen, on] = await Promise.all(['seen', 'on'].map(k => getJson(`cards/${id}/${k}`)));
+        Object.entries({ seen, on }).forEach(([k, v]) => { if (v === null) delete cc.all[id][k]; else cc.all[id][k] = v; }); } catch (e) {}
     }));
   }
   return null;
+}
+// ランキングに、まだ読んでいない人がいたら、その人の分だけ読む
+async function ccRows(rows) {
+  if (!cc) return;
+  const now = Date.now();
+  const need = Object.keys(rows || {}).filter(id => validId(id) && !(cc.all[id] && cc.all[id].d2) && !(now - ccTried[id] < CARD_RETRY));
+  if (!need.length) return;
+  need.forEach(id => { ccTried[id] = now; });
+  await ccMany(need);
+  need.forEach(id => { if (cc.all[id]) cards[id] = cc.all[id]; });
+  ccSave();
 }
 window.fetch = async (url, opt) => {
   const u = String(url), method = (opt && opt.method) || 'GET';
@@ -8941,25 +8990,71 @@ window.fetch = async (url, opt) => {
   if (method === 'GET' && u === online.base + '/cards.json') {
     if (!ccBusy) { ccBusy = ccLoad(ccFresh).finally(() => { ccBusy = null; }); ccFresh = false; }
     const bad = await ccBusy;
-    return bad ? bad.clone() : new Response(JSON.stringify(cc.all), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    return bad ? bad.clone() : jsonRes(cc.all);
   }
   const own = path.match(/^\/cards\/([\w-]+)\.json$/);
   if (own && method !== 'GET') {
     // 送った内容は返してもらわない (通信量を減らす)
     const res = await netFetch(method === 'PUT' ? u + (u.includes('?') ? '&' : '?') + 'print=silent' : u, opt);
-    if (res.ok && cc) { if (method === 'DELETE') delete cc.all[own[1]]; else if (method === 'PUT') { const v = JSON.parse(opt.body); if (v.seen) v.seen = Date.now(); cc.all[own[1]] = v; } }
+    if (res.ok && method === 'PUT') { const v = JSON.parse(opt.body); ping(v); if (v.seen) v.seen = Date.now(); if (cc) cc.all[own[1]] = v; }
+    if (res.ok && method === 'DELETE' && cc) delete cc.all[own[1]];
+    return res;
+  }
+  const m = path.match(BOARD);
+  if (!m) return netFetch(url, opt);
+  const key = '/board/' + m[1], whole = !m[4];
+  if (method === 'GET') {
+    // 通信チェックと部分的な読み込みは、いつもサーバーから読む
+    if (!whole || /[?&](shallow|orderBy)=/.test(u) || (typeof netPanel !== 'undefined' && netPanel.style.display === 'block')) return netFetch(url, opt);
+    const b = boards[key] || (boards[key] = await kept(key));
+    const ttl = m[1] === 'ranking' && rankPanel.style.display === 'block' ? 5 * 60000 : BOARD_TTL;
+    if (b && b.me === online.id && Date.now() - b.at < ttl) { await ccRows(b.rows); return jsonRes(b.rows); }
+    const res = await netFetch(url, opt);
+    if (res.ok) {
+      try { const rows = await res.clone().json(); boards[key] = { me: online.id, at: Date.now(), rows }; keep(key, boards[key]); await ccRows(rows); } catch (e) {}
+    }
     return res;
   }
   const res = await netFetch(url, opt);
-  // ランキングに、まだ読んでいない人がいたら、その人の分だけ読む
-  if (method === 'GET' && res.ok && cc && /^\/(ranking|rooms\/(t60-board|dan-board|iku-board|meet-rec|season-\d{6}))\.json$/.test(path)) {
-    try {
-      const rows = await res.clone().json(), now = Date.now();
-      const need = Object.keys(rows || {}).filter(id => /^[\w-]+$/.test(id) && !(cc.all[id] && cc.all[id].d2) && !(now - ccTried[id] < CARD_FRIEND)).slice(0, 40);
-      await Promise.all(need.map(async id => { ccTried[id] = now; await ccOne(id); if (cc.all[id]) cards[id] = cc.all[id]; }));
-    } catch (e) {}
+  // 自分の分を書いたら、手元の控えにも反映する
+  const b = boards[key] || (boards[key] = await kept(key));
+  if (res.ok && b && b.rows && m[4]) {
+    if (method === 'DELETE') delete b.rows[m[4]];
+    else try { const v = JSON.parse(opt.body, (k, x) => x && x['.sv'] ? Date.now() : x); b.rows[m[4]] = method === 'PATCH' ? { ...b.rows[m[4]], ...v } : v; } catch (e) {}
+    keep(key, b);
   }
   return res;
+};
+// ほかの人のプロフィールを開いたら、その人の分は読み直す (控えが古いことがあるため)
+const showKept = showPlayer;
+let shownId = null;
+const freshAt = {};
+showPlayer = function (id) {
+  shownId = id;
+  showKept(id);
+  if (!cc || !validId(id) || id === online.id || Date.now() - freshAt[id] < CARD_FRIEND) return;
+  freshAt[id] = Date.now();
+  const before = JSON.stringify(cc.all[id]);
+  ccOne(id).then(() => {
+    if (!cc.all[id]) return;
+    cards[id] = cc.all[id];
+    if (JSON.stringify(cc.all[id]) !== before && shownId === id && profPanel.style.display === 'block') showPlayer(id);
+  });
+};
+// フレンドコードで探すときは、手元にない人もサーバーから探す
+const pressLocal = frPanel.onclick;
+frPanel.onclick = async e => {
+  const b = e.target.closest('button');
+  if (b && b.dataset.a === 'add' && cc) {
+    const code = frPanel.querySelector('#fr-code').value.trim().toUpperCase();
+    if (code && !Object.keys(cards).some(k => codeOf(k) === code)) {
+      try {
+        const id = Object.keys(await netFetch(online.base + '/cards.json?shallow=true', { cache: 'no-store' }).then(r => r.json()) || {}).find(k => codeOf(k) === code);
+        if (id) { await ccOne(id); if (cc.all[id]) cards[id] = cc.all[id]; }
+      } catch (x) {}
+    }
+  }
+  return pressLocal.call(frPanel, { target: e.target, stopPropagation() {}, preventDefault() {} });
 };
 // フレンド画面を開いたときは、新しい申請が分かるように読み直す
 const netLoadCards = loadCards;
@@ -10927,6 +11022,8 @@ async function delPaths() {
   for (let n = 1; n <= seaNum(); n++) list.push(`rooms/${seaKey(n)}/${id}`);
   // 引き継ぎ用の自動保存 (暗号の機能がない環境では、保存もされていない)
   if (window.crypto && crypto.subtle) list.push(`rooms/${await bkRoom(bkCode())}/${id}`);
+  // 相手の知らせ箱に置いた印
+  [...new Set([...P.friends, ...(P.sent || [])])].filter(x => /^[\w-]+$/.test(x)).forEach(x => list.push(`rooms/rq-${x}/${id}`));
   return list;
 }
 // 失敗したら理由の文を返す。全部消せるまで、この端末の記録は残す
