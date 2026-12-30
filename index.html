@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1231-10300</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1231-10400</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -7044,7 +7044,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1231-10300';
+const UI_VER = '1231-10400';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8990,7 +8990,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1231-10300';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1231-10400';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
@@ -12001,9 +12001,9 @@ if (P.iku && !P.iku.g) { Object.assign(P.iku, { gift: '普通', grow: 'normal', 
 
 // 日本選手権を日程に足したので、途中の育成データは時期の番号を1つずらす。今までの記録は学年別にも入れる
 if (P.iku && !P.iku.jc) { if (P.iku.t >= IKU_PLAN.findIndex(e => e[1] === 'jc')) P.iku.t++; P.iku.jc = 1; (P.iku.hist || []).forEach(h => { if (h.time) ikuGradeBest(h.y, h.time, P.iku.name); }); saveP(); }
-// 制作者の指定: ヨハンブレッドの全学年の9秒86は9秒94に直す (1回だけ)
-const IKU_FIX = { ch: 'ヨハンブレッド', from: '9.86', to: 9.94 };
-if (!P.fixYohan) { if (P.ikuPB && P.ikuPB.ch === IKU_FIX.ch && P.ikuPB.t.toFixed(2) === IKU_FIX.from) P.ikuPB.t = IKU_FIX.to; P.fixYohan = 1; saveP(); }
+// 制作者の指定: ヨハンブレッドの全学年の9秒86は9秒94に直す。名前がキャラ名でもプレイヤー名でも当てはめる
+const IKU_FIX = { from: '9.86', to: 9.94 };
+const ikuFixHit = (ch, name, t) => (+t).toFixed(2) === IKU_FIX.from && [ch, name].some(n => String(n || '').normalize('NFKC').replace(/[\s・･._\-]/g, '').includes('ヨハンブレッド'));
 // 引退したばかりの選手の記録も学年別に入れる (学年が分かるのはこの履歴だけ)
 if (!P.ikuPByOld && P.ikuEnd && P.ikuEnd.hist) { P.ikuEnd.hist.forEach(h => { if (h.time) ikuGradeBest(h.y, h.time, P.ikuEnd.name); }); P.ikuPByOld = 1; saveP(); }
 // 道具 [名前, 値段, 効果, 絵]
@@ -12819,6 +12819,7 @@ async function ikuPbSync() {
   if (!(await rankConnect) || !online.auth) { ikuPbMsg = '通信できません'; return ikuPbDraw(); }
   ikuPbMsg = '';
   const b = P.ikuPB, by = P.ikuPBy || {};
+  if (b && ikuFixHit(b.ch, PF.name, b.t)) { b.t = IKU_FIX.to; saveP(); }
   if (b && PF.name) {
     const r = await fetch(await ikuPbUrl('/' + online.id), { method: 'PUT', body: JSON.stringify({ d2: 1, fx: 1, name: String(PF.name).slice(0, 10), pref: myPref, ch: String(b.ch).slice(0, 12), t: +b.t.toFixed(2), ...Object.fromEntries(Object.entries(by).map(([k, v]) => [k, { t: +v.t.toFixed(2), ch: String(v.ch).slice(0, 12) }])), ts: { '.sv': 'timestamp' } }) });
     if (!r.ok) ikuPbMsg = `自分の記録を送れませんでした（${r.status}）`;
@@ -12830,8 +12831,8 @@ async function ikuPbSync() {
 function ikuPbDraw() {
   if (ikuPbPanel.style.display !== 'block') return;
   const of = v => ikuPbTab ? v && v[ikuPbTab] : v, mine = ikuPbTab ? (P.ikuPBy || {})[ikuPbTab] : P.ikuPB;
-  const rows = Object.entries(ikuPbRows).filter(([id, v]) => id !== online.id && v && v.d2 && of(v) && of(v).t >= 9).map(([, v]) => ({ name: String(v.name || '').slice(0, 10), pref: PREFS.includes(v.pref) ? v.pref : '?', ch: String(of(v).ch || '').slice(0, 12), t: !ikuPbTab && !v.fx && of(v).ch === IKU_FIX.ch && (+of(v).t).toFixed(2) === IKU_FIX.from ? IKU_FIX.to : +of(v).t }));
-  if (mine) rows.push({ name: PF.name || 'あなた', pref: myPref, ch: mine.ch, t: mine.t, me: true });
+  const rows = Object.entries(ikuPbRows).filter(([id, v]) => id !== online.id && v && v.d2 && of(v) && of(v).t >= 9).map(([, v]) => ({ name: String(v.name || '').slice(0, 10), pref: PREFS.includes(v.pref) ? v.pref : '?', ch: String(of(v).ch || '').slice(0, 12), t: !ikuPbTab && ikuFixHit(of(v).ch, v.name, of(v).t) ? IKU_FIX.to : +of(v).t }));
+  if (mine) rows.push({ name: PF.name || 'あなた', pref: myPref, ch: mine.ch, t: !ikuPbTab && ikuFixHit(mine.ch, PF.name, mine.t) ? IKU_FIX.to : mine.t, me: true });
   rows.sort((a, b) => a.t - b.t);
   ikuPbPanel.innerHTML = `<div class="box"><div class="hd">育成キャラ PBランキング<button type="button">閉じる</button></div><div class="tabs">${[['', '全学年'], ['y1', '1年'], ['y2', '2年'], ['y3', '3年']].map(([k, n]) => `<button type="button" data-g="${k}" class="${k === ikuPbTab ? 'on' : ''}">${n}</button>`).join('')}</div>`
     + (ikuPbMsg ? `<div class="msg">${ikuPbMsg}</div>` : '')
