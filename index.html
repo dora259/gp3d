@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1230-10600</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1230-10610</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -2673,15 +2673,18 @@ function eventKey() {
   return 't100';
 }
 // 世界記録の近くは伸びにくく、その日の調子でも少し変わる。走る速さに入れるので、時計=結果になる
-const RACE_PACE = { t60: [10, 0.87], t100: [10, 0.87], t150: [10, 0.87], t200: [9.8, 0.8], t110h: [8.1, 0.84], tR: [10.6, 0.26] };
+const RACE_PACE = { t60: [10, 0.87], t100: [10, 0.87], t150: [10, 0.87], t200: [9.8, 1.05], t110h: [8.1, 0.84], tR: [10.6, 0.26] };
 function paceReal(r, v) {
   const p = RACE_PACE[eventKey()];
   if (!p) return 1;
   if (r.cond === undefined || game.time < r.condAt) r.cond = 1 / (1 + 0.008 + (Math.random() - 0.5) * 0.02 / RECORD_CAP[eventKey()][0]);
   r.condAt = game.time;
-  if (!(v > 0.5 && v < 14)) return r.cond;
+  if (!(v > 0.5 && v < (/^t(60|100|150)$/.test(eventKey()) ? 30 : 14))) return r.cond;   // 短距離以外は今まで通り
   const u = v * r.cond;
-  return (u > p[0] ? p[0] + (u - p[0]) * p[1] : u) / v;
+  let w = u > p[0] ? p[0] + (u - p[0]) * p[1] : u;
+  // 短距離は、実際の世界トップの最高速 (約44.7km/h = 12.42m/s) を超えない
+  const k = eventKey(); if ((k === 't60' || k === 't100' || k === 't150') && w > 12.2) w = Math.min(12.42, 12.2 + (w - 12.2) * 0.25);
+  return w / v;
 }
 // 走り幅跳びは記録をここで調整する (時計がないので)
 // ===== ゴールの判定は胴体 (トルソー) で行う。見た目で先に着いた方が必ず上の順位になる =====
@@ -5696,9 +5699,9 @@ const PACES = {
   all: [[0, 1], [0.55, 1.008], [1, 0.99]],
   early: [[0, 1.11], [0.3, 1.08], [0.5, 0.99], [0.75, 0.92], [1, 0.885]],
   early100: [[0, 1.05], [0.3, 1.04], [0.5, 1], [0.75, 0.962], [1, 0.94]], // 60m・100mの前半型 (速いが、飛び出しすぎない)
-  late: [[0, 0.932], [0.3, 0.95], [0.55, 1.02], [0.75, 1.1], [1, 1.125]],
+  late: [[0, 0.995], [0.3, 1.008], [0.55, 1.016], [0.75, 1.032], [1, 1.036]],
   pitch: [[0, 1.03], [0.5, 1.012], [1, 0.97]],
-  stride: [[0, 0.955], [0.35, 0.985], [0.65, 1.04], [1, 1.01]]
+  stride: [[0, 0.99], [0.35, 1.01], [0.65, 1.03], [1, 1.012]]
 };
 const PACE_ACC = { all: 1, early: 1.25, late: 0.9, pitch: 1.04, stride: 0.96 };
 const sprintRace = () => game.mode === '100m' && !relay && !hur;
@@ -5719,8 +5722,8 @@ const accK = gone => sprintRace() && (!m200 || m150) ? shapeAt(gone) * curve150(
 const paceCPU = (r, gone) => accK(gone) * (sprintRace() && r.paced ? 1 + (paceAt(r.kind, gone / (m60 ? 100 : TRACK_FINISH_X - TRACK_START_X)) - 1) * r.paced : 1);
 // 型の差は100mではっきり出す。60mと200mは半分の強さ
 // 100mは型でゴールタイムに差がつきすぎないように、前半型より遅い型は後半で追い上げる (出だしは変えない)
-const TYPE_FIX = { all: 0.042, late: 0.058, pitch: 0.022, stride: 0.065 };
-const typeFix = (id, u) => m200 && !m150 ? 1 : 1 + (TYPE_FIX[id] || 0) * Math.max(0, Math.min(1, (u - 0.4) / 0.3));
+const TYPE_FIX = { all: 0.049, late: 0.048, pitch: 0.022, stride: 0.053 };
+const typeFix = (id, u) => m200 && !m150 ? ({ all: 1.006, early: 1.008, pitch: 1.001, late: 0.998 }[id] || 1) : 1 + (TYPE_FIX[id] || 0) * Math.max(0, Math.min(1, (u - 0.4) / 0.3));
 const playerPace = gone => { if (!sprintRace()) return 1; const id = currentType().id, u = gone / (m60 ? 100 : TRACK_FINISH_X - TRACK_START_X); return (m60 ? (window.__f60 || { all: 0.998, early: 0.961, pitch: 0.982, late: 1.015, stride: 1.015 })[id] || 1 : 1) * accK(gone) * (1 + (paceAt(id === 'early' && !m200 ? 'early100' : id, u) - 1) * (m200 && !m150 ? 0.5 : 1)) * typeFix(id, u); };
 const typeTag = r => { const t = sprintRace() && TYPES.find(o => o.id === (r.isPlayer ? currentType().id : r.kind)); return t ? ` <small style="color:#94a3b8">${t.name}</small>` : ''; };
 // 型を入れてもゴールタイムの実力は変えず、展開だけが変わるように最高速を合わせる
@@ -6431,6 +6434,8 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 124, date: '12/30', title: '最高速と200mの調整', items: ['短距離の最高速が約44.7km/hを超えないようにしました', '後半型などで速度が出すぎる不具合を直し、型の強さを調整しました', '200mも能力最大と追い風で、世界記録の19秒19にぎりぎり届くようになりました'] },
+  { id: 124, date: '12/30', title: '最高速の調整', items: ['60m・100m・150mの最高速が、実際の世界トップ（約44.7km/h）を超えないようにしました', 'その分、後半型とストライド型の展開を調整しました'] },
   { id: 123, date: '12/30', title: '150mと日本選手権', items: ['150mを追加しました（記録とランキングつき）', '育成に日本選手権を追加しました（6月上旬・参加標準記録10秒21）', '育成のPBランキングを学年別でも見られるようにしました（以前に引退した選手は一部入りません）', '走り幅跳び用のスパイクを6種類追加しました', '育成の道具にカフェインを追加しました', '速さの伸び方と最高速を実際の100mに近づけ、km/hは実際に進む速さを表示します', '反応が0.1秒未満はフライングになります', '能力の数値の違いがタイムに出やすくなりました（51〜98は少し遅くなります）', 'スパイクのSSRとURの性能差を広げ、表示を追加しました', '画面の小さい端末で文字やボタンが重なる不具合を直しました'] },
   { id: 122, date: '12/30', title: '安全対策', items: ['写真はフレンドだけが読める場所に移しました', '名前に本名、所属に学校名は入れないでください', '新しく始めた人は、10回完走するとランキングに載ります（今遊んでいる人はそのままです）', '引き継ぎコードの形式を変えました。前に作ったコードは使えないので、必要な人は作り直してください（復元コードはそのまま使えます）'] },
   { id: 121, date: '12/30', title: '画面の拡大とヘルプ', items: ['2本指やダブルタップで画面が拡大されないようにしました', 'ヘルプに、画面の向きのロック中の遊び方と、スクショや小窓が縦向きになる理由を書きました'] },
@@ -7032,7 +7037,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1230-10600';
+const UI_VER = '1230-10610';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8978,7 +8983,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1230-10600';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1230-10610';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
