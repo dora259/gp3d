@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1230-10510</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1230-10600</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -827,7 +827,7 @@ function windMul(r, v = r.vx) {
   if (relay || game.mode === 'longjump' || !game.wind || r.peer) return 1;
   r.vtop = Math.max(r.vtop || 10.5, v);
   const t100 = Math.max(9.5, Math.min(14, 112 / r.vtop));
-  const [gain, time] = m200 ? [0.14, t100 * 2] : hur ? [0.146, 13.5] : m60 ? [0.062, t100 * 0.65] : [0.10 * (1 + 0.23 * (t100 - 10)), t100];
+  const [gain, time] = m150 ? [0.105, t100 * 1.5] : m200 ? [0.14, t100 * 2] : hur ? [0.146, 13.5] : m60 ? [0.062, t100 * 0.65] : [0.10 * (1 + 0.23 * (t100 - 10)), t100];
   const cm = r.isPlayer ? custom.cm || 175 : 175 * (r.root ? r.root.scale.y : 1);
   return 1 + gain * windShape(game.wind) * Math.pow(175 / cm, 0.425) / time;
 }
@@ -1495,7 +1495,7 @@ function windMul(r, v = r.vx) {
 
       const now = performance.now();
       if (game.mode === '100m' && game.reactionTime === null) {
-        game.reactionTime = Math.max(0.085, (now - game.goTimestamp) / 1000);
+        game.reactionTime = Math.max(0.1, reactTime());
       }
 
       const p = game.player;
@@ -1628,7 +1628,8 @@ function windMul(r, v = r.vx) {
               }
               if (!r.finished) {
                 const wm = r.peer ? 1 : windMul(r);
-                r.x += r.vx * dt * wm * (r.isPlayer ? paceReal(r, r.vx * wm) : 1);
+                r.real = r.vx * wm * (r.isPlayer ? paceReal(r, r.vx * wm) : 1);   // 実際に進む速さ (画面の km/h はこれ)
+                r.x += r.real * dt;
                 r.phase += legRate(r.vx) * dt;
                 const over = finOver(r);
                 if (over >= 0) {
@@ -1707,6 +1708,7 @@ function windMul(r, v = r.vx) {
               p.y = 0;
               game.phase = 'finished';
               game.jumpDistance = Math.max(0, p.x - LJ_BOARD_X);
+              if (game.jumpDistance > 0) game.jumpDistance += currentSpike().lj || 0; // 走幅跳用スパイク
               // 追い風2.0mで約+0.058m
               if (game.jumpDistance > 0) game.jumpDistance += 0.058 * windShape(game.wind);
               if (game.jumpDistance > 0) game.jumpDistance = officialTime(game.jumpDistance);
@@ -1730,7 +1732,7 @@ function windMul(r, v = r.vx) {
         game.runners.forEach(r => animateRunnerPose(r, dt));
         if (game.player) {
           const p = game.player;
-          document.getElementById('hud-speed').textContent = `${(p.vx * 3.6).toFixed(1)} km/h`;
+          document.getElementById('hud-speed').textContent = `${((p.real || p.vx) * 3.6).toFixed(1)} km/h`;
 
           const lz = getLaneZ(PLAYER_LANE);
           const speedRatio = Math.min(1, p.vx / 11.0);
@@ -1873,7 +1875,7 @@ openScoreboard = function (isAfterMatch, payload = {}) {
         game.phase = 'foul'; sfx.playFoul(); showCall('FALSE START', 'border-red-500');
         setTimeout(() => openScoreboard(true, { label: 'RESULT', scoreText: 'FS', subText: '不正スタート（フォルススタート）' }), 1200);
       } else if (game.phase === 'running' && game.mode === '100m' && game.reactionTime === null) {
-        game.reactionTime = Math.max(0.1, (performance.now() - game.goTimestamp) / 1000);
+        game.reactionTime = Math.max(0.1, reactTime());
         game.player.vx = Math.max(1.5, 4.5 - game.reactionTime * 7);
       }
     };
@@ -2005,7 +2007,7 @@ window.addEventListener('pointerdown', () => sfx.init(), { once: true });
       text('男子', 135, 45, '#fff'); text(event, 135, 77, '#fff'); text(typeof ikuRace !== 'undefined' && ikuRace ? game.ikuRound : gp ? ROUNDS[gpRound] : sotai && soRound === 1 ? '予選' : '決勝', 135, 109, '#fff');
       text('OFFICIAL', 380, 45, '#ff3b3b', 30);
       if (!relay) text(`${game.wind >= 0 ? '+' : ''}${game.wind.toFixed(1)}`, 580, 80, '#fff');
-      const rec = getRecords(), pb = relay ? rec.pbR : event === '200m' ? rec.pb200 : event === '110mH' ? rec.pb110h : event === '60m' ? rec.pb60 : event === '100m' ? rec.pb100m : rec.pbLJ;
+      const rec = getRecords(), pb = relay ? rec.pbR : event === '150m' ? rec.pb150 : event === '200m' ? rec.pb200 : event === '110mH' ? rec.pb110h : event === '60m' ? rec.pb60 : event === '100m' ? rec.pb100m : rec.pbLJ;
       text(`PB ${pb ? pb.toFixed(2) : '--'}`, 745, 45, '#fff', 24, 'right');
       c.fillStyle = '#555d66'; c.fillRect(130, 118, 628, 3);
       rows.forEach((r, i) => {
@@ -2034,7 +2036,7 @@ window.addEventListener('pointerdown', () => sfx.init(), { once: true });
       }).catch(() => {});
     }
     function raceBoard() {
-      drawVision(relay ? '4×100mR' : hur ? '110mH' : m200 ? '200m' : m60 ? '60m' : '100m', game.runners.filter(r => r.finishTime).sort((a, b) => a.finishTime - b.finishTime)
+      drawVision(relay ? '4×100mR' : hur ? '110mH' : m150 ? '150m' : m200 ? '200m' : m60 ? '60m' : '100m', game.runners.filter(r => r.finishTime).sort((a, b) => a.finishTime - b.finishTime)
         .map((r, i) => relay ? [i + 1, '', r.pref, '', r.finishTime.toFixed(2) + markOf(r), r.isPlayer] : [i + 1, r.bib, r.name, r.pref, r.finishTime.toFixed(2) + markOf(r), r.isPlayer]));
     }
     update3DScreen = function (title, value) {
@@ -2630,15 +2632,19 @@ createRunner = function (d) {
 
 // ===== 操作: 左右交互タップ (ピッチと体力) =====
 var C = { cad: 0, side: '', taps: [], q: 0.7, stam: 1, dipped: false, msg: '', msgAt: 0, pts: new Map() }, hud2 = null;
-var m200 = false, PACE = 0.942, hur = false, m60 = false;
+var m200 = false, PACE = 0.942, hur = false, m60 = false, m150 = false; // 150mは200mの仕組みで、後ろ150mだけ走る
 const say = m => { C.msg = m; C.msgAt = performance.now(); };
-function falseStart() {
+function falseStart(rt) {
   game.phase = 'foul'; sfx.playFoul(); showCall('FALSE START', 'border-red-500');
-  setTimeout(() => openScoreboard(true, { label: 'RESULT', scoreText: 'FS', subText: '不正スタート（フォルススタート）' }), 1200);
+  setTimeout(() => openScoreboard(true, { label: 'RESULT', scoreText: 'FS', subText: rt === undefined ? '不正スタート（フォルススタート）' : `不正スタート（反応 ${Math.max(0, rt).toFixed(3)}秒）` }), 1200);
 }
+// スマホは音と画面の遅れがあるので、その分 (0.07秒) を引いて反応時間にする。下限は本物と同じ0.100
+const reactTime = () => (performance.now() - game.goTimestamp) / 1000 - 0.07;
 function react() {
   if (game.mode !== '100m' || game.phase !== 'running' || game.reactionTime !== null) return;
-  game.reactionTime = Math.max(0.1, (performance.now() - game.goTimestamp) / 1000);
+  const rt = reactTime();
+  if (rt < 0.1) return falseStart(rt); // 0.100秒より速い反応は、本物と同じでフライング (0.0999もフライング)
+  game.reactionTime = rt;
   game.player.vx = Math.max(3.4, 5.6 - game.reactionTime * 6) + startBonus();
 }
 const nearZone = () => relay && !document.getElementById('btn-jump-action').classList.contains('hidden');
@@ -2647,6 +2653,7 @@ function stepTap(side) {
   if (game.mode === '100m' && game.phase === 'set') return falseStart();
   if (game.phase !== 'running') return;
   react();
+  if (game.phase !== 'running') return; // フライングになったら終わり
   const now = performance.now(), last = C.taps[C.taps.length - 1];
   // 指2本が同時に触れた分(トルソー操作)は数えない
   if (last && now - last < 70) return;
@@ -2655,17 +2662,18 @@ function stepTap(side) {
   sfx.playStep(game.player.vx / 11);
 }
 // 世界記録が天井。そこに近づくほど伸びにくくする (M はその種目で全部そろえたときの素の限界)
-const RECORD_CAP = { t60: [6.34, 6.01], t100: [9.58, 9.45], t200: [19.19, 18.99], t110h: [12.75, 12.68], tR: [36.84, 36.52], lj: [8.95, 8.76] };
+const RECORD_CAP = { t60: [6.34, 6.01], t100: [9.58, 9.45], t150: [14.35, 14.2], t200: [19.19, 18.99], t110h: [12.75, 12.68], tR: [36.84, 36.52], lj: [8.95, 8.76] };
 function eventKey() {
   if (game.mode === 'longjump') return 'lj';
   if (typeof relay !== 'undefined' && relay) return 'tR';
   if (typeof hur !== 'undefined' && hur) return 't110h';
+  if (typeof m150 !== 'undefined' && m150) return 't150';
   if (typeof m200 !== 'undefined' && m200) return 't200';
   if (typeof m60 !== 'undefined' && m60) return 't60';
   return 't100';
 }
 // 世界記録の近くは伸びにくく、その日の調子でも少し変わる。走る速さに入れるので、時計=結果になる
-const RACE_PACE = { t60: [9.4, 0.32], t100: [10, 0.74], t200: [9.8, 0.8], t110h: [8.1, 0.84], tR: [10.6, 0.26] };
+const RACE_PACE = { t60: [10, 0.87], t100: [10, 0.87], t150: [10, 0.87], t200: [9.8, 0.8], t110h: [8.1, 0.84], tR: [10.6, 0.26] };
 function paceReal(r, v) {
   const p = RACE_PACE[eventKey()];
   if (!p) return 1;
@@ -2763,7 +2771,7 @@ control = function (p, dt) {
   const started = game.mode === 'longjump' || game.reactionTime !== null;
   if (started && cad) {
     // 速く刻みすぎると体力を多く使う
-    const drain = (m200 || relay ? 0.042 : 0.058) * ty.drain * drainRate() * (1 - 0.35 * sp.stab) * (1 + Math.max(0, C.cad - idealCad() - 0.1) * 0.9);
+    const drain = (m200 && !m150 || relay ? 0.042 : 0.058) * ty.drain * drainRate() * (1 - 0.35 * sp.stab) * (1 + Math.max(0, C.cad - idealCad() - 0.1) * 0.9);
     C.stam = Math.max(relay ? 0.45 : 0.05, C.stam - drain * dt);
   }
   if (started) {
@@ -2819,7 +2827,7 @@ const poseBefore = animateRunnerPose;
 animateRunnerPose = function (r, dt) {
   poseBefore(r, dt);
   if (game.screen === 'blocks') return;
-  if (m200) place(r, r.laneNum, r.x - TRACK_START_X + 200);
+  if (m200) place(r, r.laneNum, r.x - TRACK_START_X + (m150 ? 250 : 200));
   // 100mはゴール後、カーブに沿って流す
   else if (!relay && game.mode === '100m' && r.x > TRACK_FINISH_X) place(r, r.laneNum, 400 + (r.x - TRACK_FINISH_X) * 400 / (2 * STRAIGHT_LEN + 2 * Math.PI * getLaneZ(1)));
   // ゴール後: 体を起こし、勝者は両手を上げ、ほかは腰に手
@@ -2987,9 +2995,9 @@ setupEntities = function () {
   setupCustom();
   Object.assign(C, { q: 0.7, pitch: 0.5, core: 0, kicks: 0, last: 0, dipped: false, msg: '' });
   if (m200) {
-    TRACK_FINISH_X = TRACK_START_X + 200;
+    TRACK_FINISH_X = TRACK_START_X + (m150 ? 150 : 200);
     finishTape.visible = false;
-    game.blockMeshes.forEach(b => { place({ root: b.group }, b.laneNum, 200); b.group.position.y = 0.02; });
+    game.blockMeshes.forEach(b => { place({ root: b.group }, b.laneNum, m150 ? 250 : 200); b.group.position.y = 0.02; });
   }
   const p = game.player, sp = currentSpike();
   p.name = custom.name;
@@ -3023,8 +3031,8 @@ const el = id => shop.querySelector('#cz-' + id);
 function refreshShop() {
   paintKit(el('view'), myPref, 24);
   el('spikes').innerHTML = SPIKES.map(s => {
-    const bar = v => '■'.repeat(v) + '□'.repeat(5 - v);
-    return `<div data-id="${s.id}" style="border:2px solid ${s.id === custom.spike ? '#4ade80' : '#334155'};border-radius:10px;padding:4px 8px;margin-bottom:4px"><span style="color:#${s.color.toString(16).padStart(6, '0')}">●</span> ${s.name}${s.kind ? `　<small>${SP_KIND[s.kind]}</small>` : ''}<br><small>加速 ${bar(Math.round((s.acc - 0.98) * 22) + 1)}　最高速 ${bar(Math.round((s.top - 1) * 270) + 1)}　安定 ${bar(Math.round(s.stab * 9))}</small></div>`;
+    const bar = v => '■'.repeat(Math.min(5, v)) + '□'.repeat(Math.max(0, 5 - v));
+    return `<div data-id="${s.id}" style="border:2px solid ${s.id === custom.spike ? '#4ade80' : '#334155'};border-radius:10px;padding:4px 8px;margin-bottom:4px"><span style="color:#${s.color.toString(16).padStart(6, '0')}">●</span> ${s.name}${s.kind ? `　<small>${SP_KIND[s.kind]}</small>` : ''}<br><small>加速 ${bar(Math.round((s.acc - 0.98) * 22) + 1)}　最高速 ${bar(Math.round((s.top - 1) * 270) + 1)}　安定 ${bar(Math.round(s.stab * 9))}　限界 ${bar(spikeLimit(s))}${s.lj ? `　跳躍 ${bar(spikeJump(s))}` : ''}</small></div>`;
   }).join('');
 }
 ['name', 'c1', 'c2', 'pants', 'pattern'].forEach(k => el(k).oninput = () => { custom[k] = el(k).value.replace(/[<>&"'`]/g, ''); refreshShop(); });
@@ -3170,7 +3178,7 @@ refreshShop = function () {
   const bar = (v, c) => `<i style="display:inline-block;width:${v * 8}px;height:6px;border-radius:3px;background:${c}"></i>`;
   el('spikes').style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:5px';
   el('spikes').innerHTML = SPIKES.map((s, i) => `<div data-id="${s.id}" style="border:2px solid ${s.id === custom.spike ? '#4ade80' : '#334155'};border-radius:10px;padding:3px;text-align:center;font-size:11px">${spikeArt(s, i)}<div>${s.name}</div>`
-    + `<div style="text-align:left;font-size:10px;line-height:11px">${s.kind ? `<b>${SP_KIND[s.kind]}</b><br>` : ''}加速 ${bar(Math.round((s.acc - 0.98) * 22) + 1, '#f87171')}<br>速さ ${bar(Math.round((s.top - 1) * 270) + 1, '#60a5fa')}<br>安定 ${bar(Math.round(s.stab * 9) || 0.3, '#4ade80')}</div></div>`).join('');
+    + `<div style="text-align:left;font-size:10px;line-height:11px">${s.kind ? `<b>${SP_KIND[s.kind]}</b><br>` : ''}加速 ${bar(Math.round((s.acc - 0.98) * 22) + 1, '#f87171')}<br>速さ ${bar(Math.round((s.top - 1) * 270) + 1, '#60a5fa')}<br>安定 ${bar(Math.round(s.stab * 9) || 0.3, '#4ade80')}<br>限界 ${bar(spikeLimit(s), '#fbbf24')}${s.lj ? `<br>跳躍 ${bar(spikeJump(s), '#c084fc')}` : ''}</div></div>`).join('');
 };
 
     // ===== ブロック: 研究で示される傾向に合わせる =====
@@ -3307,7 +3315,7 @@ setupEntities = function () {
       r.fade = 0;
     } else {
       r.accelFactor *= 2.1 * (0.9 + r.iv['加速'] / 99 * 0.2);
-      r.topSpeed *= (0.975 + r.iv['最高速'] / 99 * 0.05) * (game.mode === '100m' && !relay && !m200 ? 0.93 : 1);
+      r.topSpeed *= (0.975 + r.iv['最高速'] / 99 * 0.05) * (game.mode === '100m' && !relay && (!m200 || m150) ? 0.93 : 1);
       r.fade = (99 - r.iv['持久']) / 99 * 0.05;
     }
   });
@@ -3449,7 +3457,7 @@ function spec(c) {
 }
 const hasS = c => STATS.some(k => c.iv[k] >= 90);
 const specTag = c => `<span class="tags">${rankTag(c)}<i class="spec">${spec(c)}</i></span>`;
-const raceEv = () => relay ? 'リレー' : game.mode === 'longjump' ? '走幅跳' : hur ? '110mH' : m200 ? '200m' : m60 ? '60m' : '100m';
+const raceEv = () => relay ? 'リレー' : game.mode === 'longjump' ? '走幅跳' : hur ? '110mH' : m150 ? '150m' : m200 ? '200m' : m60 ? '60m' : '100m';
 document.head.insertAdjacentHTML('beforeend', '<style>i.spec{display:inline-block;font-style:normal;font-weight:700;font-size:11px;line-height:1.5;color:#111;background:#ffb52e;border-radius:4px;padding:0 4px;white-space:nowrap;text-shadow:none;justify-self:start}.tags{display:inline-flex;align-items:center;gap:4px;justify-self:start}b.rkt{font-size:18px;font-weight:900;min-width:14px}</style>');
 const stat = (k, c = me()) => Math.min(99, (c.iv[k] ?? 50) + (c.id !== 'iku-run' && spec(c) === raceEv() ? 8 : 0)) / 99;
 // ランクは一番高い能力で決まる (下のランクの選手は、上のランクの能力を持たない)
@@ -3478,7 +3486,7 @@ function cadSpeed(cad) {
   return Math.max(0.45, 1.01 - d * slope * soft);
 }
 function abilityBoost(gone) {
-  const rem = (relay ? 400 : m200 ? 200 : hur ? 110 : m60 ? 60 : 100) - gone, final = gp && gpRound === 2;
+  const rem = (relay ? 400 : m150 ? 150 : m200 ? 200 : hur ? 110 : m60 ? 60 : 100) - gone, final = gp && gpRound === 2;
   let k = 0.965 + stat('最高速') * 0.06;
   if (has('burst') && gone > 30 && gone < 60) k *= 1.018;
   if (game.mode !== 'longjump' && rem < 30) k *= has('kick') ? 1.022 : has('fade') ? 0.975 : 1;
@@ -3885,7 +3893,7 @@ let P = { exp: 0, done: {}, n: {}, stadiums: [] };
 try { Object.assign(P, JSON.parse(localStorage.getItem('tfgp_progress')) || {}); } catch (e) {}
 const saveP = () => { try { localStorage.setItem('tfgp_progress', JSON.stringify(P)); } catch (e) {} };
 const num = k => P.n[k] || 0, add = (k, v = 1) => P.n[k] = num(k) + v;
-const best = (k, v, low) => { if (windOver() && /^(b_)?(t60|t100|t200|t110h|lj)$/.test(k)) return; if (P.n[k] === undefined || (low ? v < P.n[k] : v > P.n[k])) P.n[k] = v; };
+const best = (k, v, low) => { if (windOver() && /^(b_)?(t60|t100|t150|t200|t110h|lj)$/.test(k)) return; if (P.n[k] === undefined || (low ? v < P.n[k] : v > P.n[k])) P.n[k] = v; };
 const under = (k, t) => () => P.n[k] !== undefined && P.n[k] < t, over = (k, t) => () => num(k) >= t;
 // [名前, 条件の説明, 経験値, 判定]
 const ACH = [
@@ -3972,7 +3980,7 @@ openScoreboard = function (after, payload = {}) {
   add('races');
   if (jump) best('lj', game.jumpDistance);
   else {
-    best(relay ? 'tR' : hur ? 't110h' : m200 ? 't200' : m60 ? 't60' : 't100', p.finishTime, true);
+    best(relay ? 'tR' : hur ? 't110h' : m150 ? 't150' : m200 ? 't200' : m60 ? 't60' : 't100', p.finishTime, true);
     if (relay) add('relays');
     if (game.reactionTime !== null) best('rt', game.reactionTime, true);
     if (rank === 1) { add('wins'); if (game.wind <= -0.5) add('headwin'); if (gp && gpRound === 2) add('win_' + LEVELS[gpLevel].id); }
@@ -4045,9 +4053,9 @@ function waPoints(k, v) {
 }
 const totalOf = r => { const n = ['t100', 't200', 't110h', 'lj'].reduce((s, k) => s + (typeof r[k] === 'number' ? waPoints(k, r[k]) : 0), 0); return n || null; };
 const fmt = (k, v) => k === 'total' ? v + '点' : v.toFixed(2) + (k === 'lj' ? 'm' : 's');
-const EVENTS = [['total', '総合', '点', false], ['t60', '60m', 's', true], ['t110h', '110mH', 's', true], ['t100', '100m', 's', true], ['t200', '200m', 's', true], ['tR', 'リレー', 's', true], ['lj', '走幅跳', 'm', false]];
+const EVENTS = [['total', '総合', '点', false], ['t60', '60m', 's', true], ['t110h', '110mH', 's', true], ['t100', '100m', 's', true], ['t150', '150m', 's', true], ['t200', '200m', 's', true], ['tR', 'リレー', 's', true], ['lj', '走幅跳', 'm', false]];
 function myBest(k) {
-  const r = getRecords(), old = { t60: r.pb60, t100: r.pb100m, t200: r.pb200, lj: r.pbLJ, tR: r.pbR, t110h: r.pb110h }[k];
+  const r = getRecords(), old = { t60: r.pb60, t100: r.pb100m, t150: r.pb150, t200: r.pb200, lj: r.pbLJ, tR: r.pbR, t110h: r.pb110h }[k];
   if (k === 'total') return totalOf({ t100: myBest('t100'), t200: myBest('t200'), t110h: myBest('t110h'), lj: myBest('lj') });
   const v = [P.n[k], old].filter(x => typeof x === 'number' && x > 0);
   return v.length ? (k === 'lj' ? Math.max(...v) : Math.min(...v)) : null;
@@ -4063,7 +4071,7 @@ function cpuBoard(k) {
     const r = { t100: 11.9 - 1.9 * near(), t200: 24 - 3.9 * near(), t110h: 15.8 - 2.7 * near(), lj: 6.1 + 2.1 * near() };
     return { name: `${sei[Math.floor(rand() * sei.length)]} ${mei[Math.floor(rand() * mei.length)]}`, pref: PREFS[Math.floor(rand() * PREFS.length)], v: totalOf(r), cpu: true };
   });
-  const [lo, hi] = { t60: [6.35, 7.4], t110h: [13.1, 15.8], t100: [9.92, 11.9], t200: [19.95, 24], tR: [37.6, 43.5], lj: [6.1, 8.35] }[k];
+  const [lo, hi] = { t60: [6.35, 7.4], t110h: [13.1, 15.8], t100: [9.92, 11.9], t150: [14.8, 18], t200: [19.95, 24], tR: [37.6, 43.5], lj: [6.1, 8.35] }[k];
   return Array.from({ length: k === 'tR' ? PREFS.length : 60 }, (_, i) => {
     const q = Math.pow(rand(), 0.7), pref = k === 'tR' ? PREFS[i] : PREFS[Math.floor(rand() * PREFS.length)];
     const name = k === 'tR' ? `${pref}チーム` : `${sei[Math.floor(rand() * sei.length)]} ${mei[Math.floor(rand() * mei.length)]}`;
@@ -4133,7 +4141,7 @@ let sent = '', sending = false;
 async function pushRanking() {
   if (!PF.name || sending || !(await rankConnect)) return;
   const row = { name: PF.name, club: PF.club, pref: myPref, lv: level() };
-  EVENTS.forEach(([k]) => { const v = myBest(k); if (k !== 't60' && v !== null) row[k] = +v.toFixed(2); });
+  EVENTS.forEach(([k]) => { const v = myBest(k); if (k !== 't60' && k !== 't150' && v !== null) row[k] = +v.toFixed(2); });
   const text = JSON.stringify(row);
   if (text === sent) return;
   sending = true;
@@ -4295,7 +4303,7 @@ openScoreboard = function (after, payload = {}) {
   boardPB(after, payload);
   if (after && before === 'match' && game.screen === 'scoreboard' && payload.scoreText !== 'FS' && !relay) {
     const jump = game.mode === 'longjump';
-    const k = jump ? 'lj' : hur ? 't110h' : m200 ? 't200' : m60 ? 't60' : 't100';
+    const k = jump ? 'lj' : hur ? 't110h' : m150 ? 't150' : m200 ? 't200' : m60 ? 't60' : 't100';
     const v = jump ? (game.phase === 'finished' ? game.jumpDistance : 0) : game.player.finishTime;
     if (v > 0 && !windOver()) {
       const c = active(); c.pb = c.pb || {};
@@ -5046,7 +5054,7 @@ gacha.onclick = e => {
 const dragOf = v => 0.55 + 0.012 * v * v;
 // 理論値が世界記録くらいになるように、この速さを超えたぶんは伸びにくくする
 var KNEE = { t100: 10.77, t200: 10.62, tR: 10.96, t110h: 8.7, lj: 11.51 };
-const limitTop = v => { const k = KNEE[game.mode === 'longjump' ? 'lj' : relay ? 'tR' : m200 ? 't200' : hur ? 't110h' : 't100']; const c = k * (1 + (currentSpike().over || 0)); return v > c ? c + (v - c) * 0.15 : v; };
+const limitTop = v => { const k = KNEE[game.mode === 'longjump' ? 'lj' : relay ? 'tR' : m200 && !m150 ? 't200' : hur ? 't110h' : 't100']; const c = k * (1 + (currentSpike().over || 0)); return v > c ? c + (v - c) * 0.15 : v; };
 const gait = { pos: 0, goal: 0, w: 0, every: 0.2, push: 0, last: 0, taps: 0 };
 const tapRaw = stepTap;
 stepTap = function (side) {
@@ -5239,7 +5247,7 @@ animateRunnerPose = function (r, dt) {
 // ===== APEX風のプレイヤーバナー (称号・バッジ・トラッカー) =====
 const ICONS = ['👟','👟','🔥','🦾','⏱️','⚡','⚡','🚀','👑','🌏','🌀','🌀','👑','🤝','🤝','💎','🦘','🦘','🕊️','🐉','🥇','🥇','🏆','💨','⚡','🙈','🎯','🎯','🎵','📈','🍃','🌪️','🏫','🗾','🗾','🔥','🇯🇵','🌍','🏟️','🏟️','🎲','🎰','👥','✨','🪪','⚔️','📊','👑','🫂','🎖️'];
 const FRAMES = [['ブルー', 1, '#1d4ed8', '#0ea5e9'], ['レッド', 2, '#991b1b', '#f97316'], ['グリーン', 3, '#065f46', '#84cc16'], ['パープル', 5, '#581c87', '#ec4899'], ['ゴールド', 8, '#854d0e', '#fde047'], ['プレデター', 12, '#09090b', '#dc2626']];
-const TRACKERS = [['t60', '60m PB'], ['t100', '100m PB'], ['t200', '200m PB'], ['t110h', '110mH PB'], ['lj', '走幅跳 PB'], ['tR', 'リレー PB'], ['total', '総合得点'], ['races', '完走'], ['wins', '1着'], ['done', '実績']];
+const TRACKERS = [['t60', '60m PB'], ['t100', '100m PB'], ['t150', '150m PB'], ['t200', '200m PB'], ['t110h', '110mH PB'], ['lj', '走幅跳 PB'], ['tR', 'リレー PB'], ['total', '総合得点'], ['races', '完走'], ['wins', '1着'], ['done', '実績']];
 const trackValue = k => k === 'races' || k === 'wins' ? num(k) : k === 'done' ? `${Object.keys(P.done).length}/${ACH.length}` : myBest(k) === null ? '—' : fmt(k, myBest(k));
 const frameNow = () => FRAMES.find(f => f[0] === PF.frame && level() >= f[1]) || FRAMES[0];
 const titleNow = () => ACH.some((a, i) => a[0] === PF.title && P.done[i]) ? PF.title : 'ルーキー';
@@ -5354,7 +5362,7 @@ function atmosphere() {
   const running = inMatch && p && game.phase === 'running';
   let want = 0;
   if (running) {
-    const k = Math.max(0, Math.min(1, (p.x - TRACK_START_X) / (relay ? 400 : m200 ? 200 : m60 ? 60 : 100)));
+    const k = Math.max(0, Math.min(1, (p.x - TRACK_START_X) / (relay ? 400 : m150 ? 150 : m200 ? 200 : m60 ? 60 : 100)));
     const close = k > 0.55 && game.runners.some(o => o !== p && Math.abs(o.x - p.x) < 1.5);
     want = 0.1 + 0.3 * k * k + (close ? 0.18 : 0);
     const now = performance.now();
@@ -5687,6 +5695,7 @@ setupEntities();
 const PACES = {
   all: [[0, 1], [0.55, 1.008], [1, 0.99]],
   early: [[0, 1.11], [0.3, 1.08], [0.5, 0.99], [0.75, 0.92], [1, 0.885]],
+  early100: [[0, 1.05], [0.3, 1.04], [0.5, 1], [0.75, 0.962], [1, 0.94]], // 60m・100mの前半型 (速いが、飛び出しすぎない)
   late: [[0, 0.932], [0.3, 0.95], [0.55, 1.02], [0.75, 1.1], [1, 1.125]],
   pitch: [[0, 1.03], [0.5, 1.012], [1, 0.97]],
   stride: [[0, 0.955], [0.35, 0.985], [0.65, 1.04], [1, 1.01]]
@@ -5699,12 +5708,20 @@ function paceAt(kind, u) {
   for (let i = 1; i < k.length; i++) if (u <= k[i][0]) return k[i - 1][1] + (k[i][1] - k[i - 1][1]) * (u - k[i - 1][0]) / (k[i][0] - k[i - 1][0]);
   return k[k.length - 1][1];
 }
-const paceCPU = (r, gone) => sprintRace() && r.paced ? 1 + (paceAt(r.kind, gone / (m60 ? 100 : TRACK_FINISH_X - TRACK_START_X)) - 1) * r.paced : 1;
+// 100mと60mは、最高速に乗るまでを長くする (出だしは低く、後半で伸びる)。60mは100mの最初の60mと同じ速さ
+const ACC = window.__acc || { d: 0.48, L: 17, k: 1.152 };
+// 150mはコーナーで少し遅く、100mを過ぎると少しずつ失速する
+const curve150 = gone => m150 ? (window.__c || 0.957) + 0.012 * Math.max(0, Math.min(1, (gone - 45) / 15)) - 0.04 * Math.max(0, Math.min(1, (gone - 100) / 50)) : 1;
+// 距離ごとの速さの形。実際の100mと同じく、60m前後で最高になって最後は少し落ちる (世界大会の区間タイムが目安)
+const RUN_SHAPE = window.__sh || [[0, 1], [15, 1.02], [35, 1.025], [55, 1.012], [65, 1], [80, 0.975], [100, 0.95]];
+const shapeAt = gone => { if (m200) return 1; if (gone <= 0) return RUN_SHAPE[0][1]; for (let i = 1; i < RUN_SHAPE.length; i++) if (gone <= RUN_SHAPE[i][0]) { const [a, x] = RUN_SHAPE[i - 1], [b, y] = RUN_SHAPE[i]; return x + (y - x) * (gone - a) / (b - a); } return RUN_SHAPE[RUN_SHAPE.length - 1][1]; };
+const accK = gone => sprintRace() && (!m200 || m150) ? shapeAt(gone) * curve150(gone) * ACC.k * (1 - ACC.d * Math.exp(-Math.max(0, gone) / ACC.L)) : 1;
+const paceCPU = (r, gone) => accK(gone) * (sprintRace() && r.paced ? 1 + (paceAt(r.kind, gone / (m60 ? 100 : TRACK_FINISH_X - TRACK_START_X)) - 1) * r.paced : 1);
 // 型の差は100mではっきり出す。60mと200mは半分の強さ
 // 100mは型でゴールタイムに差がつきすぎないように、前半型より遅い型は後半で追い上げる (出だしは変えない)
 const TYPE_FIX = { all: 0.042, late: 0.058, pitch: 0.022, stride: 0.065 };
-const typeFix = (id, u) => m60 || m200 ? 1 : 1 + (TYPE_FIX[id] || 0) * Math.max(0, Math.min(1, (u - 0.4) / 0.3));
-const playerPace = gone => { if (!sprintRace()) return 1; const id = currentType().id, u = gone / (TRACK_FINISH_X - TRACK_START_X); return (1 + (paceAt(id, u) - 1) * (m60 || m200 ? 0.5 : 1)) * typeFix(id, u); };
+const typeFix = (id, u) => m200 && !m150 ? 1 : 1 + (TYPE_FIX[id] || 0) * Math.max(0, Math.min(1, (u - 0.4) / 0.3));
+const playerPace = gone => { if (!sprintRace()) return 1; const id = currentType().id, u = gone / (m60 ? 100 : TRACK_FINISH_X - TRACK_START_X); return (m60 ? (window.__f60 || { all: 0.998, early: 0.961, pitch: 0.982, late: 1.015, stride: 1.015 })[id] || 1 : 1) * accK(gone) * (1 + (paceAt(id === 'early' && !m200 ? 'early100' : id, u) - 1) * (m200 && !m150 ? 0.5 : 1)) * typeFix(id, u); };
 const typeTag = r => { const t = sprintRace() && TYPES.find(o => o.id === (r.isPlayer ? currentType().id : r.kind)); return t ? ` <small style="color:#94a3b8">${t.name}</small>` : ''; };
 // 型を入れてもゴールタイムの実力は変えず、展開だけが変わるように最高速を合わせる
 function goalTime(r) {
@@ -5724,6 +5741,7 @@ function goalTime(r) {
 // 通常モードの相手の目標タイム [一番速い, 一番遅い]。順に 弱い・ふつう・強い・とても強い・最強
 const TARGETS = {
   '100m': [[12, 12.7], [11, 11.6], [10.6, 11], [10.25, 10.55], [9.85, 10.1]],
+  '150': [[17.6, 18.8], [16.2, 17.1], [15.5, 16.1], [15.1, 15.6], [14.5, 14.9]],
   '200': [[22.8, 24], [20.3, 21.3], [20, 20.7], [19.7, 20.3], [19.3, 19.8]],
   '110h': [[15, 15.8], [13.4, 14], [13.2, 13.6], [13, 13.35], [12.75, 13.05]],
   relay: [[45.5, 47.5], [40.6, 42.2], [39.6, 40.8], [38.6, 39.6], [37.6, 38.5]]
@@ -5746,7 +5764,7 @@ setupEntities = function () {
     });
   }
   if (!sprintRace()) return;
-  const times = normal ? dealTimes(m200 ? '200' : '100m', cpus.length) : null;
+  const times = normal ? dealTimes(m150 ? '150' : m200 ? '200' : '100m', cpus.length) : null;
   let dealt = 0;
   game.runners.forEach(r => {
     if (r.isPlayer || r.peer || !r.topSpeed) return;
@@ -6413,6 +6431,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 123, date: '12/30', title: '150mと日本選手権', items: ['150mを追加しました（記録とランキングつき）', '育成に日本選手権を追加しました（6月上旬・参加標準記録10秒21）', '育成のPBランキングを学年別でも見られるようにしました（以前に引退した選手は一部入りません）', '走り幅跳び用のスパイクを6種類追加しました', '育成の道具にカフェインを追加しました', '速さの伸び方と最高速を実際の100mに近づけ、km/hは実際に進む速さを表示します', '反応が0.1秒未満はフライングになります', '能力の数値の違いがタイムに出やすくなりました（51〜98は少し遅くなります）', 'スパイクのSSRとURの性能差を広げ、表示を追加しました', '画面の小さい端末で文字やボタンが重なる不具合を直しました'] },
   { id: 122, date: '12/30', title: '安全対策', items: ['写真はフレンドだけが読める場所に移しました', '名前に本名、所属に学校名は入れないでください', '新しく始めた人は、10回完走するとランキングに載ります（今遊んでいる人はそのままです）', '引き継ぎコードの形式を変えました。前に作ったコードは使えないので、必要な人は作り直してください（復元コードはそのまま使えます）'] },
   { id: 121, date: '12/30', title: '画面の拡大とヘルプ', items: ['2本指やダブルタップで画面が拡大されないようにしました', 'ヘルプに、画面の向きのロック中の遊び方と、スクショや小窓が縦向きになる理由を書きました'] },
   { id: 120, date: '12/30', title: 'バッジの進み具合と不具合の修正', items: ['フレンドの「マイバナー」で、まだ取れていないバッジの進み具合が見られます', '小窓の動画・アプリの切り替え・スクショ・画面収録のあとに縦画面扱いになる不具合を直しました', '長押ししてもコピーなどのメニューが出ないようにしました', 'ヘルプに画面の向きの説明を足しました'] },
@@ -7013,7 +7032,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1230-10510';
+const UI_VER = '1230-10600';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -7037,7 +7056,7 @@ async function netCheck() {
     out.push('OK ログイン　コード ' + codeOf(online.id));
     if (PF.name) {
       const row = { name: PF.name, club: PF.club, pref: myPref, lv: level() };
-      EVENTS.forEach(([k]) => { const v = myBest(k); if (k !== 't60' && v !== null) row[k] = +v.toFixed(2); });
+      EVENTS.forEach(([k]) => { const v = myBest(k); if (k !== 't60' && k !== 't150' && v !== null) row[k] = +v.toFixed(2); });
       const url = `${online.base}/ranking/${online.id}.json?auth=${token}`, put = body => fetch(url, { method: 'PUT', body: JSON.stringify(body) });
       const n = EVENTS.filter(([k]) => k in row && k !== 'total').length;
       const r = await put(row);
@@ -7057,6 +7076,7 @@ async function netCheck() {
         const r = await fetch(await t60Url('/' + online.id), { method: 'PUT', body: JSON.stringify({ d2: 1, name: String(PF.name).slice(0, 10), pref: myPref, t: +t.toFixed(2), ts: { '.sv': 'timestamp' } }) });
         out.push(r.ok ? 'OK 60mの送信' : `NG 60mの送信 ${r.status}`);
       }
+      if (myBest('t150') !== null) { try { await t150Sync(); out.push('OK 150mの送信'); } catch (e) { out.push('NG 150mの送信 ' + why(e)); } }
       try { await publishCard(); out.push('OK バナーの送信'); } catch (e) { out.push('NG バナーの送信 ' + why(e)); }
     }
     const g = await fetch(online.base + '/ranking.json', { cache: 'no-store' });
@@ -7831,6 +7851,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 </style>`);
 
 // ===== スパイクガチャ (ここで出るスパイクは架空のもの) =====
+const spikeLimit = s => ({ R: 2, SR: 3, SSR: 4, UR: 5 })[s.tier] || 1;
+const spikeJump = s => ({ R: 2, SR: 3, SSR: 4, UR: 5 })[s.tier] || 0;
 const SP_TIER = { R: { col: '#60a5fa', w: 70 }, SR: { col: '#c084fc', w: 22 }, SSR: { col: '#fbbf24', w: 7 }, UR: { col: '#ff4dd8', w: 1 } };
 // over: 走れる速さの上限をどれだけ引き上げるか。9秒58を狙えるのは超激レアだけ
 [['g-shippu', 'エアロブレイド 2', 'R', 0x22d3ee, 1.028, 1.06, 0.35, 0.004], ['g-shiranami', 'ウェーブクロノ NEO', 'R', 0x93c5fd, 1.026, 1.08, 0.45, 0.004],
@@ -7840,7 +7862,7 @@ const SP_TIER = { R: { col: '#60a5fa', w: 70 }, SR: { col: '#c084fc', w: 22 }, S
 ].forEach(([id, name, tier, color, top, acc, stab, over]) => SPIKES.push({ id, name, tier, color, top, acc, stab, over, gacha: true }));
 // ===== 強さの差を小さくして、得意分野を分ける =====
 // [最高速の上乗せ, 加速, 安定, 速さの上限の上乗せ]  S=スタート型 L=後半型 T=体力型
-const SP_KIND = { S: 'スタート型', L: '後半型', T: '体力型' };
+const SP_KIND = { S: 'スタート型', L: '後半型', T: '体力型', J: '跳躍型' };
 [['asics', 'T', 1.006, 1.04, 0.55, 0], ['mizuno', 'T', 1.004, 1.03, 0.6, 0], ['nike', 'L', 1.009, 1.0, 0.15, 0], ['adidas', 'S', 1.004, 1.11, 0.1, 0], ['puma', 'S', 1.005, 1.09, 0.2, 0],
   ['g-shippu', 'L', 1.010, 1.02, 0.3, 0.0012], ['g-shiranami', 'T', 1.008, 1.05, 0.65, 0.001], ['g-souten', 'L', 1.011, 1.03, 0.35, 0.0022], ['g-guren', 'S', 1.007, 1.13, 0.25, 0.0015],
   ['g-ginga', 'T', 1.011, 1.07, 0.75, 0.0032], ['g-raikou', 'L', 1.013, 1.04, 0.35, 0.0042], ['g-kamui', 'S', 1.011, 1.16, 0.4, 0.0042], ['g-amakake', 'L', 1.015, 1.06, 0.45, 0.006]
@@ -7882,8 +7904,14 @@ const SP_KIND = { S: 'スタート型', L: '後半型', T: '体力型' };
   ['g-x33','オーロラヴェイル','SSR',0x22d3ee,'T',1.010,1.083,0.70,0.0034],
   ['g-x34','ペガサスウィング','SSR',0x8b5cf6,'S',1.010,1.140,0.40,0.0035],
   ['g-x35','ブラックホール X','SSR',0x111827,'L',1.012,1.045,0.40,0.0038],
-  ['g-x36','グランドゼロ ORIGIN','UR',0x1f2937,'T',1.011,1.098,0.75,0.0055]
-].forEach(([id, name, tier, color, kind, top, acc, stab, over]) => SPIKES.push({ id, name, tier, color, kind, top, acc, stab, over, gacha: true }));
+  ['g-x36','グランドゼロ ORIGIN','UR',0x1f2937,'T',1.011,1.098,0.75,0.0055],
+  ['g-j1','ロングホップ','R',0x2dd4bf,'J',1.006,1.040,0.45,0.0010],
+  ['g-j2','サンドフライト','R',0xfdba74,'J',1.007,1.032,0.50,0.0010],
+  ['g-j3','リープマスター','SR',0x3b82f6,'J',1.008,1.050,0.50,0.0018],
+  ['g-j4','スカイアーチ','SR',0xf472b6,'J',1.009,1.040,0.55,0.0018],
+  ['g-j5','グライダー X','SSR',0xfacc15,'J',1.010,1.060,0.55,0.0035],
+  ['g-j6','エアリアル ZERO','UR',0xc084fc,'J',1.012,1.070,0.65,0.0055]
+].forEach(([id, name, tier, color, kind, top, acc, stab, over]) => SPIKES.push({ id, name, tier, color, kind, top, acc, stab, over, gacha: true, lj: kind === 'J' ? { R: 0.04, SR: 0.07, SSR: 0.11, UR: 0.16 }[tier] : 0 }));
 P.spikes = Array.isArray(P.spikes) ? P.spikes : [];
 const gSpikes = SPIKES.filter(s => s.gacha);
 function rollSpike() {
@@ -7968,7 +7996,7 @@ shopPanel.onclick = e => {
     P.coin -= GACHA_COST; se('gacha'); add('rolls');
     const got = rollSpike(), { s, dup } = got;
     saveP(); badges(); checkAch(); drawShop();
-    showGot(SP_TIER[s.tier].col, `<div class="rk">${s.tier}</div><div class="spk">${spikeArt(s, gSpikes.indexOf(s))}</div><div class="nm">${s.name}</div><div class="sub">${SP_KIND[s.kind]}　${dup ? '持っているので、ピン30本が戻りました' : 'NEW！'}${s.tier === 'UR' ? '　9秒58を超えられるかもしれない一足' : ''}</div>`,
+    showGot(SP_TIER[s.tier].col, `<div class="rk">${s.tier}</div><div class="spk">${spikeArt(s, gSpikes.indexOf(s))}</div><div class="nm">${s.name}</div><div class="sub">${SP_KIND[s.kind]}　${dup ? '持っているので、ピン30本が戻りました' : 'NEW！'}${s.tier === 'UR' ? '　最高ランクの一足' : ''}</div>`,
       `<button class="main" data-g="equip" data-id="${s.id}">はいて走る</button><button data-g="ok">とじる</button>`);
     if (/SSR|UR/.test(s.tier)) se('rare');
     return;
@@ -7990,7 +8018,7 @@ drawShop = function () {
 ${rateOpen ? `<div class="fpop rate"><div class="box"><div class="rhead">${{ run: '選手', spike: 'スパイク', deco: '装飾' }[rateOpen]}ガチャの提供割合</div><div class="rbody">${rateOpen === 'spike' ? spikeRates() : rateTables(rateOpen)}</div><button type="button" class="fdone on" data-q="">とじる</button></div></div>` : ''}`;
 };
 function spikeRates() {
-  return '<div class="note">持っている物が出たら30本戻ります。9秒58を超えられる可能性があるのはURだけです</div>' + Object.entries(SP_TIER).map(([t, v]) => {
+  return '<div class="note">持っている物が出たら30本戻ります。いちばん速く走れる可能性があるのはURだけです</div>' + Object.entries(SP_TIER).map(([t, v]) => {
     const items = gSpikes.filter(s => s.tier === t);
     return `<table class="rt"><tr><th style="color:${v.col}">${t}　合計 ${v.w}%</th><th>1つあたり</th></tr>${items.map(s => `<tr><td>${s.name}${P.spikes.includes(s.id) ? ' <small style="color:#4ade80">所持</small>' : ''}</td><td>${pct(v.w / 100 / items.length)}</td></tr>`).join('')}</table>`;
   }).join('');
@@ -8206,9 +8234,10 @@ document.getElementById('home-main').prepend(legBtn);
 // ===== 理想のリズムから外れた連打は速くならない =====
 // 能力とスパイクの不足ぶんは遅くなる (能力99+URで以前と同じ速さ)
 const gearRate = sp => {
-  const d = 1 - (0.6 * stat('最高速') + 0.25 * stat('加速') + 0.15 * stat('持久'));
-  const sd = sp.id === 'basic' ? 0.022 : { N: 0.019, R: 0.016, SR: 0.01, SSR: 0.004, UR: 0 }[sp.tier] ?? 0.012;
-  return 1 - 0.13 * d - sd;
+  const short = k => { const v = stat(k) * 99; return v >= 99 ? 0 : v < 50 ? (99 - v) / 99 : 49 / 99 * Math.pow((99 - v) / 49, 0.72); };
+  const d = 0.6 * short('最高速') + 0.25 * short('加速') + 0.15 * short('持久');
+  const sd = sp.id === 'basic' ? 0.022 : { N: 0.019, R: 0.016, SR: 0.01, SSR: 0.008, UR: 0 }[sp.tier] ?? 0.012;
+  return 1 - 0.13 * d - sd - (sp.kind === 'J' && game.mode !== 'longjump' ? 0.006 : 0); // 跳躍用は走る種目では少し不利
 };
 kick = function (p) {
   const now = C.taps[C.taps.length - 1], ideal = idealCad();
@@ -8775,7 +8804,7 @@ return module; };
     if (jump) { if (game.phase !== 'finished' || !(game.jumpDistance > 0)) return; best('b_lj', game.jumpDistance); }
     else {
       if (!p.finishTime) return;
-      best('b_' + (relay ? 'tR' : hur ? 't110h' : m200 ? 't200' : m60 ? 't60' : 't100'), +p.finishTime.toFixed(2), true);
+      best('b_' + (relay ? 'tR' : hur ? 't110h' : m150 ? 't150' : m200 ? 't200' : m60 ? 't60' : 't100'), +p.finishTime.toFixed(2), true);
       if (game.reactionTime !== null) best('b_rt', game.reactionTime, true);
       const rank = payload && payload.standings ? payload.standings.findIndex(r => r.isPlayer) + 1 : 0;
       if (rank) { P.n.streak = rank === 1 ? num('streak') + 1 : 0; best('streakMax', P.n.streak); }
@@ -8949,13 +8978,13 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1230-10510';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1230-10600';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
 const netFetch = window.fetch.bind(window);
 const CARD_FULL = 7 * 86400000, CARD_FRIEND = 10 * 60000, CARD_BOX = 18000, CARD_ON = 25000, CARD_RETRY = 6 * 3600000, BOARD_TTL = 10 * 60000;
-const BOARD = /^\/(ranking|rooms\/(t60-board|dan-board|iku-board|meet-rec|season-\d{6}))(\/([\w-]+))?\.json$/;
+const BOARD = /^\/(ranking|rooms\/(t60-board|t150-board|dan-board|iku-board|meet-rec|season-\d{6}))(\/([\w-]+))?\.json$/;
 let cc = null, ccBusy = null, ccFresh = false, ccStored = false;
 const ccTried = {}, boards = {};
 const getJson = async path => { const r = await netFetch(`${online.base}/${path}.json`, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); return r.json(); };
@@ -9123,8 +9152,8 @@ loadCards = function () { ccFresh = true; return netLoadCards.apply(this, argume
 </script>
 <script>
 // ===== やり込み: ゴースト対戦・参加標準記録・記録ノート =====
-const GH_EV = { t60: '60m', t100: '100m', t200: '200m', t110h: '110mH' };
-const ghEvent = () => relay || game.mode !== '100m' ? null : hur ? 't110h' : m200 ? 't200' : m60 ? 't60' : 't100';
+const GH_EV = { t60: '60m', t100: '100m', t150: '150m', t200: '200m', t110h: '110mH' };
+const ghEvent = () => relay || game.mode !== '100m' ? null : hur ? 't110h' : m150 ? 't150' : m200 ? 't200' : m60 ? 't60' : 't100';
 // ゴーストは端末に保存 (引き継ぎコードが長くならないように tfgp で始めない名前にする)
 const ghLoad = () => { try { return JSON.parse(localStorage.getItem('gp3d_ghost')) || {}; } catch (e) { return {}; } };
 let ghStore = ghLoad(), ghPick = 'me';
@@ -9248,7 +9277,7 @@ document.addEventListener('pointerdown', () => { if (game.screen === 'menu') lab
 // ----- 記録ノート -----
 const noteSave = saveRecord;
 saveRecord = function (mode, v) {
-  const k = relay ? 'tR' : mode === 'longjump' ? 'lj' : hur ? 't110h' : m200 ? 't200' : m60 ? 't60' : 't100';
+  const k = relay ? 'tR' : mode === 'longjump' ? 'lj' : hur ? 't110h' : m150 ? 't150' : m200 ? 't200' : m60 ? 't60' : 't100';
   const note = P.note || (P.note = {}), e = note[k] || (note[k] = { n: 0, st: {}, last: [] });
   const better = (a, b) => b === undefined || (k === 'lj' ? a > b : a < b), x = +(+v).toFixed(2);
   if (x > 0) {
@@ -9264,7 +9293,7 @@ saveRecord = function (mode, v) {
 const yari = panel();
 yari.id = 'yari';
 let yariView = 'ghost', yariMsg = '';
-const NOTE_EV = [['t60', '60m'], ['t100', '100m'], ['t200', '200m'], ['t110h', '110mH'], ['tR', '4×100mR'], ['lj', '走幅跳']];
+const NOTE_EV = [['t60', '60m'], ['t100', '100m'], ['t150', '150m'], ['t200', '200m'], ['t110h', '110mH'], ['tR', '4×100mR'], ['lj', '走幅跳']];
 const secs = (k, v) => v === undefined || v === null ? '—' : v.toFixed(2) + (k === 'lj' ? 'm' : '');
 const row = (l, r, extra) => `<div class="yr"><span>${l}</span><b>${r}</b>${extra || ''}</div>`;
 function drawYari() {
@@ -9583,7 +9612,7 @@ const setup60 = setupEntities;
 setupEntities = function () {
   setup60(); // 相手の速さは100mの感覚で決めてから、ゴールだけ60mにする
   line60.visible = m60;
-  PACE = 0.942 * (m60 ? 0.869 : 1); // 能力最大の理想の走りで世界記録(6.34)になるように
+  PACE = 0.942; // 60mも100mと同じ速さ
   if (!m60) return;
   TRACK_FINISH_X = TRACK_START_X + 60;
   finishTape.position.x = TRACK_FINISH_X;
@@ -9635,6 +9664,70 @@ openScoreboard = function (after, payload) {
   document.getElementById('sb-pb-value').textContent = v ? `${v.toFixed(2)}s` : '--.--s';
 };
 document.head.insertAdjacentHTML('beforeend', '<style>#home-events { grid-template-columns: repeat(8, 1fr) !important; }</style>');
+
+// ===== 150m: コーナー50mと直線100m =====
+const btn150 = document.createElement('button');
+btn150.id = 'menu-mode-150m';
+btn150.className = offCls;
+btn150.textContent = '150m';
+document.getElementById('menu-mode-100m').after(btn150);
+const select150 = selectMode;
+selectMode = function (m) {
+  m150 = m === '150';
+  select150(m150 ? '200' : m);
+  if (m150) document.querySelectorAll('#home-events > button').forEach(b => b.dataset.on = b === btn150 ? '1' : '');
+  else btn150.dataset.on = '';
+};
+btn150.onclick = () => selectMode('150');
+const save150 = saveRecord;
+saveRecord = function (mode, v) {
+  if (!m150) return save150(mode, v);
+  const rec = getRecords(), best = !rec.pb150 || v < rec.pb150;
+  if (best) { rec.pb150 = v; try { localStorage.setItem(REC_KEY, JSON.stringify(rec)); } catch (e) {} }
+  return best;
+};
+const tile150 = tilePB;
+tilePB = function () {
+  tile150();
+  const v = myBest('t150');
+  btn150.innerHTML = `<div></div><div>150m</div><div class="font-mono-num text-amber-300">PB ${v === null ? '--.--' : v.toFixed(2)}s</div>`;
+};
+refreshMenuPB = tilePB;
+tilePB();
+const start150 = startMatch;
+startMatch = function () { start150(); if (m150) document.getElementById('hud-event-name').textContent = '150M'; };
+const board150 = openScoreboard;
+openScoreboard = function (after, payload) {
+  board150(after, payload);
+  if (!m150 || !after) return;
+  document.getElementById('sb-title').textContent = "MEN'S 150M FINAL";
+  const v = getRecords().pb150;
+  document.getElementById('sb-pb-value').textContent = v ? `${v.toFixed(2)}s` : '--.--s';
+  setTimeout(() => t150Sync().catch(() => {}), 800);
+};
+// ランキングは60mと同じように別の場所で共有する (ranking側に150mが載らないため)
+let t150Rows = {};
+const t150Url = async path => `${online.base}/rooms/t150-board${path}.json?auth=${await online.auth()}`;
+async function t150Sync() {
+  if (!(await rankConnect) || !online.auth) return;
+  const v = myBest('t150');
+  if (v !== null && PF.name) await fetch(await t150Url('/' + online.id), { method: 'PUT', body: JSON.stringify({ d2: 1, name: String(PF.name).slice(0, 10), pref: myPref, t: +v.toFixed(2), ts: { '.sv': 'timestamp' } }) });
+  const r = await fetch(await t150Url(''), { cache: 'no-store' });
+  if (r.ok) { t150Rows = await r.json() || {}; drawRank(); }
+}
+const rows150 = rankRows;
+rankRows = function (k) {
+  const rows = rows150(k);
+  if (k !== 't150') return rows;
+  Object.entries(t150Rows).forEach(([id, v]) => {
+    if (id === online.id || rows.some(r => r.id === id) || !v || !v.d2 || !(v.t >= 14.35)) return;
+    if (rankScope === 'pref' && v.pref !== myPref) return;
+    rows.push({ id, name: clean(String(v.name || '').slice(0, 10)), pref: PREFS.includes(v.pref) ? v.pref : '?', v: +v.t });
+  });
+  return rows.sort((a, b) => a.v - b.v);
+};
+const show150 = showRank;
+showRank = function () { show150(); t150Sync().catch(() => {}); };
 
 // ===== 段位ランキング =====
 let danRows = null, danMsg = '';
@@ -9707,6 +9800,7 @@ showRank = function () { show60(); t60Sync().catch(() => {}); };
 const after60 = openScoreboard;
 openScoreboard = function (after, payload) { after60(after, payload); if (after && m60) setTimeout(() => t60Sync().catch(() => {}), 800); };
 setTimeout(() => t60Sync().catch(() => {}), 9000);
+setTimeout(() => t150Sync().catch(() => {}), 9500);
 
 // ===== スパイクをレア度順に並び替え =====
 let spSort = false;
@@ -10049,9 +10143,9 @@ dfx.querySelector('button').onclick = e => { e.stopPropagation(); if (!dfx.class
 window.addEventListener('keydown', e => { if (dfx.classList.contains('lock')) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 
 // ===== 世界記録を超えた昔の記録は参考記録へ移し、その後の一番速い記録に置きかえる (一度だけ) =====
-const WR = { t60: [6.34, 1], t100: [9.58, 1], t200: [19.19, 1], t110h: [12.75, 1], tR: [36.84, 1], lj: [8.95, 0] };
+const WR = { t60: [6.34, 1], t100: [9.58, 1], t150: [14.35, 1], t200: [19.19, 1], t110h: [12.75, 1], tR: [36.84, 1], lj: [8.95, 0] };
 const overWR = (k, v) => !!WR[k] && typeof v === 'number' && v > 0 && (WR[k][1] ? v < WR[k][0] : v > WR[k][0]);
-const WR_KEY = { t60: 'pb60', t100: 'pb100m', t200: 'pb200', t110h: 'pb110h', tR: 'pbR', lj: 'pbLJ' };
+const WR_KEY = { t60: 'pb60', t100: 'pb100m', t150: 'pb150', t200: 'pb200', t110h: 'pb110h', tR: 'pbR', lj: 'pbLJ' };
 function moveOverWR() {
   if (P.fixWR) return;
   P.fixWR = 1;
@@ -10286,10 +10380,10 @@ renderer.render = (s, c) => {
 function actNow() {
   const inGame = game.screen === 'match' || game.screen === 'scoreboard';
   // 育成モードの間は、育成の選手を使っている
-  if (activeId === 'iku-run') return inGame ? `育成 ${game.mode === 'longjump' ? '走幅跳' : relay ? '4×100mR' : hur ? '110mH' : m200 ? '200m' : m60 ? '60m' : '100m'}中` : '育成モード中';
+  if (activeId === 'iku-run') return inGame ? `育成 ${game.mode === 'longjump' ? '走幅跳' : relay ? '4×100mR' : hur ? '110mH' : m150 ? '150m' : m200 ? '200m' : m60 ? '60m' : '100m'}中` : '育成モード中';
   if (race) return inGame ? '友達対戦中' : '友達対戦の部屋';
   if (!inGame) return game.screen === 'blocks' ? 'スタブロ調整中' : '';
-  const ev = game.mode === 'longjump' ? '走幅跳' : relay ? '4×100mR' : hur ? '110mH' : m200 ? '200m' : m60 ? '60m' : '100m';
+  const ev = game.mode === 'longjump' ? '走幅跳' : relay ? '4×100mR' : hur ? '110mH' : m150 ? '150m' : m200 ? '200m' : m60 ? '60m' : '100m';
   return `${dan ? '段位戦 ' : gp ? '大会 ' : sotai ? '高校リレー ' : ''}${ev}中`;
 }
 const actCard = myCard;
@@ -10443,7 +10537,7 @@ const bkFirst = setInterval(async () => {
 }, 5000);
 
 // ===== 自己ベスト更新の演出と、すぐの自動保存 =====
-const PB_EV = [['t60', '60m'], ['t100', '100m'], ['t200', '200m'], ['t110h', '110mH'], ['tR', '4×100mR'], ['lj', '走幅跳']];
+const PB_EV = [['t60', '60m'], ['t100', '100m'], ['t150', '150m'], ['t200', '200m'], ['t110h', '110mH'], ['tR', '4×100mR'], ['lj', '走幅跳']];
 function pbFanfare() {
   if (!seOn) return;
   try {
@@ -10540,7 +10634,7 @@ async function topCheck() {
     let changed = first;
     for (const [k, ev] of PB_EV) {
       const low = k !== 'lj';
-      const from = k === 't60' ? Object.entries(await fetch(await t60Url(''), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null) || {}).filter(([, v]) => v && v.d2).map(([id, v]) => [id, { name: v.name, pref: v.pref, t60: v.t }]) : rows;
+      const from = k === 't60' || k === 't150' ? Object.entries(await fetch(await (k === 't60' ? t60Url : t150Url)(''), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null) || {}).filter(([, v]) => v && v.d2).map(([id, v]) => [id, { name: v.name, pref: v.pref, [k]: v.t }]) : rows;
       const list = from.filter(([, v]) => v && typeof v[k] === 'number' && v[k] > 0).sort((a, b) => low ? a[1][k] - b[1][k] : b[1][k] - a[1][k]);
       let top = null;
       for (const [id, v] of list) {
@@ -10652,7 +10746,7 @@ openScoreboard = function (after, payload) {
   let over = false;
   if (raced) {
     const jump = game.mode === 'longjump';
-    const k = jump ? 'lj' : hur ? 't110h' : m200 ? 't200' : m60 ? 't60' : 't100';
+    const k = jump ? 'lj' : hur ? 't110h' : m150 ? 't150' : m200 ? 't200' : m60 ? 't60' : 't100';
     const v = jump ? game.jumpDistance : game.player.finishTime;
     over = v > 0 && windOver();
     const top = myBest(k);
@@ -10771,7 +10865,7 @@ pushRanking = async function () {
 const d2Card = myCard;
 myCard = function () { return P.d2row ? { ...d2Card(), d2: 1 } : { ...d2Card(), own: 1 }; };
 const d2Rows = rankRows;
-rankRows = function (k) { return d2Rows(k).filter(r => r.me || r.cpu || !r.id || (cards[r.id] || {}).d2 || (k === 't60' && t60Rows[r.id] && t60Rows[r.id].d2)); };
+rankRows = function (k) { return d2Rows(k).filter(r => r.me || r.cpu || !r.id || (cards[r.id] || {}).d2 || (k === 't60' && t60Rows[r.id] && t60Rows[r.id].d2) || (k === 't150' && t150Rows[r.id] && t150Rows[r.id].d2)); };
 async function d2Cards() {
   if (!(await rankConnect)) return;
   const r = await fetch(online.base + '/cards.json', { cache: 'no-store' });
@@ -10913,7 +11007,7 @@ pfStats = c => d2Stats(d2Clean(c));
 
 // ===== シーズンランキング (毎月リセット、日本時間) =====
 // シーズン1は 2026/12/29〜2027/1/31。記録は rooms/season-YYYYMM に置く
-const SEA_EV = ['t60', 't100', 't200', 't110h', 'tR', 'lj'];
+const SEA_EV = ['t60', 't100', 't150', 't200', 't110h', 'tR', 'lj'];
 const SEA_FIRST = 2027 * 12; // 2027年1月
 const seaNum = (t = Date.now()) => { const d = new Date(t + 9 * 3600e3); return Math.max(1, d.getUTCFullYear() * 12 + d.getUTCMonth() - SEA_FIRST + 1); };
 const seaMonth = n => { const m = SEA_FIRST + n - 1; return { y: Math.floor(m / 12), m: m % 12 + 1 }; };
@@ -11018,7 +11112,7 @@ openScoreboard = function (after, payload) {
   if (!playing || over || game.screen !== 'scoreboard' || (payload && payload.scoreText === 'FS')) return;
   const jump = game.mode === 'longjump', p = game.player;
   if (jump ? game.phase !== 'finished' || !(game.jumpDistance > 0) : !p.finishTime) return;
-  const k = jump ? 'lj' : relay ? 'tR' : hur ? 't110h' : m200 ? 't200' : m60 ? 't60' : 't100';
+  const k = jump ? 'lj' : relay ? 'tR' : hur ? 't110h' : m150 ? 't150' : m200 ? 't200' : m60 ? 't60' : 't100';
   const v = +(jump ? game.jumpDistance : p.finishTime).toFixed(2), s = seaMine();
   if (!overWR(k, v) && seaBetter(k, v, s.best[k])) { s.best[k] = v; saveP(); }
   seaPublish().catch(() => {});
@@ -11081,7 +11175,7 @@ showLocker = function () {
 const delPanel = panel(); delPanel.style.zIndex = 97;
 async function delPaths() {
   const id = online.id, list = [`ranking/${id}`, `cards/${id}`, `faces/${id}`, ...Array.from({ length: 60 }, (_, i) => `stats/${statDay(i)}/${id}`)];
-  ['t60-board', 'dan-board', 'iku-board', 'meet-rec', 'report-box', 'face-board', ...Object.keys(GH_EV).map(k => 'ghost-' + k)].forEach(r => list.push(`rooms/${r}/${id}`));
+  ['t60-board', 't150-board', 'dan-board', 'iku-board', 'meet-rec', 'report-box', 'face-board', ...Object.keys(GH_EV).map(k => 'ghost-' + k)].forEach(r => list.push(`rooms/${r}/${id}`));
   for (let n = 1; n <= seaNum(); n++) list.push(`rooms/${seaKey(n)}/${id}`);
   // 引き継ぎ用の自動保存 (暗号の機能がない環境では、保存もされていない)
   if (window.crypto && crypto.subtle) list.push(`rooms/${await bkRoom(bkCode())}/${id}`);
@@ -11144,7 +11238,7 @@ const safeFetch = window.fetch.bind(window);
 window.fetch = async (url, opt) => {
   const res = await safeFetch(url, opt);
   const u = String(url);
-  if ((opt && opt.method && opt.method !== 'GET') || !res.ok || !online.base || !u.startsWith(online.base) || !/\/(ranking|cards|rooms\/(t60-board|dan-board|iku-board|meet-rec|season-\d{6}))\.json/.test(u)) return res;
+  if ((opt && opt.method && opt.method !== 'GET') || !res.ok || !online.base || !u.startsWith(online.base) || !/\/(ranking|cards|rooms\/(t60-board|t150-board|dan-board|iku-board|meet-rec|season-\d{6}))\.json/.test(u)) return res;
   let data;
   try { data = await res.clone().json(); } catch (e) { return res; }
   if (!data || typeof data !== 'object') return res;
@@ -11162,7 +11256,7 @@ function blockUser(id, name) {
   P.friends = P.friends.filter(x => x !== id);
   if (Array.isArray(P.sent)) P.sent = P.sent.filter(x => x !== id);
   saveP();
-  delete cards[id]; delete t60Rows[id];
+  delete cards[id]; delete t60Rows[id]; delete t150Rows[id];
   online.rows = online.rows.filter(r => r.id !== id);
   seaRows = seaRows.filter(r => r.id !== id);
   shareCard(); drawRank(); if (frPanel.style.display === 'block') drawFriends();
@@ -11249,7 +11343,7 @@ new MutationObserver(() => { if (setPanel.style.display === 'block') drawBlocked
     const score = String((payload && payload.scoreText) || '').trim();
     if (after && /\d\.\d/.test(score)) {
       const i = (payload.standings || []).findIndex(r => r.isPlayer);
-      last = { score, rank: i >= 0 ? `（${i + 1}着）` : '', event: game.mode !== '100m' ? '走幅跳' : relay ? '4×100mR' : hur ? '110mH' : m200 ? '200m' : m60 ? '60m' : '100m' };
+      last = { score, rank: i >= 0 ? `（${i + 1}着）` : '', event: game.mode !== '100m' ? '走幅跳' : relay ? '4×100mR' : hur ? '110mH' : m150 ? '150m' : m200 ? '200m' : m60 ? '60m' : '100m' };
     }
     btn.style.display = last ? '' : 'none';
   };
@@ -11466,7 +11560,7 @@ new MutationObserver(() => { if (setPanel.style.display === 'block') drawBlocked
   const loggedSave = saveRecord;
   saveRecord = function (mode, v) {
     try {
-      const k = relay ? 'tR' : mode === 'longjump' ? 'lj' : hur ? 't110h' : m200 ? 't200' : m60 ? 't60' : 't100', x = +(+v).toFixed(2);
+      const k = relay ? 'tR' : mode === 'longjump' ? 'lj' : hur ? 't110h' : m150 ? 't150' : m200 ? 't200' : m60 ? 't60' : 't100', x = +(+v).toFixed(2);
       if (x > 0) {
         const o = read();
         // [日時(秒), 種目, 記録, 風, 反応, 競技場, 版, 友達対戦か]
@@ -11590,7 +11684,7 @@ const gateFetch = window.fetch.bind(window);
 let rankHeld = false;
 window.fetch = function (url, opt) {
   const method = String((opt && opt.method) || 'GET').toUpperCase();
-  if (/^(PUT|PATCH|POST)$/.test(method) && /\/(ranking|rooms\/(t60-board|dan-board|iku-board|meet-rec|season-\d{6}))\//.test(String(url))) {
+  if (/^(PUT|PATCH|POST)$/.test(method) && /\/(ranking|rooms\/(t60-board|t150-board|dan-board|iku-board|meet-rec|season-\d{6}))\//.test(String(url))) {
     if (!rankReady()) { rankHeld = true; return Promise.resolve(new Response('null', { status: 200 })); }
   }
   return gateFetch(url, opt);
@@ -11603,25 +11697,39 @@ drawRank = function () {
   if (!rankReady()) rankPanel.insertAdjacentHTML('afterbegin', `<div style="margin:6px auto;color:#ffb52e;font-size:13px">ランキングに載るのは${RANK_NEED}回完走してから（あと${RANK_NEED - num('races')}回）</div>`);
 };
 
+// ===== 背の低い画面 (小さいiPhoneや拡大表示) でボタンが重ならないようにする =====
+document.body.insertAdjacentHTML('beforeend', `<style>@media (max-height:385px){
+#go-btn{right:calc(max(10px,var(--sar,0px)) + 164px) !important;width:220px !important}
+#quest-back{top:6px !important;height:32px !important;font-size:14px !important}
+#home-main{top:42px !important;bottom:6px !important;gap:4px !important}
+#home-main > *{height:38px !important;min-height:38px !important;font-size:14px !important;line-height:1.2 !important;padding:0 6px !important}
+#home-main > select#rival-level{padding:0 8px !important;line-height:normal !important}
+#home-main > button:not(#pick-char){display:flex !important;align-items:center;justify-content:center}
+#home-main > #pick-char{height:50px !important;min-height:50px !important}
+#home-main > button:last-of-type{height:56px !important;min-height:56px !important;font-size:26px !important}
+#home-events > button{flex-basis:27px !important}
+#home-events > button > div:nth-child(2){font-size:17px !important}
+}</style>`);
+
 // ===== 育成モード: 高校3年間で1人を育てて、ロッカーの選手にする =====
 const IKU_ID = 'iku-run';
 const ikuR = (a, b) => a + Math.random() * (b - a);
 const ikuPick = a => a[Math.floor(Math.random() * a.length)];
 const ikuCl = (v, a, b) => Math.max(a, Math.min(b, v));
 // 1年の流れ [時期, 種類, 出るのに必要な勝ち上がり, 3年生は無し]
-const IKU_PLAN = [['4月前半', 'p'], ['4月後半', 'spring'], ['5月前半', 'p'], ['5月後半', 'p'], ['6月前半', 'p'], ['6月', 'ken'], ['6月末', 'chiku', 'ken'], ['7月前半', 'p'], ['7月後半', 'camp'],
+const IKU_PLAN = [['4月前半', 'p'], ['4月後半', 'spring'], ['5月前半', 'p'], ['5月後半', 'p'], ['6月上旬', 'jc'], ['6月前半', 'p'], ['6月', 'ken'], ['6月末', 'chiku', 'ken'], ['7月前半', 'p'], ['7月後半', 'camp'],
   ['8月', 'zy', 'chiku'], ['8月', 'zf', 'zy'], ['8月後半', 'p'], ['9月前半', 'p'], ['9月', 'sk', null, 1], ['9月末', 'sc', 'sk', 1], ['10月', 'aki'], ['11月前半', 'p'], ['11月後半', 'p'],
   ['12月前半', 'p'], ['12月後半', 'wcamp'], ['1月前半', 'p'], ['1月後半', 'p'], ['2月前半', 'p'], ['2月後半', 'p'], ['3月', 'p']];
-const IKU_MEET = { spring: '春季記録会', ken: '全国高校選手権 県予選', chiku: '全国高校選手権 地区予選', zy: '全国高校選手権', zf: '全国高校選手権', sk: '新人戦 県大会', sc: '新人戦 地区大会', aki: '秋季大会' };
+const IKU_MEET = { spring: '春季記録会', ken: '全国高校選手権 県予選', chiku: '全国高校選手権 地区予選', zy: '全国高校選手権', zf: '全国高校選手権', sk: '新人戦 県大会', sc: '新人戦 地区大会', aki: '秋季大会', jc: '日本選手権' };
 // 1つの大会の中のラウンド (春季記録会は1本だけ)。全国は予選・準決勝の日と決勝の日に分かれる
-const IKU_ROUNDS = { ken: ['予選', '準決勝', '決勝'], chiku: ['予選', '準決勝', '決勝'], zy: ['予選', '準決勝'], zf: ['決勝'], sk: ['予選', '準決勝', '決勝'], sc: ['予選', '準決勝', '決勝'], aki: ['予選', '準決勝', '決勝'] };
+const IKU_ROUNDS = { ken: ['予選', '準決勝', '決勝'], chiku: ['予選', '準決勝', '決勝'], zy: ['予選', '準決勝'], zf: ['決勝'], sk: ['予選', '準決勝', '決勝'], sc: ['予選', '準決勝', '決勝'], aki: ['予選', '準決勝', '決勝'], jc: ['予選', '準決勝', '決勝'] };
 const ikuRounds = k => IKU_ROUNDS[k] || [''];
 const ikuRound = () => ikuRounds(ikuE()[1])[P.iku.rd || 0];
 // 着順で進める順位 (Q): 予選・準決勝は3着まで。その下の2人までは、タイムがよければ q で進める
 const ikuFinalRd = () => (P.iku.rd || 0) >= ikuRounds(ikuE()[1]).length - 1;
 function ikuNeed() { return ikuFinalRd() ? IKU_PASS[ikuE()[1]] || 0 : 3; }
 // ラウンドごとの相手のタイム差 (早いラウンドほど遅く、ばらつきも大きい)。[予選, 予選のばらつき, 準決勝, 準決勝のばらつき]
-const IKU_SLOW = { ken: [0.55, 0.06, 0.18, 0.025], chiku: [0.32, 0.035, 0.13, 0.015], sk: [0.5, 0.06, 0.1, 0.02], sc: [0.32, 0.035, 0.13, 0.015], aki: [0.5, 0.06, 0.1, 0.02] };
+const IKU_SLOW = { ken: [0.55, 0.06, 0.18, 0.025], chiku: [0.32, 0.035, 0.13, 0.015], sk: [0.5, 0.06, 0.1, 0.02], sc: [0.32, 0.035, 0.13, 0.015], aki: [0.5, 0.06, 0.1, 0.02], jc: [0.18, 0.02, 0.07, 0.012] };
 function ikuSlack(i = 0) {
   const k = ikuE()[1], r = ikuRound();
   if (k === 'zy') return r === '予選' ? 0.12 + i * 0.015 : -0.07;
@@ -11633,6 +11741,7 @@ const IKU_PASS = { ken: 6, chiku: 6, zy: 3, sk: 4 };
 // 出場選手のタイム (速い順の7人)。2026年の実際の高校の結果が目安
 // 決勝=滋賀インターハイ(10.27〜10.45)、地区=南関東・東海(10.53〜10.87)、県=兵庫・長崎・愛媛の決勝(10.45〜11.25)
 const IKU_FIELD = {
+  jc: [10.05, 10.11, 10.15, 10.19, 10.23, 10.27, 10.32],
   ken: [10.62, 10.74, 10.86, 10.92, 11.03, 11.11, 11.16],
   chiku: [10.56, 10.65, 10.70, 10.74, 10.77, 10.80, 10.84],
   zy: [10.42, 10.50, 10.57, 10.64, 10.71, 10.79, 10.88],
@@ -11667,7 +11776,17 @@ const ikuE = () => IKU_PLAN[P.iku.t];
 const ikuWinter = () => /^(11|12|1|2|3)月/.test(ikuE()[0]);
 const ikuIsMeet = k => !!IKU_MEET[k];
 const ikuSay = (who, text, extra) => ikuQ.push({ who, text, ...extra });
-const ikuOpen = e => !(e[3] && P.iku.y === 3) && !(e[2] && !P.iku.q[e[2]]);
+// 日本選手権は参加標準記録を切った人だけ。前年の1月1日から日本選手権の前までの公認記録が有効
+// (育成の年度でいうと、今の学年と1つ前の学年の記録)
+const IKU_JC_STD = 10.21;
+const ikuJCOk = () => P.iku.hist.some(h => h.y >= P.iku.y - 1 && h.time && !h.wa && h.time <= IKU_JC_STD);
+// 学年ごとの一番速い記録 (学年別ランキング用)
+function ikuGradeBest(y, t, ch) {
+  P.ikuPBy = P.ikuPBy || {};
+  if (!P.ikuPBy['y' + y] || t < P.ikuPBy['y' + y].t) { P.ikuPBy['y' + y] = { t, ch }; return true; }
+  return false;
+}
+const ikuOpen = e => !(e[3] && P.iku.y === 3) && !(e[2] && !P.iku.q[e[2]]) && !(e[1] === 'jc' && !ikuJCOk());
 const ikuMood = v => { P.iku.mood = ikuCl(P.iku.mood + v, 0, 4); };
 const ikuAdd = (k, v) => { P.iku.iv[k] = ikuCl(P.iku.iv[k] + v, 1, 99); };
 const ikuAll = v => STATS.forEach(k => ikuAdd(k, v));
@@ -11713,7 +11832,7 @@ function ikuNew() {
   const up = { early: '加速', late: '持久', pitch: '反応', stride: '最高速' }[cand.type];
   if (up) iv[up] += 6;
   const [rn, rs] = ikuPick(IKU_RIVALS);
-  P.iku = { v: 2, ...born, name: clean(ikuName) || cand.name, type: cand.type, cm: cand.cm, iv, ab: [], y: 1, t: 0, hp: 100, mood: 2, hurt: 0, q: {}, pending: false, wins: 0, hist: [],
+  P.iku = { v: 2, ...born, name: clean(ikuName) || cand.name, type: cand.type, cm: cand.cm, iv, ab: [], y: 1, t: 0, hp: 100, mood: 2, hurt: 0, q: {}, pending: false, wins: 0, hist: [], jc: 1,
     money: 500, bag: { drink: 1 }, buff: { guard: 0, boost: 0, pin: 0 },
     rival: { name: rn, sc: rs, w: 0, l: 0 }, shirt: ikuPick([0x1d4ed8, 0x059669, 0x7c3aed, 0xf59e0b, 0x0f766e]), hair: String(Math.floor(ikuR(0, 3))), haircolor: '#14100e', skin: custom.skin };
   delete P.ikuCands; ikuSel = 0; ikuName = '';
@@ -11737,6 +11856,10 @@ if (P.iku && P.iku.v !== 2) {
 
 if (P.iku && !P.iku.g) { Object.assign(P.iku, { gift: '普通', grow: 'normal', g: Object.fromEntries(STATS.map(k => [k, 1])) }); saveP(); }
 
+// 日本選手権を日程に足したので、途中の育成データは時期の番号を1つずらす。今までの記録は学年別にも入れる
+if (P.iku && !P.iku.jc) { if (P.iku.t >= IKU_PLAN.findIndex(e => e[1] === 'jc')) P.iku.t++; P.iku.jc = 1; (P.iku.hist || []).forEach(h => { if (h.time) ikuGradeBest(h.y, h.time, P.iku.name); }); saveP(); }
+// 引退したばかりの選手の記録も学年別に入れる (学年が分かるのはこの履歴だけ)
+if (!P.ikuPByOld && P.ikuEnd && P.ikuEnd.hist) { P.ikuEnd.hist.forEach(h => { if (h.time) ikuGradeBest(h.y, h.time, P.ikuEnd.name); }); P.ikuPByOld = 1; saveP(); }
 // 道具 [名前, 値段, 効果, 絵]
 const IKU_ITEM = {
   drink: ['スポーツドリンク', 200, '体力+30', 'drink'],
@@ -11746,6 +11869,7 @@ const IKU_ITEM = {
   protein: ['プロテイン', 450, '練習3回の伸び1.3倍', 'protein'],
   book: ['陸上雑誌', 500, 'どれかの力+3', 'book'],
   charm: ['必勝お守り', 600, '絶好調になる', 'charm'],
+  caffeine: ['カフェイン', 350, '試合の日に半々で+5か-5', 'caffeine'],
 };
 function ikuKit(d) { if (d.money === undefined) Object.assign(d, { money: 500, bag: { drink: 1 }, buff: { guard: 0, boost: 0, pin: 0 } }); }
 if (P.iku) ikuKit(P.iku);
@@ -11765,6 +11889,11 @@ function ikuUse(id) {
   if (id === 'pin') { if (d.buff.pin) return; d.buff.pin = 1; msg = 'ピンを新品に替えた。次の試合は全能力+4。'; }
   if (id === 'book') { const k = ikuPick(STATS); ikuAdd(k, 3); msg = `雑誌のフォーム解説を読み込んだ。${k}+3`; }
   if (id === 'charm') { if (d.mood >= 4) return; d.mood = 4; msg = 'お守りを握った。やれる気がする！ 絶好調になった。'; }
+  if (id === 'caffeine') {
+    if (d.buff.caf || !ikuIsMeet(ikuE()[1])) return;
+    d.buff.caf = Math.random() < 0.5 ? 5 : -5;
+    msg = d.buff.caf > 0 ? 'カフェインが効いた。頭も脚もさえている！ この試合は全能力+5。' : 'カフェインが合わなかった… 胸がドキドキして調子が落ちた。この試合は全能力-5。';
+  }
   d.bag[id]--; ikuSay('', msg); saveP();
   return true;
 }
@@ -11868,7 +11997,10 @@ function ikuResult(rank, time) {
   const mid = pass && (!last || k === 'zy');
   d.pending = false;
   ikuKit(d);
-  d.hist.push({ y: d.y, m, k, name, rank, time: time || null, ...(mid ? { mid: true } : {}) });
+  const hadJC = ikuJCOk(), wa = typeof windOver === 'function' && windOver();
+  d.hist.push({ y: d.y, m, k, name, rank, time: time || null, ...(wa ? { wa: true } : {}), ...(mid ? { mid: true } : {}) });
+  if (time && !wa && ikuGradeBest(d.y, time, d.name)) setTimeout(() => ikuPbSync().catch(() => {}), 500);
+  if (!hadJC && ikuJCOk() && (d.y < 3 || d.t < IKU_PLAN.findIndex(e => e[1] === 'jc'))) ikuSay('顧問', `参加標準記録の10秒21を切ったぞ！ 6月上旬の日本選手権に出られる。`);
   // 育成キャラPBランキング: 自分の一番速かった子を残す
   if (time && (!P.ikuPB || time < P.ikuPB.t)) { P.ikuPB = { t: time, ch: d.name }; setTimeout(() => ikuPbSync().catch(() => {}), 500); }
   const r = d.rival, beat = r.last;
@@ -11881,26 +12013,27 @@ function ikuResult(rank, time) {
     saveP();
     return ikuText;
   }
-  d.rd = 0; d.buff.pin = 0;
+  d.rd = 0; d.buff.pin = 0; d.buff.caf = 0;
   if (IKU_PASS[k]) d.q[k] = pass;
   const won = rank === 1 && !mid;
   let prize = 0, up = 0, skill = '';
   if (!mid) {
     prize = won ? 800 : last && rank <= 3 ? 500 : 100; d.money += prize;
-    up = won && (k === 'chiku' || final) ? 1 : 0; // 大きい大会で勝つと伸びる
+    up = won && (k === 'chiku' || k === 'jc' || final) ? 1 : 0; // 大きい大会で勝つと伸びる
     ikuAll(up);
     ikuMood(last && rank <= 3 ? 1 : -1);
   }
   if (won) {
     d.wins++;
     const rest = Object.keys(GOOD).filter(x => !d.ab.includes(x));
-    if (d.ab.length < 2 && rest.length && (final || (k === 'chiku' || k === 'aki') && Math.random() < 0.5)) { const x = ikuPick(rest); d.ab.push(x); skill = `　特技「${GOOD[x][0]}」を覚えた`; }
+    if (d.ab.length < 2 && rest.length && (final || k === 'jc' || (k === 'chiku' || k === 'aki') && Math.random() < 0.5)) { const x = ikuPick(rest); d.ab.push(x); skill = `　特技「${GOOD[x][0]}」を覚えた`; }
   }
   ikuText = mid ? `${name} ${rank}着　決勝へ進出` : `${name} ${rank}着${up ? `　全能力+${up}` : ''}${skill}　こづかい+${prize}円`;
   ikuSay('', ikuText);
   const next = { ken: '地区予選', chiku: '全国大会', zy: '決勝', sk: '新人戦の地区大会' }[k];
   if (next) ikuSay('顧問', pass ? `よくやった！ ${next}進出だ。` : 'ここまでか。悔しさは次の練習で返せ。');
   else if (final) ikuSay('顧問', rank === 1 ? '日本一だ…！ お前は本当にすごい選手になった。' : rank <= 3 ? '全国の表彰台だ。胸を張れ。' : '全国の決勝で走った。それは誰にも消せない。');
+  else if (k === 'jc' && won) ikuSay('顧問', '日本選手権で優勝だと…！ 高校生が日本一になった。');
   else ikuSay('顧問', !last ? '決勝には届かなかったな。次は残るぞ。' : won ? '文句なしだ。' : rank <= 3 ? '悪くない。まだ速くなれる。' : '課題が見えたな。');
   if (!mid && beat !== undefined) {
     if (beat) { r.w++; ikuSay(r.name, ikuPick(['…次は負けない。', 'やるな。でもこれで終わりじゃないぞ。', '背中を見せられたのは久しぶりだ。'])); }
@@ -11914,6 +12047,7 @@ function ikuBest(h) { const t = h.filter(x => x.time).map(x => x.time); return t
 function ikuTitle(all) {
   const h = all.filter(x => !x.mid || x.k === 'zy');
   const f = h.filter(x => x.k === 'zf');
+  if (h.some(x => x.k === 'jc' && x.rank === 1 && x.name.endsWith('決勝'))) return '日本選手権王者';
   return f.some(x => x.rank === 1) ? '高校日本一' : f.some(x => x.rank <= 3) ? '全国表彰台' : f.length ? '全国ファイナリスト' : h.some(x => x.k === 'zy') ? '全国出場' : h.some(x => x.k === 'chiku') ? '地区予選進出' : h.some(x => !x.mid && x.rank <= 3) ? '県の実力者' : '走り抜いた3年間';
 }
 function ikuGraduate() {
@@ -11927,7 +12061,7 @@ function ikuGraduate() {
 // 引退の場面
 function ikuEnding(E) {
   const best = ikuBest(E.hist), champ = E.hist.some(x => x.k === 'zf' && x.rank === 1), top = E.hist.filter(x => !x.mid && x.rank === 1).length;
-  const marks = E.hist.filter(x => !x.mid && (x.rank <= 3 || ['zy', 'zf'].includes(x.k))).slice(-6);
+  const marks = E.hist.filter(x => !x.mid && (x.rank <= 3 || ['zy', 'zf', 'jc'].includes(x.k))).slice(-6);
   const pages = [
     { sc: 'evening', pose: 'stand', who: '', text: '10月。最後のレースが終わった。' },
     { sc: 'evening', pose: 'stand', who: '', text: '誰もいなくなったグラウンドに、もう一度だけ立ってみる。' },
@@ -11947,7 +12081,7 @@ function ikuStart() {
   ikuClean();
   P.ikuPrev = activeId;
   ikuKit(d);
-  const adj = IKU_MOOD[d.mood][3] - (d.hurt ? 10 : 0) + (d.buff.pin ? 4 : 0);
+  const adj = IKU_MOOD[d.mood][3] - (d.hurt ? 10 : 0) + (d.buff.pin ? 4 : 0) + (d.buff.caf || 0);
   locker.push({ id: IKU_ID, name: d.name, iv: Object.fromEntries(STATS.map(k => [k, ikuCl(d.iv[k] + adj, 1, 99)])), ab: [...d.ab], drive: 20, type: d.type, cm: d.cm, hair: d.hair, haircolor: d.haircolor, skin: d.skin });
   activeId = IKU_ID; applyChar(active()); P.ikuSpike = custom.spike; custom.spike = 'basic'; saveLocker();
   ikuHide();
@@ -11962,9 +12096,9 @@ setupEntities = function () {
   const d = P.iku, k = ikuE()[1], field = k === 'spring' ? IKU_HEAT[d.y - 1] : IKU_FIELD[k];
   ikuMySchools();
   const area = ['ken', 'sk', 'aki', 'spring'].includes(k) ? [myPref] : k === 'chiku' || k === 'sc' ? myArea().prefs : PREFS;
-  const others = ikuSchools(area, 9).filter(x => x.name !== d.school && x.name !== d.rival.sc);
+  const others = k === 'jc' ? ['東雲大学', '北斗製鋼', 'みなと通運', '旭光電機', '南風AC', '青嶺大学', '白鷺製薬', '城南大学', '常磐AC'].map(name => ({ name })) : ikuSchools(area, 9).filter(x => x.name !== d.school && x.name !== d.rival.sc);
   const cpus = game.runners.filter(r => !r.isPlayer).sort(() => Math.random() - 0.5);
-  const rivalHere = k !== 'spring' || Math.random() < 0.6;
+  const rivalHere = k !== 'jc' && (k !== 'spring' || Math.random() < 0.6);
   // ライバルは学年が上がるごとに速くなる (決勝では上位の力を出す)
   let rt = IKU_RIVAL_T[d.y - 1];
   if (k === 'zy' || k === 'zf') rt = Math.min(rt, field[3]);
@@ -12325,6 +12459,7 @@ const IKU_ART = {
   pin: '....##.... ....##.... ...####... ...####... ..######.. ..######.. .########. ########## ...####... ...####...',
   protein: '..######.. ..######.. ...####... .########. .########. .#......#. .#......#. .########. .########. .########.',
   book: '.......... ####..#### #...##...# #.#.##.#.# #...##...# #.#.##.#.# #...##...# ####..#### ...####... ..........',
+  caffeine: '.......... ..#..#.... ...#..#... .######... .########. .######.#. .######.#. .########. ..####.... ##########',
   charm: '....##.... ...#..#... ....##.... ..######.. .########. .###..###. .##....##. .###..###. .########. .########.',
   coin: '...####... ..######.. .###..###. ###.##.### ###.##.### ###.##.### ###.##.### .###..###. ..######.. ...####...',
 };
@@ -12349,7 +12484,7 @@ function ikuItems() {
   const d = P.iku, shop = ikuBag === 'shop';
   const list = Object.entries(IKU_ITEM).filter(([id]) => shop || d.bag[id]);
   const off = id => shop ? d.money < IKU_ITEM[id][1] || (d.bag[id] || 0) >= 9
-    : (id === 'drink' && d.hp >= 100) || (id === 'patch' && !d.hurt) || (id === 'pin' && d.buff.pin) || (id === 'protein' && d.buff.boost > 0) || (id === 'tape' && d.buff.guard > 0) || (id === 'charm' && d.mood >= 4);
+    : (id === 'drink' && d.hp >= 100) || (id === 'patch' && !d.hurt) || (id === 'pin' && d.buff.pin) || (id === 'protein' && d.buff.boost > 0) || (id === 'tape' && d.buff.guard > 0) || (id === 'charm' && d.mood >= 4) || (id === 'caffeine' && (d.buff.caf || !ikuIsMeet(ikuE()[1])));
   return `<div class="veil dim"></div><div class="card bag"><div class="tabs"><button class="tab ${shop ? '' : 'on'}" data-tab="use">持ち物</button><button class="tab ${shop ? 'on' : ''}" data-tab="shop">購買</button><span class="money">${ikuIcon('coin', '#d39b00', 18)}${d.money}円</span><button class="yb" data-tab="">閉じる</button></div>
 <div class="items">${list.length ? list.map(([id, it]) => `<button class="it" data-${shop ? 'buy' : 'use'}="${id}" ${off(id) ? 'disabled' : ''}><i>${ikuIcon(it[3], '#14213d', 30)}</i><b>${it[0]}</b><small>${it[2]}</small><em>${shop ? `${it[1]}円${d.bag[id] ? `　所持${d.bag[id]}` : ''}` : `×${d.bag[id]}　使う`}</em></button>`).join('') : '<div class="ys">何も持っていません。購買で買えます。</div>'}</div></div>`;
 }
@@ -12384,7 +12519,7 @@ ${ikuCands().map((c, i) => `<button class="yb cand ${i === ikuSel ? 'on' : ''}" 
     h = `<div class="top"><div class="when"><small>${d.y}年</small><b>${m}</b></div><div class="until">${ikuUntil()}</div><div class="hp"><span>体力</span><i><u class="${d.hp < 40 ? 'low' : ''}" style="width:${d.hp}%"></u></i><small>${d.hp}</small></div><div class="mood">${ikuFace(d.mood)}<span>${mood[0]}</span></div><button class="yb" data-pbr="1">PB順位</button><button class="yb" data-x="1">閉じる</button></div>`;
     if (ikuBusy) h += '<div class="tap" data-skip="1"></div>';
     else {
-      const chips = [d.hurt ? '<u class="bad">ケガ中</u>' : '', d.buff.guard ? `<u>テーピング ${d.buff.guard}</u>` : '', d.buff.boost ? `<u>プロテイン ${d.buff.boost}</u>` : '', d.buff.pin ? '<u>新品ピン</u>' : '', ...d.ab.map(x => `<u class="sk">${GOOD[x][0]}</u>`)].join('');
+      const chips = [d.hurt ? '<u class="bad">ケガ中</u>' : '', d.buff.guard ? `<u>テーピング ${d.buff.guard}</u>` : '', d.buff.boost ? `<u>プロテイン ${d.buff.boost}</u>` : '', d.buff.pin ? '<u>新品ピン</u>' : '', ikuJCOk() ? '<u class="sk">標準10.21突破</u>' : '', d.buff.caf ? `<u class="${d.buff.caf > 0 ? 'sk' : 'bad'}">カフェイン ${d.buff.caf > 0 ? '+' : ''}${d.buff.caf}</u>` : '', ...d.ab.map(x => `<u class="sk">${GOOD[x][0]}</u>`)].join('');
       h += `<div class="side"><div class="nm">${clean(d.name)}<b style="background:${ikuGiftOf(d.gift)[1]}">${d.gift}</b></div><div class="sts">${ikuStats(d.iv, d.g)}</div><div class="wallet">${ikuIcon('coin', '#d39b00', 16)}<span>こづかい</span><b>${d.money}円</b></div></div>${chips ? `<div class="chips">${chips}</div>` : ''}`;
       const bagBtn = `<button class="cmd" data-bag="use" style="--c:#6a5acd">${ikuIcon('bag', '#fff', 26)}<b>道具</b><small>購買</small></button>`;
       if (ikuQ.length) h += ikuMsgBox(ikuQ[0]);
@@ -12504,6 +12639,22 @@ body.ikuon #screen-match,body.ikuon #kmeter{display:none !important}
 #iku .yb.quit{left:max(12px,var(--sal,0px));bottom:5px;box-shadow:0 0 0 2px var(--nv)}
 /* 試合の日: 帯なし、白いボタン */
 #iku .bottom.meet{background:none;box-shadow:none}
+/* ×ボタンはカードの右上に (ノッチの分だけ内側にずれないように) */
+#iku .card button.xbtn{right:4px !important}
+#iku .money{margin-right:72px}
+/* 小さい画面: 上の帯がつぶれないように詰める */
+@media (max-width:760px),(max-height:360px){
+#iku .top{left:8px;right:8px;gap:7px;padding-right:58px}
+#iku .when,#iku .mood{flex:none}#iku .when b{font-size:15px}#iku .when small{padding:0 5px}
+#iku .until{font-size:11px;padding:0 6px;min-width:0;flex:0 1 auto;overflow:hidden}
+#iku .hp{gap:4px;padding:0 6px;font-size:12px;min-width:120px}#iku .mood{font-size:13px}
+#iku .top .yb{flex:none;white-space:nowrap;font-size:11px;padding:0 5px;margin:0}
+#iku .top button[data-pbr]{margin-right:0 !important}
+#iku .side{left:8px;top:56px}#iku .chips{left:218px;top:56px}
+#iku .bottom{top:58px;right:8px;gap:9px}#iku .cmd b{font-size:13px}#iku .cmd svg{width:24px;height:24px}#iku .cmd{grid-template-columns:28px 1fr}
+#iku .bottom.meet{top:auto}
+#iku .it{padding:3px 2px;gap:0}#iku .it svg{width:22px;height:22px}#iku .it small{font-size:9px}
+}
 #iku .meet>div b{color:#fff;font-size:24px;text-shadow:2px 2px 0 #14213d,-2px -2px 0 #14213d,2px -2px 0 #14213d,-2px 2px 0 #14213d}
 #iku .meet>div small,#iku .meet>div span{color:#fff;text-shadow:1px 1px 0 #14213d,-1px -1px 0 #14213d,1px -1px 0 #14213d,-1px 1px 0 #14213d}
 #iku .meet .yb.big{background:#fffdf5;color:#14213d}
@@ -12517,14 +12668,14 @@ ikuBtn.onclick = () => showIku();
 
 // ===== 育成キャラPBランキング (1人につき、一番PBの速かったキャラ) =====
 const ikuPbPanel = panel(); ikuPbPanel.id = 'ikupb'; ikuPbPanel.style.zIndex = 96;
-let ikuPbRows = {}, ikuPbMsg = '';
+let ikuPbRows = {}, ikuPbMsg = '', ikuPbTab = '';  // '' は全学年、y1〜y3 は学年別
 const ikuPbUrl = async path => `${online.base}/rooms/iku-board${path}.json?auth=${await online.auth()}`;
 async function ikuPbSync() {
   if (!(await rankConnect) || !online.auth) { ikuPbMsg = '通信できません'; return ikuPbDraw(); }
   ikuPbMsg = '';
-  const b = P.ikuPB;
+  const b = P.ikuPB, by = P.ikuPBy || {};
   if (b && PF.name) {
-    const r = await fetch(await ikuPbUrl('/' + online.id), { method: 'PUT', body: JSON.stringify({ d2: 1, name: String(PF.name).slice(0, 10), pref: myPref, ch: String(b.ch).slice(0, 12), t: +b.t.toFixed(2), ts: { '.sv': 'timestamp' } }) });
+    const r = await fetch(await ikuPbUrl('/' + online.id), { method: 'PUT', body: JSON.stringify({ d2: 1, name: String(PF.name).slice(0, 10), pref: myPref, ch: String(b.ch).slice(0, 12), t: +b.t.toFixed(2), ...Object.fromEntries(Object.entries(by).map(([k, v]) => [k, { t: +v.t.toFixed(2), ch: String(v.ch).slice(0, 12) }])), ts: { '.sv': 'timestamp' } }) });
     if (!r.ok) ikuPbMsg = `自分の記録を送れませんでした（${r.status}）`;
   }
   const r = await fetch(await ikuPbUrl(''), { cache: 'no-store' });
@@ -12533,16 +12684,16 @@ async function ikuPbSync() {
 }
 function ikuPbDraw() {
   if (ikuPbPanel.style.display !== 'block') return;
-  const mine = P.ikuPB;
-  const rows = Object.entries(ikuPbRows).filter(([id, v]) => id !== online.id && v && v.d2 && v.t >= 9).map(([, v]) => ({ name: String(v.name || '').slice(0, 10), pref: PREFS.includes(v.pref) ? v.pref : '?', ch: String(v.ch || '').slice(0, 12), t: +v.t }));
+  const of = v => ikuPbTab ? v && v[ikuPbTab] : v, mine = ikuPbTab ? (P.ikuPBy || {})[ikuPbTab] : P.ikuPB;
+  const rows = Object.entries(ikuPbRows).filter(([id, v]) => id !== online.id && v && v.d2 && of(v) && of(v).t >= 9).map(([, v]) => ({ name: String(v.name || '').slice(0, 10), pref: PREFS.includes(v.pref) ? v.pref : '?', ch: String(of(v).ch || '').slice(0, 12), t: +of(v).t }));
   if (mine) rows.push({ name: PF.name || 'あなた', pref: myPref, ch: mine.ch, t: mine.t, me: true });
   rows.sort((a, b) => a.t - b.t);
-  ikuPbPanel.innerHTML = `<div class="box"><div class="hd">育成キャラ PBランキング<button type="button">閉じる</button></div>`
+  ikuPbPanel.innerHTML = `<div class="box"><div class="hd">育成キャラ PBランキング<button type="button">閉じる</button></div><div class="tabs">${[['', '全学年'], ['y1', '1年'], ['y2', '2年'], ['y3', '3年']].map(([k, n]) => `<button type="button" data-g="${k}" class="${k === ikuPbTab ? 'on' : ''}">${n}</button>`).join('')}</div>`
     + (ikuPbMsg ? `<div class="msg">${ikuPbMsg}</div>` : '')
     + (rows.length ? rows.slice(0, 100).map((r, i) => `<div class="row${r.me ? ' me' : ''}"><em>${i + 1}</em><span>${clean(r.ch)}<small>${clean(r.name)}（${r.pref}）</small></span><b>${r.t.toFixed(2)}</b></div>`).join('') : '<div class="none">まだ記録がありません。育成の大会を走ると載ります</div>')
     + '</div>';
 }
-ikuPbPanel.onclick = e => { if (e.target.closest('button')) ikuPbPanel.style.display = 'none'; };
+ikuPbPanel.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.g !== undefined) { ikuPbTab = b.dataset.g; return ikuPbDraw(); } ikuPbPanel.style.display = 'none'; };
 function ikuPbOpen() { ikuPbPanel.style.display = 'block'; ikuPbPanel.scrollTop = 0; ikuPbDraw(); ikuPbSync().catch(() => { ikuPbMsg = '通信できません'; ikuPbDraw(); }); }
 setTimeout(() => { if (P.ikuPB) ikuPbSync().catch(() => {}); }, 11000);
 document.head.insertAdjacentHTML('beforeend', `<style>
@@ -12553,6 +12704,7 @@ html body #ikupb{font:400 16px var(--gf) !important;background:#05070a !importan
 #ikupb .hd{display:flex;justify-content:space-between;align-items:center;font-size:22px;color:var(--amb);margin-bottom:8px}
 #ikupb button{font:400 16px var(--gf);background:#151a15;color:#fff;border:2px solid #555d66;border-radius:6px;padding:8px 14px}
 #ikupb .row{display:flex;gap:12px;align-items:center;background:var(--led);border:2px solid #3a4048;border-radius:6px;padding:5px 12px;margin:4px 0;text-align:left;color:#fff}
+#ikupb .tabs{display:flex;gap:6px;justify-content:center;margin-bottom:6px}#ikupb .tabs button.on{background:var(--amb);color:#111}
 #ikupb .row.me{border-color:var(--grn)}
 #ikupb em{font-style:normal;color:var(--amb);min-width:2em;font-size:20px}
 #ikupb span{flex:1;min-width:0;font-size:18px}
