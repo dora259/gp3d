@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1230-10470</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1230-10480</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -4381,7 +4381,7 @@ songSel.style.display = 'none';
 document.head.insertAdjacentHTML('beforeend', '<style>[onclick="toggleBGM()"] { display: none !important; }</style>');
 setupEntities();
 
-// 曲: Will you still cry? / まんぼう二等兵 (OpenTracks)
+// 曲の出どころ: 利用条件はそれぞれの配布元を確認する
 
 // ===== 型ごとの100mの歩数 =====
 const STEPS = { all: [47, 50], early: [48, 50], late: [46, 49], pitch: [50, 53], stride: [45, 48] };
@@ -4412,7 +4412,6 @@ animateRunnerPose = function (r, dt) {
 };
 
 // ===== BGM (ループ再生。位置につく〜号砲の間は一時停止) =====
-// メニュー: 路地裏と街路樹 / 蒲鉾さちこ
 
 const MENU_GAIN = 2.5;
 let menuBuf = null, menuPos = 0, bgmIsMenu = false, menuLoading = false, menuName = 'menu2.mp3';
@@ -4530,7 +4529,7 @@ songSel.onchange = () => setBgm(songSel.value === '0');
 songSel.style.display = '';
 [...document.querySelectorAll('style')].forEach(s => s.textContent = s.textContent.replace('[onclick="toggleBGM()"] { display: none !important; }', ''));
 songSel.insertAdjacentHTML('afterend', `<label style="display:block;text-align:left">BGM音量 <b id="vol-num">${bgmVol}</b><input id="vol-range" type="range" min="0" max="100" step="5" value="${bgmVol}" style="width:100%"></label>
-<small style="opacity:.7">メニュー「路地裏と街路樹」作曲: 蒲鉾さちこ<br>レース「Will you still cry?」作曲: まんぼう二等兵（OpenTracks）<br>音源の抽出・二次利用は禁止です</small>`);
+<small style="opacity:.7">ゲーム内の音源を取り出して、このゲーム以外で使うことは禁止です。遊ぶ人はこのルールを守ってください</small>`);
 document.getElementById('vol-range').oninput = e => {
   bgmVol = +e.target.value; document.getElementById('vol-num').textContent = bgmVol; applyVol();
   try { localStorage.setItem('tfgp_vol', bgmVol); } catch (err) {}
@@ -6385,6 +6384,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 119, date: '12/30', title: 'フレンドの表示', items: ['フレンドのプレイ中の種目が、すぐ反映されるようになりました', '育成モード中だと分かるようになりました', '設定の音楽の表示を直しました'] },
   { id: 118, date: '12/30', title: 'フレンドの記録', items: ['フレンドの記録は、ランキングを開くとすぐ反映されます'] },
   { id: 117, date: '12/30', title: '通信を軽くしました', items: ['読み込むデータを大きく減らしました', 'ランキングの他の人の記録は、反映まで最大10分ほどかかることがあります', '高校4継はお休みにしました（記録とバッジは残ります）', 'バッジの文字が暗く見えることがあるのを直しました'] },
   { id: 116, date: '12/30', title: 'トルソー', items: ['選手ごとに違うトルソーになりました（ロッカーの選手編集で変えられます）'] },
@@ -6973,7 +6973,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1230-10470';
+const UI_VER = '1230-10480';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8905,7 +8905,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1230-10470';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1230-10480';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
@@ -8967,8 +8967,8 @@ async function ccLoad(fresh) {
   if (frPanel.style.display === 'block' && !(now - cc.it < CARD_ON)) {
     cc.it = now;
     await Promise.all(P.friends.filter(id => validId(id) && cc.all[id]).map(async id => {
-      try { const [seen, on] = await Promise.all(['seen', 'on'].map(k => getJson(`cards/${id}/${k}`)));
-        Object.entries({ seen, on }).forEach(([k, v]) => { if (v === null) delete cc.all[id][k]; else cc.all[id][k] = v; }); } catch (e) {}
+      try { const [seen, on, act] = await Promise.all(['seen', 'on', 'act'].map(k => getJson(`cards/${id}/${k}`)));
+        Object.entries({ seen, on, act }).forEach(([k, v]) => { if (v === null) delete cc.all[id][k]; else cc.all[id][k] = v; }); } catch (e) {}
     }));
   }
   return null;
@@ -10241,6 +10241,8 @@ renderer.render = (s, c) => {
 // ===== フレンドがいま何をしているか =====
 function actNow() {
   const inGame = game.screen === 'match' || game.screen === 'scoreboard';
+  // 育成モードの間は、育成の選手を使っている
+  if (activeId === 'iku-run') return inGame ? `育成 ${game.mode === 'longjump' ? '走幅跳' : relay ? '4×100mR' : hur ? '110mH' : m200 ? '200m' : m60 ? '60m' : '100m'}中` : '育成モード中';
   if (race) return inGame ? '友達対戦中' : '友達対戦の部屋';
   if (!inGame) return game.screen === 'blocks' ? 'スタブロ調整中' : '';
   const ev = game.mode === 'longjump' ? '走幅跳' : relay ? '4×100mR' : hur ? '110mH' : m200 ? '200m' : m60 ? '60m' : '100m';
