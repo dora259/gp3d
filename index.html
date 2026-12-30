@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1230-10410</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1230-10420</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -2065,7 +2065,7 @@ window.addEventListener('pointerdown', () => sfx.init(), { once: true });
     newCup();
     function footer() {
       const list = Object.entries(points || {}).sort((a, b) => b[1] - a[1]).slice(0, 4);
-      return list.length ? `RATE ${rate}(${delta >= 0 ? '+' : ''}${delta}) 対抗戦 ` + list.map(([p, v]) => `${p} ${v}点`).join('  ') : 'BEAM OF LIGHT';
+      return list.length ? `対抗戦 ` + list.map(([p, v]) => `${p} ${v}点`).join('  ') : 'BEAM OF LIGHT';
     }
     const picker = document.createElement('select');
     picker.style.cssText = 'padding:12px;border-radius:12px;background:#0f172a;color:#fff;border:1px solid #fbbf24;font-size:16px';
@@ -2280,8 +2280,8 @@ const save = saveRecord;
       if (game.mode !== '100m') return;
       game.phaseTimer = -2.5;
       lobby.innerHTML = '<div style="font-size:22px;color:#fbbf24">対戦カード決定（CPU対戦）</div>'
-        + `<div style="color:#4ade80">${myPref}（あなた） RATE ${rate}</div>`
-        + rivals.map(p => `<div>${p}　RATE ${rate - 100 + Math.floor(Math.random() * 200)}</div>`).join('');
+        + `<div style="color:#4ade80">${myPref}（あなた）</div>`
+        + rivals.map(p => `<div>${p}</div>`).join('');
       lobby.style.display = 'flex';
       setTimeout(() => lobby.style.display = 'none', 2500);
     };
@@ -3124,7 +3124,7 @@ function showRecords() {
   const top = Object.entries(points || {}).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([p, v], i) => `${i + 1}位 ${p} ${v}点`).join('　');
   records.innerHTML = '<div style="font-size:20px">自己ベスト</div><div style="display:flex;gap:8px">'
     + card('100m', r.pb100m, '秒') + card('200m', r.pb200, '秒') + card('4×100mR', r.pbR, '秒') + card('走幅跳', r.pbLJ, 'm')
-    + `</div><div style="color:#94a3b8">レート <span style="color:#4ade80;font-size:20px">${rate}</span></div><div>${top}</div>`
+    + `</div><div>${top}</div>`
     + '<button style="padding:10px 50px;border-radius:12px;background:#b91c1c;color:#fff;font-weight:900">戻る</button>';
   records.style.display = 'flex';
 }
@@ -4428,9 +4428,29 @@ function loadAudio(file, ctx, done, failed) {
   const retry = () => setTimeout(failed, 8000);
   fetch(file).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(data => ctx.decodeAudioData(data, done, retry)).catch(retry);
 }
+// 大会の予選・準決勝・決勝の曲。semiOn は流している曲のファイル名 (無ければ空)
+let semiBuf = null, semiLoading = '', semiPos = 0, semiOn = '', semiName = '';
+const ROUND_BGM = { '予選': 'heat.mp3', '準決勝': 'semi.mp3', '決勝': 'final.mp3' };
 function bgmTick() {
   const c = sfx.ctx;
   if (!c) return;
+  // 大会モードと育成の予選・準決勝・決勝は専用の曲 (結果の画面までそのまま流す)
+  const was = semiOn;
+  if (game.screen === 'menu' || game.screen === 'blocks') semiOn = '';
+  else if (game.screen === 'match') { try { semiOn = ROUND_BGM[ikuRace ? game.ikuRound : gp ? ROUNDS[gpRound] : ''] || ''; } catch (e) { semiOn = ''; } }
+  if (semiOn && semiOn !== was) {
+    semiPos = 0;
+    if (semiName !== semiOn) { semiName = semiOn; semiBuf = null; }
+    if (bgmSrc && bgmKind === 's') { bgmSrc.stop(); bgmSrc = null; }
+  }
+  if (semiOn && !semiBuf && semiLoading !== semiOn) {
+    const file = semiOn;
+    semiLoading = file;
+    let dec = c;
+    try { dec = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 1, 32000); } catch (e) {}
+    loadAudio(file, dec, b => { if (semiLoading === file) semiLoading = ''; if (semiName === file && semiOn) semiBuf = b; }, () => { if (semiLoading === file) semiLoading = ''; });
+  }
+  if (!semiOn) semiBuf = null;
   // 曲は別ファイル。タイトルを抜けてから読み込む (起動を速くするため)
   if (document.getElementById('intro')) return;
   if (!bgmBuf && !bgmLoading && game.screen === 'match') {
@@ -4458,7 +4478,7 @@ function bgmTick() {
     try { dec = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 1, 32000); } catch (e) {}
     loadAudio('challenge.mp3', dec, b => { chalBuf = b; chalLoading = false; }, () => { chalLoading = false; });
   }
-  // ガチャ・ロッカー(カスタマイズ)を開いている間の曲
+  // ガチャを開いている間の曲
   const gsn = menu && !chal && [...document.querySelectorAll('[data-gsnd]')].some(e => e.style.display && e.style.display !== 'none');
   if (gsn && !gachaBuf && !gachaLoading) {
     gachaLoading = true;
@@ -4479,12 +4499,12 @@ function bgmTick() {
   // 長い曲を同時に持たないように、使っていないほうは手放す
   if (game.screen === 'match' || gsn) chalBuf = null;
   if (game.screen === 'match' || chal) gachaBuf = null;
-  const kind = chal ? 'c' : gsn ? 'g' : ksn ? 'k' : menu ? 'm' : 'r';
-  const buf = chal ? chalBuf : gsn ? gachaBuf : ksn ? rankBuf : menu ? menuBuf : bgmBuf;
+  const kind = chal ? 'c' : gsn ? 'g' : ksn ? 'k' : menu ? 'm' : semiOn ? 's' : 'r';
+  const buf = chal ? chalBuf : gsn ? gachaBuf : ksn ? rankBuf : menu ? menuBuf : semiOn ? semiBuf : bgmBuf;
   // 画面が変わって曲が違うときは、いったん止めて続きの位置を覚える
   if (bgmSrc && (!want || bgmKind !== kind)) {
     const played = c.currentTime - bgmAt;
-    if (bgmKind === 'c') chalPos += played; else if (bgmKind === 'g') gachaPos += played; else if (bgmKind === 'k') rankPos += played; else if (bgmKind === 'm') menuPos += played; else bgmPos += played;
+    if (bgmKind === 'c') chalPos += played; else if (bgmKind === 'g') gachaPos += played; else if (bgmKind === 'k') rankPos += played; else if (bgmKind === 'm') menuPos += played; else if (bgmKind === 's') semiPos += played; else bgmPos += played;
     bgmSrc.stop(); bgmSrc = null;
   }
   if (want && !bgmSrc && buf) {
@@ -4493,7 +4513,7 @@ function bgmTick() {
     bgmKind = kind;
     applyVol();
     bgmSrc = c.createBufferSource(); bgmSrc.buffer = buf; bgmSrc.loop = true; bgmSrc.connect(bgmGain);
-    bgmAt = c.currentTime; bgmSrc.start(0, (chal ? chalPos : gsn ? gachaPos : ksn ? rankPos : menu ? menuPos : bgmPos) % buf.duration);
+    bgmAt = c.currentTime; bgmSrc.start(0, (chal ? chalPos : gsn ? gachaPos : ksn ? rankPos : menu ? menuPos : semiOn ? semiPos : bgmPos) % buf.duration);
   }
 }
 function applyVol() { if (bgmGain) bgmGain.gain.value = 0.6 * bgmVol / 100 * (bgmIsMenu ? MENU_GAIN : 1); }
@@ -6351,6 +6371,8 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 113, date: '12/30', title: '大会の曲', items: ['大会モードと育成モードの予選・準決勝・決勝で専用の曲が流れます', 'まんぼう二等兵「Back me up」「Winning Road」、PeriTune「Relentless」', 'ロッカーの曲はメニューと同じになりました'] },
+  { id: 112, date: '12/30', title: 'レート表示の廃止', items: ['CPU戦のレートの表示をなくしました'] },
   { id: 110, date: '12/30', title: '実績とバッジの見直し', items: ['世界記録より上で取れなかった実績を、取れる条件に変えました', '同じ条件だったSの実績を分けました', '世界大会とグランドスラムのバッジを取りやすくしました', 'もう取った実績とバッジはそのままです', '初めて遊ぶ人には「ようこそプレゼント」を用意しました'] },
   { id: 109, date: '12/30', title: '100mの型のバランス調整', items: ['前半型以外は、後半の伸びを少し強くしました', 'どの型でもゴールタイムが近くなります', '今までの記録はそのまま残ります'] },
   { id: 108, date: '12/30', title: '放出でピンがもらえます', items: ['ロッカーから放出した選手のランクに応じてピンをプレゼント', 'S 500・A 100・B 30・C 20・D 10・E 5', '育成の卒業生と最初からいる選手は対象外'] },
@@ -6932,7 +6954,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1230-10410';
+const UI_VER = '1230-10420';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8864,7 +8886,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1230-10410';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1230-10420';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のバナー(cards)は30分に1回だけ。あとはフレンドと招待だけを読む
@@ -9577,8 +9599,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   root.addEventListener('input', () => presets.forEach(b => b.classList.remove('on')));
 })();
 
-// ===== ゴール4m手前の黄色いタイマー / ガチャ・ロッカーの曲 =====
-[gacha, shop, shopPanel].forEach(e => { e.dataset.gsnd = '1'; });
+// ===== ゴール4m手前の黄色いタイマー / ガチャの曲 =====
+[shop, shopPanel].forEach(e => { e.dataset.gsnd = '1'; });   // ロッカー(gacha)はメニューと同じ曲
 (function () {
   const g = new THREE.Group();
   const yellow = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.5 });
