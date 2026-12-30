@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1230-10400</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1230-10410</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -4413,7 +4413,7 @@ animateRunnerPose = function (r, dt) {
 // メニュー: 路地裏と街路樹 / 蒲鉾さちこ
 
 const MENU_GAIN = 2.5;
-let menuBuf = null, menuPos = 0, bgmIsMenu = false, menuLoading = false;
+let menuBuf = null, menuPos = 0, bgmIsMenu = false, menuLoading = false, menuName = 'menu2.mp3';
 let chalBuf = null, chalPos = 0, chalLoading = false, bgmKind = '';
 let gachaBuf = null, gachaPos = 0, gachaLoading = false;
 let rankBuf = null, rankPos = 0, rankLoading = false;
@@ -4440,11 +4440,13 @@ function bgmTick() {
     try { dec = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 1, 32000); } catch (e) {}
     loadAudio('bgm-race.mp3', dec, b => { bgmBuf = b; }, () => { bgmLoading = false; });
   }
+  const menuFile = window.nyOn && window.nyOn() ? 'newyear.mp3' : 'menu2.mp3';
+  if (menuFile !== menuName) { menuName = menuFile; menuBuf = null; menuPos = 0; if (bgmSrc && bgmKind === 'm') { bgmSrc.stop(); bgmSrc = null; } }
   if (!menuBuf && !menuLoading) {
     menuLoading = true;
     let dec = c;
     try { dec = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 1, 32000); } catch (e) {}
-    loadAudio('menu2.mp3', dec, b => { menuBuf = b; }, () => { menuLoading = false; });
+    loadAudio(menuFile, dec, b => { menuLoading = false; if (menuFile === menuName) menuBuf = b; }, () => { menuLoading = false; });
   }
   const menu = game.screen === 'menu' || game.screen === 'blocks';
   const want = bgmOn && !(game.screen === 'match' && (game.phase === 'marks' || game.phase === 'set'));
@@ -6930,7 +6932,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1230-10400';
+const UI_VER = '1230-10410';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -7136,6 +7138,7 @@ refreshChip = function () {
 };
 // ホームと種目えらびは選手を映さず、競技場をながめる
 const HOME_Z = 40.77;
+const NY_HOME_Z = 34.7; // お正月は内側に寄って、芝の飾りを目の前にする
 const drawScene = renderer.render.bind(renderer);
 let empty = false;
 renderer.render = function (s, cam) {
@@ -7143,7 +7146,7 @@ renderer.render = function (s, cam) {
   if (home) {
     game.runners.forEach(r => { r.root.visible = false; });
     marker.visible = false;
-    camera.clearViewOffset(); camera.position.set(TRACK_START_X - 2, 0.9, HOME_Z + 3.5); camera.lookAt(TRACK_START_X + 12, 0.8, HOME_Z); camera.fov = 50; camera.updateProjectionMatrix();
+    camera.clearViewOffset(); const hz = window.nyOn && window.nyOn() ? NY_HOME_Z : HOME_Z; camera.position.set(TRACK_START_X - 2, 0.9, hz + 3.5); camera.lookAt(TRACK_START_X + 12, 0.8, hz); camera.fov = 50; camera.updateProjectionMatrix();
     empty = true;
   } else if (empty) { empty = false; marker.visible = true; game.runners.forEach(r => { r.root.visible = true; }); }
   drawScene(s, cam);
@@ -8861,7 +8864,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1230-10400';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1230-10410';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のバナー(cards)は30分に1回だけ。あとはフレンドと招待だけを読む
@@ -11107,6 +11110,125 @@ new MutationObserver(() => { if (setPanel.style.display === 'block') drawBlocked
 {
   const NY_FROM = Date.UTC(2027, 0, 1) - 9 * 3600e3, NY_TO = Date.UTC(2027, 0, 8) - 9 * 3600e3, NY_PIN = 200;
   const nyOn = () => Date.now() >= NY_FROM && Date.now() < NY_TO;
+  window.nyOn = nyOn; // 曲の切り替えでも使う
+  // ホーム画面のお正月飾り: 初日の出の空、門松、上の電光掲示
+  {
+    const lam = c => new THREE.MeshLambertMaterial({ color: c });
+    const bamboo = lam(0x4f8a35), cut = lam(0xe9dfa8), node = lam(0x2f5a22), pine = lam(0x1d5a34), straw = lam(0xc7a45a), rope = lam(0x5a4320), red = lam(0xc4202a), plum = lam(0xf6e4e8);
+    const kadomatsu = () => {
+      const g = new THREE.Group(), add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; };
+      [[0, 1.95, -0.08], [-0.2, 1.55, 0.1], [0.2, 1.3, 0.1]].forEach(([x, h, z]) => {
+        const geo = new THREE.CylinderGeometry(0.11, 0.11, h, 14), v = geo.attributes.position;
+        for (let i = 0; i < v.count; i++) if (v.getY(i) > 0) v.setY(i, v.getY(i) - (v.getX(i) + v.getZ(i)) * 1.1); // 斜めに切る
+        geo.computeVertexNormals();
+        add(geo, [bamboo, cut, cut], x, 0.5 + h / 2, z);
+        for (let y = 0.95; y < h + 0.2; y += 0.45) add(new THREE.CylinderGeometry(0.118, 0.118, 0.025, 14), node, x, y, z);
+      });
+      for (let i = 0; i < 46; i++) { // 松の葉
+        const a = i * 2.4, r = 0.3 + (i % 3) * 0.05, y = 0.66 + (i % 5) * 0.07;
+        const c = add(new THREE.ConeGeometry(0.045, 0.34, 5), pine, Math.cos(a) * r, y, Math.sin(a) * r);
+        c.rotation.z = -Math.cos(a) * 0.9; c.rotation.x = Math.sin(a) * 0.9;
+      }
+      for (let i = 0; i < 16; i++) { const a = i * 1.9; add(new THREE.SphereGeometry(0.04, 6, 5), i % 3 ? red : plum, Math.cos(a) * 0.36, 0.64 + (i % 4) * 0.05, Math.sin(a) * 0.36); }
+      add(new THREE.CylinderGeometry(0.42, 0.38, 0.6, 20), straw, 0, 0.3, 0);
+      [0.14, 0.3, 0.46].forEach(y => add(new THREE.CylinderGeometry(0.43, 0.43, 0.03, 20), rope, 0, y, 0));
+      g.scale.setScalar(1.15);
+      return g;
+    };
+    const deco = new THREE.Group(), pines = [kadomatsu(), kadomatsu()];
+    const flat = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: o < 1, opacity: o, fog: false, depthWrite: false });
+    const sun = new THREE.Group();
+    [[9, 0xfff6cf, 1], [13, 0xffd36a, 0.45], [20, 0xff9a4a, 0.2]].forEach(([r, c, o]) => sun.add(new THREE.Mesh(new THREE.CircleGeometry(r, 48), flat(c, o))));
+    deco.add(...pines, sun); deco.visible = false; scene.add(deco);
+    // 画面の位置 (-1〜1) と奥行きから、置く場所を決める (ホームの視点は固定)
+    const eye = new THREE.Vector3(), F = new THREE.Vector3(14, -0.1, -3.5).normalize(), UP = new THREE.Vector3(0, 1, 0), R = new THREE.Vector3().crossVectors(F, UP).normalize();
+    const spot = (v, d, sx, sy) => v.copy(eye).addScaledVector(F, d).addScaledVector(R, d * 1.007 * sx).addScaledVector(UP, sy === undefined ? -eye.y : d * 0.466 * sy);
+    const paint = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.textAlign = 'center'; x.textBaseline = 'middle'; draw(x, w, h); const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t; };
+    const card = (w, h, tex) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide, fog: false }));
+    // 鏡餅 (三方の上に二段と橙)
+    const mochi = new THREE.Group(), white = lam(0xf7f2e6), wood = lam(0xd9b77a), orange = lam(0xf08a1c);
+    const put = (geo, mat, y, sx, sy, sz) => { const m = new THREE.Mesh(geo, mat); m.position.y = y; if (sx) m.scale.set(sx, sy, sz); m.castShadow = true; mochi.add(m); return m; };
+    put(new THREE.BoxGeometry(0.75, 0.42, 0.75), wood, 0.21);
+    put(new THREE.BoxGeometry(1.25, 0.1, 1.25), wood, 0.47);
+    put(new THREE.BoxGeometry(1.0, 0.03, 1.0), red, 0.535).rotation.y = Math.PI / 4;
+    put(new THREE.SphereGeometry(0.55, 24, 16), white, 0.75, 1, 0.45, 1);
+    put(new THREE.SphereGeometry(0.4, 24, 16), white, 1.08, 1, 0.45, 1);
+    put(new THREE.SphereGeometry(0.17, 16, 12), orange, 1.38);
+    put(new THREE.ConeGeometry(0.1, 0.05, 6), pine, 1.57);
+    // のぼり
+    const nobori = (text, bg, fg) => {
+      const g = new THREE.Group(), pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 3.4, 8), lam(0xd8d8d8));
+      pole.position.y = 1.7;
+      const flag = card(0.8, 2.6, paint(128, 416, (x, w, h) => {
+        x.fillStyle = bg; x.fillRect(0, 0, w, h); x.strokeStyle = fg; x.lineWidth = 6; x.strokeRect(9, 9, w - 18, h - 18);
+        x.fillStyle = fg; x.font = '900 82px serif'; [...text].forEach((ch, i) => x.fillText(ch, w / 2, h / 2 + (i - (text.length - 1) / 2) * 112));
+      }));
+      flag.position.set(0.43, 2.0, 0);
+      g.add(pole, flag);
+      return g;
+    };
+    const flags = [nobori('迎春', '#c4202a', '#fff7e0'), nobori('初走り', '#fbf6ea', '#c4202a')];
+    // 富士山
+    const fuji = new THREE.Group();
+    const shape = (pts, color, z) => { const sh = new THREE.Shape(); sh.moveTo(...pts[0]); pts.slice(1).forEach(a => sh.lineTo(...a)); const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color, fog: false })); m.position.z = z; fuji.add(m); };
+    shape([[-1, 0], [-0.72, 0.13], [-0.45, 0.38], [-0.2, 0.74], [-0.11, 0.9], [-0.04, 0.86], [0.04, 0.91], [0.12, 0.88], [0.22, 0.72], [0.47, 0.38], [0.74, 0.14], [1, 0]], 0x5a5a92, 0);
+    shape([[-0.27, 0.64], [-0.2, 0.74], [-0.11, 0.9], [-0.04, 0.86], [0.04, 0.91], [0.12, 0.88], [0.22, 0.72], [0.28, 0.63], [0.17, 0.68], [0.11, 0.55], [0.03, 0.66], [-0.05, 0.52], [-0.11, 0.66], [-0.19, 0.58]], 0xfbeee8, 1.5);
+    deco.add(mochi, ...flags, fuji);
+    // 影: ゲーム全体の影は軽くするため切ってあるので、飾りの形をそのまま地面に写す (朝日の向き)
+    const L = new THREE.Vector3(-0.45, -1, 0.4), Y = 0.02;
+    const flatten = new THREE.Matrix4().set(1, -L.x / L.y, 0, L.x / L.y * Y, 0, 0, 0, Y, 0, -L.z / L.y, 1, L.z / L.y * Y, 0, 0, 0, 1);
+    const shade = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthFunc: THREE.LessDepth, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+    const soft = paint(128, 128, x => { const g = x.createRadialGradient(64, 64, 8, 64, 64, 64); g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(0.6, 'rgba(0,0,0,.3)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
+    const cast = [[pines[0], 1.5], [pines[1], 1.5], [mochi, 1.9], [flags[0], 0.4], [flags[1], 0.4]].map(([obj, size]) => {
+      const parts = [];
+      obj.traverse(m => { if (m.isMesh) parts.push(m); });
+      const copies = parts.map(m => { const c = new THREE.Mesh(m.geometry, shade); c.matrixAutoUpdate = false; c.frustumCulled = false; deco.add(c); return [c, m]; });
+      const foot = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: soft, transparent: true, depthWrite: false }));
+      foot.rotation.x = -Math.PI / 2;
+      deco.add(foot);
+      return { obj, foot, copies };
+    });
+    let dawn = false;
+    const draw = renderer.render.bind(renderer);
+    const onHome = () => game.screen === 'menu' && shop.style.display !== 'block' && nyOn();
+    // レースの描画はこの下を通らないことがあるので、ホームを出たら必ず片づける
+    const tidy = () => { if (!onHome()) { deco.visible = false; if (dawn) { dawn = false; setStadium(stadiumId); } } requestAnimationFrame(tidy); };
+    requestAnimationFrame(tidy);
+    renderer.render = function (sc, cam) {
+      const on = sc === scene && cam === camera && onHome();
+      if (on && !dawn) {
+        dawn = true;
+        const g = skyCtx.createLinearGradient(0, 0, 0, 256);
+        [[0, '#1a2250'], [0.3, '#49467e'], [0.42, '#c8687a'], [0.48, '#ff9d55'], [0.53, '#ffd98f']].forEach(([t, c]) => g.addColorStop(t, c));
+        skyCtx.fillStyle = g; skyCtx.fillRect(0, 0, 64, 256); skyTex.needsUpdate = true;
+        scene.fog = new THREE.FogExp2(0xe8a07a, 0.0016);
+      } else if (!on && dawn) { dawn = false; setStadium(stadiumId); }
+      deco.visible = on;
+      if (on) {
+        eye.set(TRACK_START_X - 2, 0.9, NY_HOME_Z + 3.5);
+        // 地面の飾りはレーンの内側 (芝の上) に置く
+        spot(pines[0].position, 5.8, -0.73); spot(pines[1].position, 7.4, -0.15);
+        spot(mochi.position, 7.6, -0.45);
+        spot(flags[0].position, 12, -0.93); spot(flags[1].position, 11, -0.56);
+        flags.forEach(f => f.lookAt(eye.x, 0, eye.z));
+        cast.forEach(({ obj, foot, copies }) => {
+          foot.position.set(obj.position.x, 0.015, obj.position.z);
+          obj.updateMatrixWorld(true);
+          copies.forEach(([c, m]) => { c.matrix.multiplyMatrices(flatten, m.matrixWorld); c.matrixWorldNeedsUpdate = true; });
+        });
+        spot(fuji.position, 330, -0.08, 0); fuji.scale.set(330 * 0.43, 330 * 0.2, 1); fuji.lookAt(eye.x, fuji.position.y, eye.z);
+        spot(sun.position, 320, 0.2, 0.46); sun.lookAt(eye);
+      }
+      draw(sc, cam);
+    };
+    const sign = document.createElement('div');
+    sign.id = 'ny-sign';
+    sign.innerHTML = '<b>謹賀新年 2027</b><span>1/7まで ログインで毎日200ピン</span>';
+    document.head.insertAdjacentHTML('beforeend', '<style>#ny-sign{position:absolute;left:50%;top:8px;transform:translateX(-50%);padding:5px 18px 6px;text-align:center;white-space:nowrap;font-family:var(--gf);background:var(--led);border:3px solid #555d66;border-radius:8px;pointer-events:none;display:none}#ny-sign b{display:block;font-weight:400;font-size:22px;letter-spacing:4px;color:var(--amb);text-shadow:0 0 8px var(--amb)}#ny-sign span{display:block;font-size:11px;color:#7dff8a}</style>');
+    document.getElementById('screen-menu').appendChild(sign);
+    const show = () => { sign.style.display = nyOn() ? 'block' : 'none'; };
+    show(); setInterval(show, 5000);
+  }
   const nyDay = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
   // 背景: 電光掲示板の点で描いた初日の出
   let dots = '';
