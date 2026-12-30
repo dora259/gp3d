@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1230-10800</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1230-10900</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -7042,7 +7042,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1230-10800';
+const UI_VER = '1230-10900';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8988,7 +8988,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1230-10800';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1230-10900';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
@@ -12600,8 +12600,7 @@ ${ikuCands().map((c, i) => `<button class="yb cand ${i === ikuSel ? 'on' : ''}" 
       const bagBtn = `<button class="cmd" data-bag="use" style="--c:#6a5acd">${ikuIcon('bag', '#fff', 26)}<b>道具</b><small>購買</small></button>`;
       if (ikuQ.length) h += ikuMsgBox(ikuQ[0]);
       else if (meet) h += `<div class="bottom meet"><div><small>${d.y}年 ${m}</small><b>${IKU_MEET[k]}${ikuRound() ? ` ${ikuRound()}` : ''}</b><span>${ikuNeed() ? `${ikuNeed()}着以内${ikuFinalRd() ? '' : '＋タイム上位'}で${ikuRounds(k)[(d.rd || 0) + 1] || { ken: '地区予選', chiku: '全国大会', zy: '決勝', sk: '地区大会' }[k]}へ` : k === 'zf' ? '勝てば高校日本一' : '100mを走る'}</span></div>${bagBtn}<button class="yb on big" data-race="1">スタート地点へ</button></div>`;
-      else h += `<div class="bottom">${d.hurt ? `<button class="cmd wide" data-do="5" style="--c:#3bb3b0">${ikuIcon('patch', '#fff', 26)}<b>治療する</b><small>練習はお休み</small></button>` : menu.map((x, i) => `<button class="cmd" data-do="${i}" style="--c:${IKU_COL[i]}">${ikuIcon(icons[i], '#fff', 26)}<b>${x[0]}</b><small>体力${x[3]}</small></button>`).join('') + `<button class="cmd" data-do="5" style="--c:#1f9e9b">${ikuIcon('rest', '#fff', 26)}<b>休む</b><small>調子↑↑</small></button><button class="cmd" data-do="6" style="--c:#d858a8">${ikuIcon('play', '#fff', 26)}<b>遊ぶ</b><small>調子↑</small></button>`}${bagBtn}</div>
-<button class="yb quit" data-quit="1">${ikuQuit ? 'もう一度押すと退部（消えます）' : '退部'}</button>`;
+      else h += `<div class="bottom">${d.hurt ? `<button class="cmd wide" data-do="5" style="--c:#3bb3b0">${ikuIcon('patch', '#fff', 26)}<b>治療する</b><small>練習はお休み</small></button>` : menu.map((x, i) => `<button class="cmd" data-do="${i}" style="--c:${IKU_COL[i]}">${ikuIcon(icons[i], '#fff', 26)}<b>${x[0]}</b><small>体力${x[3]}</small></button>`).join('') + `<button class="cmd" data-do="5" style="--c:#1f9e9b">${ikuIcon('rest', '#fff', 26)}<b>休む</b><small>調子↑↑</small></button><button class="cmd" data-do="6" style="--c:#d858a8">${ikuIcon('play', '#fff', 26)}<b>遊ぶ</b><small>調子↑</small></button>`}${bagBtn}</div>`;
       if (ikuBag && !ikuQ.length) h += ikuItems();
     }
   }
