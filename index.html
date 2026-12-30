@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <script>/* 縦持ちでも横画面で表示する (ホーム画面から開いたスマホ・タブレット) */
 (function(){
 var ua=navigator.userAgent||'',mobile=/iPhone|iPad|iPod|Android/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
@@ -10,11 +10,13 @@ if(!mobile||window.top!==window.self)return;
 if(!(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches))return;
 window.stop();
 var q=location.search?location.search+'&in=1':'?in=1';
-document.documentElement.innerHTML='<head><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"><style>'
-+'html,body{margin:0;padding:0;background:#0f172a;overflow:hidden;width:100%;height:100%}html{min-height:100vh}'
+document.documentElement.innerHTML='<head><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"><style>'
++'html,body{margin:0;padding:0;background:#0f172a;overflow:hidden;width:100%;height:100%;touch-action:none}html{min-height:100vh}'
 +'iframe{position:fixed;border:0;top:0;left:0;width:100%;height:100%;transform-origin:0 0}'
 +'#sa{position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}'
 +'</style></head><body></body>';
+['gesturestart','gesturechange','dblclick'].forEach(function(e){document.addEventListener(e,function(v){v.preventDefault();},{passive:false});});
+document.addEventListener('touchmove',function(v){if(v.touches.length>1&&v.cancelable)v.preventDefault();},{passive:false});
 var f=document.createElement('iframe');f.setAttribute('allow',"autoplay; clipboard-write; web-share; fullscreen 'none'");f.src=location.pathname+q;document.body.appendChild(f);
 var sa=document.createElement('div');sa.id='sa';document.body.appendChild(sa);
 var last='';
@@ -51,7 +53,7 @@ window.addEventListener('resize',function(){clearTimeout(later);if(Date.now()-nu
 <link rel="apple-touch-icon" href="icon-180-v2.png">
 <script>document.addEventListener('click',function(){var d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;if(!f||document.fullscreenElement||document.webkitFullscreenElement||!matchMedia('(pointer:coarse)').matches)return;try{var p=f.call(d);if(p&&p.catch)p.catch(function(){});}catch(e){}},true);</script>
 <script>window.TFGP_ONLINE={apiKey:"AIzaSyDgxpDh8e6Xy2uqfIgCoL3d-2v3Yoih_kc",databaseURL:"https://gp-3d-2c44b-default-rtdb.firebaseio.com"};</script>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>BEAM OF LIGHT</title>
   <meta name="claude:search" content="A 3D track and field game in Japanese. Tap rapidly to run a 100m race or a long jump, adjust starting blocks, and keep personal bests.">
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
@@ -64,6 +66,7 @@ window.addEventListener('resize',function(){clearTimeout(later);if(Date.now()-nu
       -webkit-user-select: none;
       user-select: none;
       -webkit-touch-callout: none;
+      touch-action: pan-x pan-y; /* スクロールはできて、拡大はできない */
     }
     /* 文字を入れる欄だけは、長押しで貼り付けなどができるようにする */
     input, textarea {
@@ -215,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1230-10490</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1230-10500</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -6345,7 +6348,8 @@ const HELP = [
     ['トルソー', '100mとリレー4走のゴール直前に、指2本で長押し'],
     ['上スライド', 'ハードルの踏切、走幅跳の踏切、バトンパス'],
     ['重いとき', '重い・カクつくときは、省電力モード（iPhoneは低電力モード）をオフにしてください'],
-    ['縦画面になる', '横に持っても「横向きにしてください」と出るときは、画面の向きのロックをオフにしてください（iPhoneは右上から下にスワイプして、鍵と矢印のボタン）']
+    ['画面の向き', '画面の向きのロック中でも、スマホの上側を左にして持てば横で遊べます'],
+    ['縦になる', 'ロック中は、スマホ本体は縦のままなので、スクショ・画面収録・小窓の動画・アプリの切り替えは縦向きになります。横にしたいときはロックをオフにしてください（iPhoneは右上から下にスワイプして、鍵と矢印のボタン）。撮ったスクショや動画は「写真」アプリで回転できます']
   ]],
   ['100m', [
     ['スタート', '「セット」中に触るとFS（失格）。号砲が鳴ったら最初の1タップをすぐに'],
@@ -6387,6 +6391,9 @@ helpPanel.onclick = e => {
   if (b.dataset.a === 'close') { helpPanel.style.display = 'none'; return; }
   helpTab = +b.dataset.h; helpPanel.scrollTop = 0; drawHelp();
 };
+// 2本指やダブルタップで画面が拡大されないようにする
+['gesturestart','gesturechange','dblclick'].forEach(function(e){document.addEventListener(e,function(v){v.preventDefault();},{passive:false});});
+document.addEventListener('touchmove',function(v){if(v.touches.length>1&&v.cancelable)v.preventDefault();},{passive:false});
 // 長押しや右クリックのメニューは出さない (文字を入れる欄は除く)
 document.addEventListener('contextmenu', e => { if (!e.target.closest('input, textarea, .bkc')) e.preventDefault(); });
 const helpBtn = document.createElement('button');
@@ -6406,6 +6413,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 121, date: '12/30', title: '画面の拡大とヘルプ', items: ['2本指やダブルタップで画面が拡大されないようにしました', 'ヘルプに、画面の向きのロック中の遊び方と、スクショや小窓が縦向きになる理由を書きました'] },
   { id: 120, date: '12/30', title: 'バッジの進み具合と不具合の修正', items: ['フレンドの「マイバナー」で、まだ取れていないバッジの進み具合が見られます', '小窓の動画・アプリの切り替え・スクショ・画面収録のあとに縦画面扱いになる不具合を直しました', '長押ししてもコピーなどのメニューが出ないようにしました', 'ヘルプに画面の向きの説明を足しました'] },
   { id: 119, date: '12/30', title: 'フレンドの表示', items: ['フレンドのプレイ中の種目が、すぐ反映されるようになりました', '育成モード中だと分かるようになりました', '設定の音楽の表示を直しました'] },
   { id: 118, date: '12/30', title: 'フレンドの記録', items: ['フレンドの記録は、ランキングを開くとすぐ反映されます'] },
@@ -6892,7 +6900,7 @@ function drawFriends() {
     const chips = (list, key) => list.filter(x => P.own.includes(x[0])).map(x => `<button data-a="${key}" data-id="${x[0]}" style="margin:3px;padding:8px 10px;border-radius:10px;border:2px solid ${P.deco[key] === x[0] ? '#4ade80' : '#334155'};background:#0f172a;color:${RARE[x[2]][0]};font:800 12px sans-serif">${x[2]}　${x[1]}</button>`).join('');
     body = `<div style="margin:8px"><button ${BTN} data-a="shop">装飾をガチャで集める</button></div>
 <div>背景<br>${chips(BGS, 'bg')}</div><div style="margin-top:6px">枠<br>${chips(BFRAMES, 'fr')}</div>
-<div style="margin-top:8px">バッジ（3つまで）</div>${BADGES.filter(b => have.includes(b[0]) || !/古参限定|開発者だけ/.test(b[4])).map(b => { const ok = have.includes(b[0]); return `<button data-a="${ok ? 'badge' : ''}" data-id="${b[0]}" style="width:104px;margin:3px;padding:6px 2px;border-radius:10px;border:2px solid ${sel.includes(b[0]) ? '#4ade80' : '#334155'};background:#0f172a;color:#fff;font:700 10px sans-serif;vertical-align:top"><span style="opacity:${ok ? 1 : 0.4}">${badgeHex(b)}</span><br>${b[2]}<br><span style="color:#94a3b8">${ok ? (sel.includes(b[0]) ? '表示中' : '獲得済み') : b[4]}</span>${ok ? '' : badgeProg(b)}</button>`; }).join('')}`;
+<div style="margin-top:8px">バッジ（3つまで）</div>${BADGES.filter(b => have.includes(b[0]) || !/古参限定|開発者だけ/.test(b[4])).map(b => { const ok = have.includes(b[0]); return `<button data-a="${ok ? 'badge' : ''}" data-id="${b[0]}" style="width:104px;margin:3px;padding:6px 2px;border-radius:10px;border:2px solid ${sel.includes(b[0]) ? '#4ade80' : '#334155'};background:#0f172a;color:#fff;font:700 10px sans-serif;vertical-align:top">${ok ? badgeHex(b) : badgeHex(b).replace('<svg ', '<svg style="opacity:.4" ')}<br>${b[2]}<br><span style="color:#94a3b8">${ok ? (sel.includes(b[0]) ? '表示中' : '獲得済み') : b[4]}</span>${ok ? '' : badgeProg(b)}</button>`; }).join('')}`;
   }
   frPanel.innerHTML = `<div style="font-size:18px;font-weight:900;color:#fbbf24">${svg('card')} フレンド <button ${BTN} data-a="close">閉じる</button></div>
 <div>${[['list', 'フレンド'], ['find', 'さがす'], ['deco', 'マイバナー']].map(([k, n]) => tab(k === frView, `data-t="${k}"`, n)).join('')}</div>
@@ -7004,7 +7012,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1230-10490';
+const UI_VER = '1230-10500';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8940,7 +8948,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1230-10490';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1230-10500';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
