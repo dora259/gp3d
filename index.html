@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1230-10440</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1230-10450</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -4966,8 +4966,18 @@ tilePB();
 const KIT = ['c1', 'c2', 'pants', 'pattern', 'spike', 'torso'];
 const kitNow = () => Object.fromEntries(KIT.map(k => [k, custom[k]]));
 const applyBare = applyChar;
-applyChar = function (c) { applyBare(c); custom.torso = '0'; if (c.kit) Object.assign(custom, c.kit); };
+// トルソーは選んでいなければ、選手ごとに決まった形にする (全員同じにならないように)
+const torsoOf = c => String([...String(c.id)].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % DIPS.length);
+applyChar = function (c) { applyBare(c); custom.torso = torsoOf(c); if (c.kit) Object.assign(custom, c.kit); };
 locker.forEach(c => { if (!c.kit) c.kit = kitNow(); });
+// 全員が最初の形のまま保存されていたので、一度だけ選手ごとに振り分ける (自分で変えた形はそのまま)
+try {
+  if (!localStorage.getItem('gp3d_torso')) {
+    locker.forEach(c => { if (!+c.kit.torso) c.kit.torso = torsoOf(c); });
+    localStorage.setItem('gp3d_torso', '1');
+    applyChar(active());
+  }
+} catch (e) {}
 saveLocker();
 let editBack = null;
 const setupKit = setupEntities;
@@ -6373,6 +6383,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 116, date: '12/30', title: 'トルソー', items: ['選手ごとに違うトルソーになりました（ロッカーの選手編集で変えられます）'] },
   { id: 115, date: '12/30', title: 'リレーの受け渡し', items: ['次の走者が前傾したままバトンを受けるようになりました', '結果画面の対抗戦の点数をなくしました'] },
   { id: 114, date: '12/30', title: 'ランキングの不正対策など', items: ['ありえない速さの記録は、サーバーが受け付けないようにしました', '遊んでいる人数を数えるため、遊んだ日を1日1回送るようになりました (データの扱いの説明も更新)'] },
   { id: 113, date: '12/30', title: '大会の曲', items: ['大会モードと育成モードの予選・準決勝・決勝で専用の曲が流れます', 'まんぼう二等兵「Back me up」「Winning Road」、PeriTune「Relentless」', 'ロッカーの曲はメニューと同じになりました'] },
@@ -6958,7 +6969,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1230-10440';
+const UI_VER = '1230-10450';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8890,7 +8901,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1230-10440';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1230-10450';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のバナー(cards)は30分に1回だけ。あとはフレンドと招待だけを読む
