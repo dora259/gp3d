@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1231-10600</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1231-10700</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -6441,6 +6441,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 127, date: '12/31', title: '育成の地区予選', items: ['地区予選の相手が強くなりました', '設定で「スタートの声」をオン・オフできるようになりました'] },
   { id: 126, date: '12/31', title: '段位戦とリレーの修正', items: ['段位戦の相手が、表示どおりの速さで走るようになりました', 'リレーの体力が走者ごとになりました（次の走者は満タンから）'] },
   { id: 125, date: '12/30', title: 'ご意見を送れます', items: ['設定の「ご意見・不具合を送る」から、制作者に意見を送れるようになりました'] },
   { id: 123, date: '12/30', title: '150mと日本選手権', items: ['150mを追加しました', '育成に日本選手権を追加しました（6月上旬・参加標準記録10秒21）', '育成のPBランキングを学年別でも見られるようにしました', '走り幅跳び用のスパイクを6種類追加しました', '育成の道具にカフェインを追加しました'] },
@@ -7044,7 +7045,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1231-10600';
+const UI_VER = '1231-10700';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8990,7 +8991,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1231-10600';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1231-10700';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
@@ -11880,7 +11881,7 @@ const ikuRound = () => ikuRounds(ikuE()[1])[P.iku.rd || 0];
 const ikuFinalRd = () => (P.iku.rd || 0) >= ikuRounds(ikuE()[1]).length - 1;
 function ikuNeed() { return ikuFinalRd() ? IKU_PASS[ikuE()[1]] || 0 : 3; }
 // ラウンドごとの相手のタイム差 (早いラウンドほど遅く、ばらつきも大きい)。[予選, 予選のばらつき, 準決勝, 準決勝のばらつき]
-const IKU_SLOW = { ken: [0.55, 0.06, 0.18, 0.025], chiku: [0.32, 0.035, 0.13, 0.015], sk: [0.5, 0.06, 0.1, 0.02], sc: [0.32, 0.035, 0.13, 0.015], aki: [0.5, 0.06, 0.1, 0.02], jc: [0.18, 0.02, 0.07, 0.012] };
+const IKU_SLOW = { ken: [0.55, 0.06, 0.18, 0.025], chiku: [0.05, 0.01, 0.02, 0.005], sk: [0.5, 0.06, 0.1, 0.02], sc: [0.32, 0.035, 0.13, 0.015], aki: [0.5, 0.06, 0.1, 0.02], jc: [0.18, 0.02, 0.07, 0.012] };
 function ikuSlack(i = 0) {
   const k = ikuE()[1], r = ikuRound();
   if (k === 'zy') return r === '予選' ? 0.12 + i * 0.015 : -0.07;
