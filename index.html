@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1230-11300</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1231-10100</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -824,7 +824,7 @@ function windShape(w) { return (1 - (1 - w / 10) * (1 - w / 10)) / 0.36; }
 // 100mは10秒の選手で約0.10秒、13秒の選手は約1.7倍。200m 0.14秒、110mH 0.146秒
 // 体格は同じ体型なら小さいほど体重あたりの受ける面積が大きい (身長の -0.425乗)
 function windMul(r, v = r.vx) {
-  if (relay || game.mode === 'longjump' || !game.wind || r.peer) return 1;
+  if (relay || game.mode === 'longjump' || !game.wind || r.peer || r.nowind) return 1;
   r.vtop = Math.max(r.vtop || 10.5, v);
   const t100 = Math.max(9.5, Math.min(14, 112 / r.vtop));
   const [gain, time] = m150 ? [0.105, t100 * 1.5] : m200 ? [0.14, t100 * 2] : hur ? [0.146, 13.5] : m60 ? [0.062, t100 * 0.65] : [0.10 * (1 + 0.23 * (t100 - 10)), t100];
@@ -2238,7 +2238,7 @@ window.addEventListener('pointerdown', () => sfx.init(), { once: true });
       r.retired.slice(0, -1).forEach(m => { m.dead = true; m.root.visible = false; });
       r.x = TRACK_START_X + at;
       r.legNo++; r.ex = null; r.swiped = false; r.late = 0; r.gap = 99; r.tz = next.torso.rotation.z; r.recvX = TRACK_START_X + at;
-      if (r.isPlayer) { onBaton(r); batonSplit(r.legNo); }
+      if (r.isPlayer) { C.stam = 1; onBaton(r); batonSplit(r.legNo); }   // 体力は走者ごと。次の走者は満タンから
       place(r, r.laneNum, at);
       if (r.isPlayer) camLag = before.sub(r.root.position);
     }
@@ -7043,7 +7043,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1230-11300';
+const UI_VER = '1231-10100';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8989,7 +8989,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1230-11300';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1231-10100';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
@@ -9552,17 +9552,19 @@ setupEntities = function () {
   if (!dan || game.mode !== '100m') return;
   rivalSel.style.display = 'none';
   const [, lo, hi] = DAN[danData().r];
-  // 相手の一番速い人が表示の速いほうのタイムになるように、順に割りふる
+  // 相手は表示の幅ちょうどで走る (通常の試合と同じ計算で最高速を合わせる。追い風・向かい風は乗せない)
   const steps = [0, 0.15, 0.3, 0.45, 0.6, 0.8, 1].sort(() => Math.random() - 0.5);
   let n = 0;
   game.runners.forEach(r => {
     if (r.isPlayer) return;
+    const want = lo + steps[n++ % 7] * (hi - lo);
+    r.nowind = true;
     r.paced = Math.min(r.paced || 0, 0.25); // 型による差は小さめにする
-    const i = n++ % 7;
-    const T = lo + steps[i] * (hi - lo) + 0.22; // スタートの勢いぶんを足して、表示の幅に合わせる
-    r.accelFactor = 0.7;
-    const k = r.accelFactor * 1.18;
-    r.topSpeed = 100 / (T - (1 - Math.exp(-k * T)) / k);
+    r.fade = Math.min(r.fade || 0, 0.01);
+    r.accelFactor = (1.15 + Math.random() * 0.2) * (PACE_ACC[r.kind] || 1);
+    r.delay = 0.12 + Math.random() * 0.05; r.rt = r.delay; r.kick = 3.6;
+    let a = 7, z = 20;
+    for (let i = 0; i < 20; i++) { r.topSpeed = (a + z) / 2; if (goalTime(r) > want) a = r.topSpeed; else z = r.topSpeed; }
   });
 };
 const danStart = startMatch;
