@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1231-10800</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1231-10900</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -6441,6 +6441,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 128, date: '12/31', title: '画面表示', items: ['レース中の時速表示をなくしました'] },
   { id: 127, date: '12/31', title: '育成の地区予選', items: ['地区予選の相手が強くなりました', '設定で「スタートの声」をオン・オフできるようになりました'] },
   { id: 126, date: '12/31', title: '段位戦とリレーの修正', items: ['段位戦の相手が、表示どおりの速さで走るようになりました', 'リレーの体力が走者ごとになりました（次の走者は満タンから）'] },
   { id: 125, date: '12/30', title: 'ご意見を送れます', items: ['設定の「ご意見・不具合を送る」から、制作者に意見を送れるようになりました'] },
@@ -7045,7 +7046,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1231-10800';
+const UI_VER = '1231-10900';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8991,7 +8992,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1231-10800';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1231-10900';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
@@ -9416,7 +9417,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #screen-match #hud2 .tm{display:grid !important;grid-template-columns:auto auto;box-shadow:0 2px 8px #0008}
 #screen-match #hud2 #hud-event-name{grid-column:1/-1;background:#f4f6f8;color:#10131a;font:800 10px/1 -apple-system,"Helvetica Neue",Arial,sans-serif;letter-spacing:.06em;padding:4px 8px;border-left:4px solid #e1251b}
 #screen-match #hud2 #hud-timer{background:#0b1220ee;color:#fff;font:700 23px/1 -apple-system,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums;min-width:66px;text-align:right;padding:5px 8px 5px 10px;text-shadow:none}
-#screen-match #hud2 #hud-speed{display:flex;align-items:center;justify-content:flex-end;background:#1d2a44ee;color:#cfe0ff;font:600 11px/1 -apple-system,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums;min-width:64px;padding:0 8px;text-shadow:none}
+#screen-match #hud2 #hud-speed{display:none !important}
 #screen-match #hud2 #hud-rank-or-dist{order:2;font:700 12px -apple-system,sans-serif !important;color:#fff !important;background:#0b1220ee;padding:3px 8px;text-shadow:none}
 #screen-match #hud-spd{display:none !important}
 </style>`);
@@ -12978,6 +12979,30 @@ if (P.iku && P.iku.pending) ikuResult(8); // 大会の途中で閉じた
     }
   }, 50));
 })();
+</script>
+<script>
+// 出だしの2歩目までは、後ろに引く腕の肘を120度に開き (肘の曲げ60度)、肘を大きく後ろへ引く
+const poseStartArm = animateRunnerPose;
+animateRunnerPose = function (r, dt) {
+  // 前のコマで足した分を戻してから、いつものポーズを計算する
+  if (r.armAdd) { r.armAdd.forEach(([o, v]) => { o.z -= v; }); r.armAdd = null; }
+  poseStartArm(r, dt);
+  const run = r.run;
+  if (!run || game.screen !== 'match' || game.phase !== 'running' || game.mode !== '100m' || r.ex) return;
+  if (run.begin === undefined) run.begin = run.t;
+  const steps = (run.t - run.begin) * 2, keep = Math.max(0, Math.min(1, (2.5 - steps) / 0.5));
+  if (!keep) return;
+  const lean = -r.torso.rotation.z, list = [];
+  const add = (o, v) => { o.z += v; list.push([o, v]); };
+  [r.armL, r.armR].forEach(a => {
+    const sw = a.shoulder.rotation.z - lean;   // 真下からの角度。負なら体の後ろ
+    const w = keep * Math.max(0, Math.min(1, -sw / 0.35));
+    if (!w) return;
+    add(a.shoulder.rotation, (Math.max(-2.0, sw * 2.4 - 0.2) - sw) * w);
+    add(a.elbow.rotation, (Math.PI / 3 - a.elbow.rotation.z) * w);
+  });
+  r.armAdd = list;
+};
 </script>
 </body>
 </html>
