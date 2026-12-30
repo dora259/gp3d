@@ -196,7 +196,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1230-10460</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1230-10470</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -6385,6 +6385,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 118, date: '12/30', title: 'フレンドの記録', items: ['フレンドの記録は、ランキングを開くとすぐ反映されます'] },
   { id: 117, date: '12/30', title: '通信を軽くしました', items: ['読み込むデータを大きく減らしました', 'ランキングの他の人の記録は、反映まで最大10分ほどかかることがあります', '高校4継はお休みにしました（記録とバッジは残ります）', 'バッジの文字が暗く見えることがあるのを直しました'] },
   { id: 116, date: '12/30', title: 'トルソー', items: ['選手ごとに違うトルソーになりました（ロッカーの選手編集で変えられます）'] },
   { id: 115, date: '12/30', title: 'リレーの受け渡し', items: ['次の走者が前傾したままバトンを受けるようになりました', '結果画面の対抗戦の点数をなくしました'] },
@@ -6972,7 +6973,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1230-10460';
+const UI_VER = '1230-10470';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8904,7 +8905,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1230-10460';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1230-10470';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
@@ -8983,6 +8984,20 @@ async function ccRows(rows) {
   need.forEach(id => { if (cc.all[id]) cards[id] = cc.all[id]; });
   ccSave();
 }
+// フレンドの記録だけは、ランキングを開いている間はサーバーから読み直す (1人分は小さい)
+async function ccFriendRows(name, url, b) {
+  if (rankPanel.style.display !== 'block' || Date.now() - b.fr < 20000) return;
+  b.fr = Date.now();
+  const query = url.includes('?') ? url.slice(url.indexOf('?')) : '';
+  await Promise.all(P.friends.filter(validId).map(async id => {
+    try {
+      const r = await netFetch(`${online.base}/${name}/${id}.json${query}`, { cache: 'no-store' });
+      if (!r.ok) return;
+      const v = await r.json();
+      if (v) b.rows[id] = v; else delete b.rows[id];
+    } catch (e) {}
+  }));
+}
 window.fetch = async (url, opt) => {
   const u = String(url), method = (opt && opt.method) || 'GET';
   if (!online.base || !u.startsWith(online.base)) return netFetch(url, opt);
@@ -9008,7 +9023,7 @@ window.fetch = async (url, opt) => {
     if (!whole || /[?&](shallow|orderBy)=/.test(u) || (typeof netPanel !== 'undefined' && netPanel.style.display === 'block')) return netFetch(url, opt);
     const b = boards[key] || (boards[key] = await kept(key));
     const ttl = m[1] === 'ranking' && rankPanel.style.display === 'block' ? 5 * 60000 : BOARD_TTL;
-    if (b && b.me === online.id && Date.now() - b.at < ttl) { await ccRows(b.rows); return jsonRes(b.rows); }
+    if (b && b.me === online.id && b.rows && Date.now() - b.at < ttl) { await ccFriendRows(m[1], u, b); await ccRows(b.rows); return jsonRes(b.rows); }
     const res = await netFetch(url, opt);
     if (res.ok) {
       try { const rows = await res.clone().json(); boards[key] = { me: online.id, at: Date.now(), rows }; keep(key, boards[key]); await ccRows(rows); } catch (e) {}
@@ -9041,6 +9056,8 @@ showPlayer = function (id) {
     if (JSON.stringify(cc.all[id]) !== before && shownId === id && profPanel.style.display === 'block') showPlayer(id);
   });
 };
+const showNow = showRank;
+showRank = function () { Object.values(boards).forEach(b => { if (b) b.fr = 0; }); showNow(); };
 // フレンドコードで探すときは、手元にない人もサーバーから探す
 const pressLocal = frPanel.onclick;
 frPanel.onclick = async e => {
