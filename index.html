@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1230-11000</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1230-11100</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -4653,8 +4653,8 @@ setupEntities = function () {
 const HURDLE_K = 0.835;
 function takeoff(r, grade) {
   r.clear = { x0: r.x, grade };
-  if (grade === 'miss') { r.vx *= 0.87; laneHurdles[r.hn][r.laneNum - 1].rotation.z = -1.35; sfx.playStep(1); }
-  else if (grade === 'off') r.vx *= 0.97;
+  if (grade === 'miss') { r.vx *= 0.93; laneHurdles[r.hn][r.laneNum - 1].rotation.z = -1.35; sfx.playStep(1); }
+  else if (grade === 'off') r.vx *= 0.985;
 }
 const jumpHurdle = triggerJump;
 triggerJump = function () {
@@ -4662,8 +4662,8 @@ triggerJump = function () {
   const p = game.player;
   if (game.phase !== 'running' || p.clear || p.hn > 9) return;
   const d = HURDLE_AT(p.hn) - p.x;
-  if (d > 5.6) return;
-  takeoff(p, d >= 0.9 && d <= 4.2 ? 'good' : 'off');
+  if (d > 6.5) return;
+  takeoff(p, d >= 0.8 && d <= 5.2 ? 'good' : 'off');
 };
 // 踏切から踏切までを4歩 (1台目までは8歩)
 const hurdleSteps = g => g < 11.52 ? 8 * g / 11.52 : 8 + 4 * (g - 11.52) / 9.14;
@@ -6392,7 +6392,7 @@ const HELP = [
     ['後半', '体力が黄色になっても連打しない。速く刻むほど失速が早まる']
   ]],
   ['110mH', [
-    ['踏切', '足元の踏切の印あたりで上スライド（ハードルの約1〜4m手前が成功）'],
+    ['踏切', '足元の踏切の印あたりで上スライド（ハードルの約1〜5m手前が成功）'],
     ['失敗', '早い・遅いと少し減速。跳ばずにぶつかると大きく減速'],
     ['リズム', '跳んだあとも適正ピッチを保つ']
   ]],
@@ -7042,7 +7042,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1230-11000';
+const UI_VER = '1230-11100';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8988,7 +8988,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1230-11000';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1230-11100';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
