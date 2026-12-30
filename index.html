@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1231-10400</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1231-10500</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -7044,7 +7044,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1231-10400';
+const UI_VER = '1231-10500';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8990,7 +8990,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1231-10400';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1231-10500';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
@@ -11760,6 +11760,9 @@ window.addEventListener('load', () => {
     body.append(b);
   }, 2000);
 });
+
+// ===== ほかのアプリの音楽や動画を止めずに、ゲームの音を重ねて鳴らす (iOS 16.4以降) =====
+try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) {}
 
 // ===== ご意見: プレイヤーから制作者へ。読めるのは制作者だけ(サーバーのルールで制限) =====
 document.head.insertAdjacentHTML('beforeend', `<style>.bkbox textarea{box-sizing:border-box;width:100%;height:84px;margin:6px 0 2px;padding:8px;background:#151a15;border:2px solid #555d66;border-radius:6px;color:#7dff8a;font:16px/1.5 var(--gf,'DotGothic16'),monospace;-webkit-user-select:text;user-select:text;touch-action:auto;resize:none}
