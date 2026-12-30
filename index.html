@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1231-10700</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1231-10800</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -7045,7 +7045,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1231-10700';
+const UI_VER = '1231-10800';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8991,7 +8991,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1231-10700';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1231-10800';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
@@ -9198,6 +9198,8 @@ function ghDecode(g) {
   }
   return frames;
 }
+// 150mがカーブだった頃のゴーストは、直線では画面の外を走るので使わない (走り直すと置き換わる)
+const ghCurve = (ev, g) => ev === 't150' && g && g.d && Math.abs(ghDecode(g)[0]?.[2] || 0) > 1.5;
 let ghRec = null, ghRun = null, ghModel = null, ghData = null, ghSaved = false;
 function ghRemove() { if (ghModel) scene.remove(ghModel.root); ghModel = null; ghData = null; }
 function ghMake(g, name) {
@@ -9219,7 +9221,7 @@ function ghBegin() {
   ghRec = ev ? [] : null; ghSaved = false; ghRemove();
   if (!ev || ghPick === 'off') return;
   const g = ghPick === 'me' ? ghStore[ev] : (ghCache[ghPick] || {})[ev];
-  if (!g || !g.d) return;
+  if (!g || !g.d || ghCurve(ev, g)) return;
   const probe = ghList(game.player).length + 1; // 1コマのバイト数
   if (g.n !== probe) return;
   ghData = { frames: ghDecode(g), t: g.t, name: ghPick === 'me' ? '自己ベスト' : g.name };
@@ -9238,7 +9240,7 @@ function ghFinish() {
   if (!ev || !ghRec || ghSaved || windOver() || !p.finishTime || game.time < p.finishTime + 0.8) return;
   ghSaved = true;
   const t = +p.finishTime.toFixed(2), old = ghStore[ev], n = ghList(p).length + 1;
-  if (old && old.n === n && old.t <= t) return;
+  if (old && old.n === n && old.t <= t && !ghCurve(ev, old)) return;
   ghStore[ev] = { t, n, d: ghEncode(ghRec), name: PF.name || '名無し' };
   try { localStorage.setItem('gp3d_ghost', JSON.stringify(ghStore)); } catch (e) {}
   ghPublish(ev).catch(() => {});
