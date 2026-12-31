@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1231-11580</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1231-13340</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -3467,7 +3467,7 @@ const has = (k, c = me()) => c.ab.includes(k);
 // 専門種目: 能力と選手ごとの個性で決まる。専門を走るときは能力+8 (上限99は同じ)
 const SPECS = ['60m', '100m', '200m', '110mH', '走幅跳', 'リレー'];
 function spec(c) {
-  if (!c || !c.iv) return '100m';
+  if (!c || !c.iv || c.form2 === 'reach') return '100m';
   let h = 2166136261;
   for (const ch of String(c.id)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
   const v = c.iv, sc = [(v['反応'] + v['加速']) / 2, (v['加速'] + v['最高速']) / 2, (v['最高速'] + v['持久']) / 2, (v['反応'] + v['持久']) / 2, (v['加速'] + v['最高速']) / 2, ((v['バトン'] ?? 50) + v['反応']) / 2];
@@ -3526,7 +3526,8 @@ const BTN = 'style="background:#1e293b;border:1px solid #fff3;border-radius:10px
 const gacha = panel();
 // 特別な選手: 選手ガチャで 0.5% (専用フォーム reach)
 const SPECIAL_RATE = 0.005;
-const specialRunner = () => ({ id: newId(), name: '花村慶史', iv: { 反応: 83, 加速: 95, 最高速: 95, 持久: 92, バトン: 83 }, ab: [], drive: 22, type: 'stride', cm: 181, hair: '0', haircolor: '#14100e', skin: '#c98e68', form2: 'reach' });
+const SPECIAL_IV = { 反応: 72, 加速: 78, 最高速: 90, 持久: 72, バトン: 75 };
+const specialRunner = () => ({ id: newId(), name: '花村慶史', iv: { ...SPECIAL_IV }, ab: [], drive: 22, type: 'stride', cm: 181, hair: '0', haircolor: '#14100e', skin: '#c98e68', form2: 'reach' });
 const specialRate = () => `<table class="rt"><tr><th>特別な選手</th><th>提供割合</th></tr><tr><td><b style="color:${LCOL.S}">S</b> 花村慶史</td><td>${pct(SPECIAL_RATE)}</td></tr></table><div style="color:#8b95a1;font-size:11px">ほかの選手は、残りの${pct(1 - SPECIAL_RATE)}の中で下の割合になります</div>`;
 function roll() {
   if (Math.random() < SPECIAL_RATE) return specialRunner();
@@ -5025,6 +5026,8 @@ const applyBare = applyChar;
 const torsoOf = c => String([...String(c.id)].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % DIPS.length);
 applyChar = function (c) { applyBare(c); custom.torso = torsoOf(c); custom.arm = 100; if (c.kit) Object.assign(custom, c.kit); };
 locker.forEach(c => { if (!c.kit) c.kit = kitNow(); });
+// 花村慶史は、もう引いてある選手も今の能力にそろえる (自己ベストなどの記録はそのまま)
+[...locker, ...((P && P.ten) || [])].forEach(c => { if (c.form2 === 'reach') c.iv = { ...SPECIAL_IV }; });
 // 全員が最初の形のまま保存されていたので、一度だけ選手ごとに振り分ける (自分で変えた形はそのまま)
 try {
   if (!localStorage.getItem('gp3d_torso')) {
@@ -6455,6 +6458,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 133, date: '12/31', title: '花村慶史の調整', items: ['能力を下げ、専門種目を100mに固定しました（すでに持っている選手も同じ）', 'これまでの記録はそのまま残ります'] },
   { id: 132, date: '12/31', title: '腕の太さ', items: ['カスタマイズで腕の太さを変えられるようになりました（手の大きさも変わります。見た目だけ）'] },
   { id: 131, date: '12/31', title: 'スタート判定', items: ['フライングの判定を少しゆるくしました', '反応の実績の基準もゆるくしました'] },
   { id: 130, date: '12/31', title: '身長の変更', items: ['カスタマイズで身長を変えられるようになりました（見た目だけ）', '身長は速さや風の影響に関係しなくなりました'] },
@@ -7064,7 +7068,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1231-11580';
+const UI_VER = '1231-13340';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -9010,7 +9014,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1231-11580';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1231-13340';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
