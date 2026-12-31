@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1231-22080</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1231-22310</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -2878,7 +2878,7 @@ var LEVELS = [
   { id: 'jc', name: '日本選手権', skill: 0.976, t: [[10.16, 10.6], [10.2, 10.45], [10.17, 10.4]] },
   { id: 'world', name: '世界大会', world: true, skill: 1, t: [[10.0, 10.3], [9.92, 10.12], [9.85, 10.05]] }
 ];
-const WORLD = [['アメリカ', 'Lyles', 'Noah'], ['ジャマイカ', 'Thompson', 'Kishane'], ['ボツワナ', 'Tebogo', 'Letsile'], ['南アフリカ', 'Simbine', 'Akani'], ['イギリス', 'Hughes', 'Zharnel'], ['ケニア', 'Omanyala', 'Ferdinand'], ['イタリア', 'Jacobs', 'Marco'], ['カナダ', 'Brown', 'Aaron']];
+const WORLD = [['アメリカ', 'Halden', 'Marcus'], ['ジャマイカ', 'Whitlow', 'Devaun'], ['ボツワナ', 'Mokgadi', 'Thato'], ['南アフリカ', 'Dlomo', 'Sizwe'], ['イギリス', 'Ashcombe', 'Reuben'], ['ケニア', 'Kiprando', 'Elijah'], ['イタリア', 'Valtieri', 'Nico'], ['カナダ', 'Bellerive', 'Theo']];   // 全員架空の名前
 const gpBtn = document.createElement('button');
 gpBtn.textContent = '大会モード';
 gpBtn.className = offCls;
@@ -7071,7 +7071,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1231-22080';
+const UI_VER = '1231-22310';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -9018,7 +9018,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1231-22080';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1231-22310';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
