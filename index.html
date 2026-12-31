@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1231-11500</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1231-11580</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -5018,12 +5018,12 @@ renderer.render = (s, c) => { lively(); drawFx(s, c); };
 tilePB();
 
 // ===== キャラ作成はロッカーから (ユニフォームとスパイクも選手ごと) =====
-const KIT = ['c1', 'c2', 'pants', 'pattern', 'spike', 'torso'];
+const KIT = ['c1', 'c2', 'pants', 'pattern', 'spike', 'torso', 'arm'];
 const kitNow = () => Object.fromEntries(KIT.map(k => [k, custom[k]]));
 const applyBare = applyChar;
 // トルソーは選んでいなければ、選手ごとに決まった形にする (全員同じにならないように)
 const torsoOf = c => String([...String(c.id)].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % DIPS.length);
-applyChar = function (c) { applyBare(c); custom.torso = torsoOf(c); if (c.kit) Object.assign(custom, c.kit); };
+applyChar = function (c) { applyBare(c); custom.torso = torsoOf(c); custom.arm = 100; if (c.kit) Object.assign(custom, c.kit); };
 locker.forEach(c => { if (!c.kit) c.kit = kitNow(); });
 // 全員が最初の形のまま保存されていたので、一度だけ選手ごとに振り分ける (自分で変えた形はそのまま)
 try {
@@ -6455,6 +6455,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 132, date: '12/31', title: '腕の太さ', items: ['カスタマイズで腕の太さを変えられるようになりました（手の大きさも変わります。見た目だけ）'] },
   { id: 131, date: '12/31', title: 'スタート判定', items: ['フライングの判定を少しゆるくしました', '反応の実績の基準もゆるくしました'] },
   { id: 130, date: '12/31', title: '身長の変更', items: ['カスタマイズで身長を変えられるようになりました（見た目だけ）', '身長は速さや風の影響に関係しなくなりました'] },
   { id: 129, date: '12/31', title: '新しい選手', items: ['選手ガチャに「花村慶史」が登場しました（専用の走り方・0.5%）'] },
@@ -7063,7 +7064,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1231-11500';
+const UI_VER = '1231-11580';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -9009,7 +9010,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1231-11500';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1231-11580';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
@@ -13032,7 +13033,7 @@ animateRunnerPose = function (r, dt) {
     if (!m || !m.fist) return;
     if (half && !m.half) {
       const t = -Math.sign(m.shoulder.position.z), g = new THREE.Mesh(handGeo('half', t), m.fist.children[0].material);
-      m.half = new THREE.Group(); m.half.add(g); m.half.rotation.y = -t * 0.7; m.elbow.add(m.half);
+      m.half = new THREE.Group(); m.half.add(g); m.half.rotation.y = -t * 0.7; m.half.scale.copy(m.fist.scale); m.half.position.copy(m.fist.position); m.elbow.add(m.half);
     }
     if (m.half) m.half.visible = half;
     if (half) m.fist.visible = m.flat.visible = false;
@@ -13098,6 +13099,85 @@ animateRunnerPose = function (r, dt) {
     el.style.display = on ? 'block' : 'none';
     el.textContent = on ? fsNote : '';
   };
+}
+</script>
+<script>
+// ===== 腕の太さ (80〜140%)。見た目だけで、速さには関係しない。選手ごとに kit.arm に入る =====
+{
+  const armPct = v => Math.max(80, Math.min(140, Number(v) || 100));
+  // 手は腕の6割ぶんだけ大きさを変え (手首を中心に)、前腕は手首で手と同じ倍率になるようにつなぐ
+  const setArm = (m, pct) => {
+    if (!m || !m.armL) return;
+    const k = armPct(pct) / 100, HAND = 0.6, hs = 1 + (k - 1) * HAND;
+    [m.armL, m.armR].forEach(a => [a.fist, a.flat, a.half].forEach(h => { if (h) { h.scale.setScalar(hs); h.position.y = -0.235 * (1 - hs); } }));
+    [m.armL, m.armR].forEach(a => a.shoulder.children.forEach(o => {
+      if (!o.isSkinnedMesh) return;
+      const p = o.geometry.attributes.position, u = o.geometry.userData, base = u.base || (u.base = Float32Array.from(p.array));
+      for (let i = 0; i < p.count; i++) {
+        const y = base[i * 3 + 1], w = Math.max(0, Math.min(1, (y + 0.535) / 0.15)), s = 1 + (k - 1) * (HAND + (1 - HAND) * w * w * (3 - 2 * w));
+        p.array[i * 3] = base[i * 3] * s; p.array[i * 3 + 2] = base[i * 3 + 2] * s;
+        if (y > 0) p.array[i * 3 + 1] = y * (1 + (k - 1) * 1.3);   // 肩の丸みも合わせる
+        if (k > 1 && y > 0.044) p.array[i * 3] = p.array[i * 3 + 2] = 0;   // 一番上の穴をふさぐ
+      }
+      p.needsUpdate = true;
+      o.geometry.computeVertexNormals();
+    }));
+  };
+  const setupArm = setupEntities;
+  setupEntities = function () {
+    setupArm();
+    const p = game.player;
+    if (!p) return;
+    if (!relay || !p.queue) return setArm(p, custom.arm);
+    [p, ...p.queue].forEach((m, i) => setArm(m, (legMember(i).kit || {}).arm));
+  };
+
+  // ----- カスタマイズ画面: つまみと、その場で見える選手 -----
+  el('height').closest('label').insertAdjacentHTML('afterend',
+    '<label>腕の太さ <input id="cz-arm" type="range" min="80" max="140" step="5"> <b id="cz-armv"></b></label><canvas id="cz-body" width="560" height="360"></canvas>');
+  document.head.insertAdjacentHTML('beforeend', '<style>#czshop #cz-armv{color:var(--grn);min-width:52px;text-align:right}#czshop #cz-body{display:block;width:100%;border:3px solid #555d66;border-radius:6px;box-sizing:border-box;background:#151a15}</style>');
+  const view = new THREE.Scene(), cam = new THREE.PerspectiveCamera(18, 1, 0.1, 20);
+  view.background = new THREE.Color(0x2a332c);
+  const sky = new THREE.HemisphereLight(0xffffff, 0x8a8f99, 0.7), sun = new THREE.DirectionalLight(0xffffff, 0.6);
+  sun.position.set(3, 4, 2); view.add(sky, sun);
+  let man = null, timer = 0;
+  const draw = () => {
+    if (!man || shop.style.display !== 'block') return;
+    setArm(man, custom.arm);
+    const src = renderer.domElement, out = el('body'), W = src.width, H = src.height, r = out.width / out.height;
+    cam.aspect = W / H; cam.position.set(3.1, 1.5, 1.5); cam.lookAt(0, 1.41, 0); cam.updateProjectionMatrix();
+    renderer.render(view, cam);
+    const h = Math.min(H, W / r), w = h * r;
+    out.getContext('2d').drawImage(src, (W - w) / 2, (H - h) / 2, w, h, 0, 0, out.width, out.height);
+  };
+  const drop = () => {
+    if (!man) return;
+    view.remove(man.root);
+    man.root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
+    man = null;
+  };
+  const build = () => {
+    drop();
+    man = createRunner({ name: '', bib: 24, laneNum: PLAYER_LANE, color: 0xffffff, isPlayer: true, topSpeed: 10, accelFactor: 0.6 });
+    view.add(man.root);
+    man.root.position.set(0, 0, 0);
+    man.skinMat.color.set(custom.skin);
+    man.root.userData.pants.color.set(custom.pants);
+    const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+    man.torso.children[0].material = new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(paintKit(c, myPref, 24)) });
+    man.root.traverse(o => { if (o.material) { if (o.isSkinnedMesh) o.material.skinning = true; polish(o.material); } });
+    trueColor(man);
+    [man.armL, man.armR].forEach((a, i) => { a.shoulder.rotation.z = i ? -0.35 : 0.5; a.shoulder.rotation.x = i ? -0.16 : 0.16; a.elbow.rotation.z = 1.15; });
+    draw();
+  };
+  const show = () => { el('armv').textContent = `${armPct(custom.arm)}%`; };
+  el('arm').oninput = () => { custom.arm = armPct(el('arm').value); show(); draw(); };
+  const refreshArm = refreshShop;
+  refreshShop = function () { refreshArm(); clearTimeout(timer); timer = setTimeout(() => { if (shop.style.display === 'block') build(); }, 80); };
+  const openArm = shopBtn.onclick;
+  shopBtn.onclick = () => { openArm(); el('arm').value = armPct(custom.arm); show(); };
+  const okArm = el('ok').onclick;
+  el('ok').onclick = e => { okArm(e); clearTimeout(timer); drop(); };
 }
 </script>
 </body>
