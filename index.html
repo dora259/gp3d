@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0101-01280</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0101-01400</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -4101,7 +4101,7 @@ function cpuBoard(k) {
     const q = Math.pow(rand(), 0.7), pref = k === 'tR' ? PREFS[i] : PREFS[Math.floor(rand() * PREFS.length)];
     const name = k === 'tR' ? `${pref}チーム` : `${sei[Math.floor(rand() * sei.length)]} ${mei[Math.floor(rand() * mei.length)]}`;
     return { name, pref, v: +(k === 'lj' ? hi - (hi - lo) * q : lo + (hi - lo) * q).toFixed(2), cpu: true };
-  });
+  }).filter(r => r.name !== '静岡チーム');   // リレーの静岡チームは載せない
 }
 // オンライン共有 (共有されている人どうし)
 let online = { db: null, id: null, rows: [], state: 'loading', sub: false };
@@ -6941,7 +6941,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '0101-01280';
+const UI_VER = '0101-01400';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8926,7 +8926,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='0101-01280';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='0101-01400';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
@@ -12638,6 +12638,8 @@ function ikuUntil() {
   for (let i = d.t + 1; i < IKU_PLAN.length; i++) { const e = IKU_PLAN[i]; if (ikuOpen(e) && ikuIsMeet(e[1])) return `${IKU_MEET[e[1]]}まで あと${n + 1}`; if (ikuOpen(e)) n++; }
   return '来年度に向けて';
 }
+// ロッカーに空きがないと、新しい選手は育てられない (育てている途中の選手は、いっぱいでも卒業して入れる)
+const ikuFull = () => locker.filter(c => c.id !== IKU_ID).length >= lockerMax();
 function drawIku() {
   if (ikuEl.style.display === 'none') return;
   const d = P.iku, E = P.ikuEnd;
@@ -12653,7 +12655,7 @@ function drawIku() {
     h = `<div class="card"><div class="yt">育成<button class="yb" data-pbr="1">PBランキング</button><button class="yb" data-x="1">閉じる</button></div><div class="cols"><div><div class="yh">新入部員（誰を育てる？）</div>
 ${ikuCands().map((c, i) => `<button class="yb cand ${i === ikuSel ? 'on' : ''}" data-cand="${i}"><span>${clean(c.name)}</span><small>${c.cm}cm　${TYPES.find(t => t.id === c.type).name}</small></button>`).join('')}
 <input id="iku-name" maxlength="12" placeholder="名前を変える（空欄ならそのまま）" value="${esc(ikuName)}">
-<button class="yb on big" data-new="1">入部する</button></div>
+${ikuFull() ? `<div class="full">ロッカーがいっぱいです（${locker.length}/${lockerMax()}）<br>1人減らすか、枠を増やすと入部できます</div>` : '<button class="yb on big" data-new="1">入部する</button>'}</div>
 <div><div class="yh">卒業生</div>${hall.length ? hall.slice(0, 8).map(x => `<div class="hall"><span>${clean(x.name)}</span>${x.gift ? `<em style="color:${ikuGiftOf(x.gift)[1]}">${x.gift}</em>` : ''}<em>${x.title}</em><b>${x.best ? x.best.toFixed(2) : '--.--'}</b></div>`).join('') : '<div class="ys">まだいません</div>'}</div></div></div>`;
   } else {
     ikuKit(d);
@@ -12695,7 +12697,7 @@ ikuEl.onclick = e => {
   if (x) return ikuHide();
   if (ch !== undefined) { ikuQ.shift(); ikuChoice(ch); }
   if (b.dataset.cand) ikuSel = +b.dataset.cand;
-  if (b.dataset.new) ikuNew();
+  if (b.dataset.new && !ikuFull()) ikuNew();
   if (b.dataset.do !== undefined && P.iku && !ikuQ.length) ikuTrain(+b.dataset.do);
   if (race) return ikuStart();
   if (join) { const c = byId(P.ikuEnd.id); if (c) useChar(c); delete P.ikuEnd; saveP(); }
@@ -12740,6 +12742,7 @@ body.ikuon #screen-match,body.ikuon #kmeter{display:none !important}
 #iku .msg .ch{display:flex;gap:10px;margin-top:6px}#iku .msg .ch .yb{flex:1;padding:9px}
 #iku .msg:before{content:'';position:absolute;left:-20px;right:-20px;top:-100vh;bottom:-20px;z-index:-1}
 #iku .msg>*{position:relative}#iku .msg>b,#iku .msg>s{position:absolute}
+#iku .full{margin-top:6px;padding:9px 10px;background:#ffc4ba;border:3px solid var(--nv);border-radius:10px;text-align:center;font-size:14px;line-height:1.5}
 #iku .veil,#iku .tap{position:absolute;inset:0}#iku .tap{z-index:2;display:flex;align-items:flex-end;justify-content:center;color:#fff;padding-bottom:8px;box-sizing:border-box;text-shadow:0 1px 3px #000}
 #iku .veil{z-index:-1}#iku .veil.dim{z-index:4;background:#0008}
 #iku .memo{position:absolute;left:max(24px,var(--sal,0px));top:50%;transform:translateY(-50%);background:var(--paper);border:3px solid var(--nv);border-radius:12px;box-shadow:0 4px 0 #0006;padding:14px 22px;min-width:250px;color:var(--nv)}
