@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1231-13340</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1231-14060</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -3524,8 +3524,8 @@ function onBaton(p) {
 const panel = () => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;z-index:70;background:#020617f5;color:#fff;display:none;overflow:auto;padding:12px max(16px,env(safe-area-inset-left));font:700 13px sans-serif;text-align:center'; document.body.appendChild(d); return d; };
 const BTN = 'style="background:#1e293b;border:1px solid #fff3;border-radius:10px;padding:8px 12px;margin:2px;color:#fff;font-weight:800"';
 const gacha = panel();
-// 特別な選手: 選手ガチャで 0.5% (専用フォーム reach)
-const SPECIAL_RATE = 0.005;
+// 特別な選手: 選手ガチャで 0.001% (専用フォーム reach)
+const SPECIAL_RATE = 0.00001;
 const SPECIAL_IV = { 反応: 72, 加速: 78, 最高速: 90, 持久: 72, バトン: 75 };
 const specialRunner = () => ({ id: newId(), name: '花村慶史', iv: { ...SPECIAL_IV }, ab: [], drive: 22, type: 'stride', cm: 181, hair: '0', haircolor: '#14100e', skin: '#c98e68', form2: 'reach' });
 const specialRate = () => `<table class="rt"><tr><th>特別な選手</th><th>提供割合</th></tr><tr><td><b style="color:${LCOL.S}">S</b> 花村慶史</td><td>${pct(SPECIAL_RATE)}</td></tr></table><div style="color:#8b95a1;font-size:11px">ほかの選手は、残りの${pct(1 - SPECIAL_RATE)}の中で下の割合になります</div>`;
@@ -6458,6 +6458,8 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 135, date: '12/31', title: 'Sランクの調整', items: ['育成で、能力70から上が伸びにくくなりました。陸上雑誌は1学年に2冊までです', '選手ガチャの「花村慶史」の提供割合を0.5%から0.001%に変更しました', '今いる選手はそのままです'] },
+  { id: 134, date: '12/31', title: 'スパイクの差を縮めました', items: ['UR以外のスパイクが速くなりました（練習用が一番大きく伸びます）', 'URの速さは変わりません', '段位戦の相手が全段位で速くなりました'] },
   { id: 133, date: '12/31', title: '花村慶史の調整', items: ['能力を下げ、専門種目を100mに固定しました（すでに持っている選手も同じ）', 'これまでの記録はそのまま残ります'] },
   { id: 132, date: '12/31', title: '腕の太さ', items: ['カスタマイズで腕の太さを変えられるようになりました（手の大きさも変わります。見た目だけ）'] },
   { id: 131, date: '12/31', title: 'スタート判定', items: ['フライングの判定を少しゆるくしました', '反応の実績の基準もゆるくしました'] },
@@ -7012,7 +7014,7 @@ const RANK_RATE = (() => {
   d.forEach((p, s) => { if (p) { const r = letter(s / STATS.length); out[r] = (out[r] || 0) + p; } });
   return out;
 })();
-const pct = v => v <= 0 ? '0%' : v >= 0.01 ? (v * 100).toFixed(1) + '%' : v >= 0.0001 ? (v * 100).toFixed(2) + '%' : '0.01%未満';
+const pct = v => v <= 0 ? '0%' : v >= 0.01 ? (v * 100).toFixed(1) + '%' : v >= 0.0001 ? (v * 100).toFixed(2) + '%' : v >= 0.000009 ? (v * 100).toFixed(3) + '%' : '0.001%未満';
 function drawShop() {
   if (shopPanel.style.display !== 'block') return;
   let body = '';
@@ -7068,7 +7070,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1231-13340';
+const UI_VER = '1231-14060';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8272,7 +8274,8 @@ document.getElementById('home-main').prepend(legBtn);
 const gearRate = sp => {
   const short = k => { const v = stat(k) * 99; return v >= 99 ? 0 : v < 50 ? (99 - v) / 99 : 49 / 99 * Math.pow((99 - v) / 49, 0.72); };
   const d = 0.6 * short('最高速') + 0.25 * short('加速') + 0.15 * short('持久');
-  const sd = sp.id === 'basic' ? 0.022 : { N: 0.019, R: 0.016, SR: 0.01, SSR: 0.008, UR: 0 }[sp.tier] ?? 0.012;
+  // レア度だけで遅くする補正はなくした (差はスパイクの性能だけ)。育成モードは練習用で難しさを合わせてあるので、そのまま残す
+  const sd = typeof ikuRace !== 'undefined' && ikuRace ? 0.022 : 0;
   return 1 - 0.13 * d - sd - (sp.kind === 'J' && game.mode !== 'longjump' ? 0.006 : 0); // 跳躍用は走る種目では少し不利
 };
 kick = function (p) {
@@ -9014,7 +9017,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1231-13340';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1231-14060';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
@@ -9549,7 +9552,7 @@ function roadClaim(i) {
 
 // ===== 段位戦 (100m) =====
 // [名前, CPUのタイムの幅, 下位のときに減るポイントの倍率, 色]
-const DAN = [['ブロンズ', 11.2, 11.9, 0.5, '#d08a5a'], ['シルバー', 10.8, 11.4, 0.8, '#cbd5e1'], ['ゴールド', 10.45, 11.0, 1, '#fbbf24'], ['プラチナ', 10.15, 10.65, 1.2, '#7ee8d0'], ['ダイヤ', 10.0, 10.15, 1.4, '#7cc8ff'], ['マスター', 9.88, 10.0, 1.6, '#d9a2ff'], ['レジェンド', 9.85, 9.97, 1.8, '#ff7a6a']];
+const DAN = [['ブロンズ', 10.46, 11.2, 0.5, '#d08a5a'], ['シルバー', 10.25, 10.5, 0.8, '#cbd5e1'], ['ゴールド', 10.0, 10.3, 1, '#fbbf24'], ['プラチナ', 9.9, 10.05, 1.2, '#7ee8d0'], ['ダイヤ', 9.75, 9.93, 1.4, '#7cc8ff'], ['マスター', 9.65, 9.83, 1.6, '#d9a2ff'], ['レジェンド', 9.58, 9.7, 1.8, '#ff7a6a']];
 const DAN_NEED = [200, 400, 700, 1000, 1500, 2500]; // 昇格に必要なポイント
 const DAN_PT = [40, 25, 15, 5, -5, -10, -15, -20];
 let dan = false;
@@ -11966,7 +11969,7 @@ function ikuGradeBest(y, t, ch) {
 const ikuOpen = e => !(e[3] && P.iku.y === 3) && !(e[2] && !P.iku.q[e[2]]) && !(e[1] === 'jc' && !ikuJCOk());
 const ikuMood = v => { P.iku.mood = ikuCl(P.iku.mood + v, 0, 4); };
 // 能力が高くなるほど上がりにくい (S=90以上は本当にまれ)。実際に上がった分を返す
-const IKU_HARD = window.__hard || [[70, 1], [80, 0.47], [86, 0.29], [90, 0.19], [99, 0.07]];
+const IKU_HARD = window.__hard || [[70, 1], [80, 0.4], [86, 0.18], [90, 0.06], [99, 0.03]];
 const ikuAdd = (k, v) => {
   const a = P.iku.iv[k];
   let x = a;
@@ -12050,13 +12053,14 @@ const ikuFixHit = (ch, name, t) => (+t).toFixed(2) === IKU_FIX.from && [ch, name
 // 引退したばかりの選手の記録も学年別に入れる (学年が分かるのはこの履歴だけ)
 if (!P.ikuPByOld && P.ikuEnd && P.ikuEnd.hist) { P.ikuEnd.hist.forEach(h => { if (h.time) ikuGradeBest(h.y, h.time, P.ikuEnd.name); }); P.ikuPByOld = 1; saveP(); }
 // 道具 [名前, 値段, 効果, 絵]
+const IKU_BOOKS = 2; // 陸上雑誌を読めるのは1学年に2冊まで
 const IKU_ITEM = {
   drink: ['スポーツドリンク', 200, '体力+30', 'drink'],
   patch: ['湿布', 250, 'ケガを治す', 'patch'],
   tape: ['テーピング', 300, '練習3回ケガをしない', 'tape'],
   pin: ['新品のピン', 400, '次の試合で全能力+4', 'pin'],
   protein: ['プロテイン', 450, '練習3回の伸び1.3倍', 'protein'],
-  book: ['陸上雑誌', 500, 'どれかの力+3', 'book'],
+  book: ['陸上雑誌', 500, 'どれかの力+3（1学年2冊まで）', 'book'],
   charm: ['必勝お守り', 600, '絶好調になる', 'charm'],
   caffeine: ['カフェイン', 350, '試合の日に半々で+5か-5', 'caffeine'],
 };
@@ -12076,7 +12080,7 @@ function ikuUse(id) {
   if (id === 'tape') { if (d.buff.guard > 0) return; d.buff.guard = 3; msg = 'テーピングを巻いた。練習3回はケガの心配なし。'; }
   if (id === 'protein') { if (d.buff.boost > 0) return; d.buff.boost = 3; msg = 'プロテインを飲み始めた。練習3回は伸びが1.3倍。'; }
   if (id === 'pin') { if (d.buff.pin) return; d.buff.pin = 1; msg = 'ピンを新品に替えた。次の試合は全能力+4。'; }
-  if (id === 'book') { const k = ikuPick(STATS); msg = `雑誌のフォーム解説を読み込んだ。${k}+${ikuAdd(k, 3)}`; }
+  if (id === 'book') { if ((d.bk || 0) >= IKU_BOOKS) return; d.bk = (d.bk || 0) + 1; const k = ikuPick(STATS); msg = `雑誌のフォーム解説を読み込んだ。${k}+${ikuAdd(k, 3)}`; }
   if (id === 'charm') { if (d.mood >= 4) return; d.mood = 4; msg = 'お守りを握った。やれる気がする！ 絶好調になった。'; }
   if (id === 'caffeine') {
     if (d.buff.caf || !ikuIsMeet(ikuE()[1])) return;
@@ -12094,7 +12098,7 @@ function ikuNext() {
     d.t++;
     if (d.t >= IKU_PLAN.length || (d.y === 3 && IKU_PLAN[d.t - 1][1] === 'aki')) {
       if (d.y === 3) return ikuGraduate();
-      d.y++; d.t = 0; d.q = {}; d.hp = 100;
+      d.y++; d.t = 0; d.q = {}; d.hp = 100; d.bk = 0;
       ikuSay('', `桜の季節。${d.name}は${d.y}年生になった。`);
       ikuSay('顧問', d.y === 2 ? '後輩も入ってきた。引っぱる側になれよ。' : '最後の1年だ。悔いを残すな。');
       ikuSay(d.rival.name, d.y === 2 ? '冬の間、相当走り込んできたぜ。そっちはどうだ？' : 'これで最後だな。決勝で待ってる。');
@@ -12673,7 +12677,7 @@ function ikuItems() {
   const d = P.iku, shop = ikuBag === 'shop';
   const list = Object.entries(IKU_ITEM).filter(([id]) => shop || d.bag[id]);
   const off = id => shop ? d.money < IKU_ITEM[id][1] || (d.bag[id] || 0) >= 9
-    : (id === 'drink' && d.hp >= 100) || (id === 'patch' && !d.hurt) || (id === 'pin' && d.buff.pin) || (id === 'protein' && d.buff.boost > 0) || (id === 'tape' && d.buff.guard > 0) || (id === 'charm' && d.mood >= 4) || (id === 'caffeine' && (d.buff.caf || !ikuIsMeet(ikuE()[1])));
+    : (id === 'drink' && d.hp >= 100) || (id === 'patch' && !d.hurt) || (id === 'pin' && d.buff.pin) || (id === 'protein' && d.buff.boost > 0) || (id === 'tape' && d.buff.guard > 0) || (id === 'charm' && d.mood >= 4) || (id === 'book' && (d.bk || 0) >= IKU_BOOKS) || (id === 'caffeine' && (d.buff.caf || !ikuIsMeet(ikuE()[1])));
   return `<div class="veil dim"></div><div class="card bag"><div class="tabs"><button class="tab ${shop ? '' : 'on'}" data-tab="use">持ち物</button><button class="tab ${shop ? 'on' : ''}" data-tab="shop">購買</button><span class="money">${ikuIcon('coin', '#d39b00', 18)}${d.money}円</span><button class="yb" data-tab="">閉じる</button></div>
 <div class="items">${list.length ? list.map(([id, it]) => `<button class="it" data-${shop ? 'buy' : 'use'}="${id}" ${off(id) ? 'disabled' : ''}><i>${ikuIcon(it[3], '#14213d', 30)}</i><b>${it[0]}</b><small>${it[2]}</small><em>${shop ? `${it[1]}円${d.bag[id] ? `　所持${d.bag[id]}` : ''}` : `×${d.bag[id]}　使う`}</em></button>`).join('') : '<div class="ys">何も持っていません。購買で買えます。</div>'}</div></div>`;
 }
