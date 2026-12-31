@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1231-11000</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1231-11100</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -822,14 +822,13 @@ function windRoll() {
 function windShape(w) { return (1 - (1 - w / 10) * (1 - w / 10)) / 0.36; }
 // 速さにかける倍率。追い風2.0mの効果 (Moinat ほか 2018 と Mureika の計算を参考):
 // 100mは10秒の選手で約0.10秒、13秒の選手は約1.7倍。200m 0.14秒、110mH 0.146秒
-// 体格は同じ体型なら小さいほど体重あたりの受ける面積が大きい (身長の -0.425乗)
+// 身長は見た目だけで、速さ (風の影響もふくむ) には使わない
 function windMul(r, v = r.vx) {
   if (relay || game.mode === 'longjump' || !game.wind || r.peer || r.nowind) return 1;
   r.vtop = Math.max(r.vtop || 10.5, v);
   const t100 = Math.max(9.5, Math.min(14, 112 / r.vtop));
   const [gain, time] = m150 ? [0.105, t100 * 1.5] : m200 ? [0.14, t100 * 2] : hur ? [0.146, 13.5] : m60 ? [0.062, t100 * 0.65] : [0.10 * (1 + 0.23 * (t100 - 10)), t100];
-  const cm = r.isPlayer ? custom.cm || 175 : 175 * (r.root ? r.root.scale.y : 1);
-  return 1 + gain * windShape(game.wind) * Math.pow(175 / cm, 0.425) / time;
+  return 1 + gain * windShape(game.wind) / time;
 }
     function saveRecord(mode, value) {
       const rec = getRecords();
@@ -2706,7 +2705,8 @@ function finOver(r) {
   let lead = 0;
   if (!r.peer && r.torso && r.torso.children[0]) {
     r.torso.children[0].getWorldPosition(finV); r.root.getWorldPosition(finW);
-    lead = Math.max(-0.4, Math.min(0.6, finV.x - finW.x));
+    // 体の大きさで割って、背の高さで着順が変わらないようにする
+    lead = Math.max(-0.4, Math.min(0.6, (finV.x - finW.x) / (r.root.scale.y || 1)));
     // ゴールから遠いところ (曲走路など) では使わない
     if (Math.abs(r.x - TRACK_FINISH_X) > 2) lead = 0;
   }
@@ -3381,8 +3381,8 @@ const showCm = () => shop.querySelector('#cz-cm').textContent = `${custom.cm}cm`
 el('height').oninput = () => { custom.cm = +el('height').value; scaleH(); showCm(); refreshShop(); };
 const openShop = shopBtn.onclick;
 shopBtn.onclick = () => { openShop(); el('height').value = custom.cm; showCm(); };
-// 型と身長は選手ごとに決まっていて、カスタマイズでは変えられない
-['type', 'height'].forEach(k => { el(k).disabled = true; el(k).closest('label').style.setProperty('display', 'none', 'important'); });
+// 型は選手ごとに決まっていて、カスタマイズでは変えられない (身長は見た目だけなので変えられる)
+['type'].forEach(k => { el(k).disabled = true; el(k).closest('label').style.setProperty('display', 'none', 'important'); });
 
 // ===== スタブロは足長で設定 (内部は1足長=26cm換算) =====
 const FOOT = 26, ashi = cm => (cm / FOOT).toFixed(1);
@@ -6455,6 +6455,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
 const NEWS = [
+  { id: 130, date: '12/31', title: '身長の変更', items: ['カスタマイズで身長を変えられるようになりました（見た目だけ）', '身長は速さや風の影響に関係しなくなりました'] },
   { id: 129, date: '12/31', title: '新しい選手', items: ['選手ガチャに「花村慶史」が登場しました（専用の走り方・0.5%）'] },
   { id: 128, date: '12/31', title: '画面表示', items: ['レース中の時速表示をなくしました'] },
   { id: 127, date: '12/31', title: '育成の地区予選', items: ['地区予選の相手が強くなりました', '設定で「スタートの声」をオン・オフできるようになりました'] },
@@ -7061,7 +7062,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1231-11000';
+const UI_VER = '1231-11100';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -9007,7 +9008,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1231-11000';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1231-11100';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
