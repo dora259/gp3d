@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0101-00140</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0101-01280</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -6457,8 +6457,9 @@ P.coin = P.coin || 0; P.box = P.box || []; P.miss = P.miss || {}; P.got = P.got 
 const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走する', 5, 150], ['win', '1着を1回とる', 1, 100], ['sprint', '100mか200mを2回走る', 2, 80],
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
-// 2026-12-31 に今までの分 (id 1〜136) を全部消した。次の id は 138 から
+// 2026-12-31 に今までの分 (id 1〜136) を全部消した。次の id は 139 から
 const NEWS = [
+  { id: 138, date: '1/1', title: 'フレンドランキング', items: ['ランキングに「フレンド」を追加しました。自分とフレンドだけで順位をくらべられます'] },
   { id: 137, date: '12/31', title: '110mHのリズム', items: ['ハードルを跳んでいる間は、タップしなくてもピッチが落ちなくなりました', '着地したら、同じリズムで刻み始めてください'] }
 ];
 const newsNew = () => NEWS.length && P.seen !== NEWS[0].id ? 'NEW' : '';
@@ -6940,7 +6941,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '0101-00140';
+const UI_VER = '0101-01280';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8925,7 +8926,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='0101-00140';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='0101-01280';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
@@ -9811,7 +9812,7 @@ rankRows = function (k) {
   const rows = rows60(k);
   if (k !== 't60') return rows;
   Object.entries(t60Rows).forEach(([id, v]) => {
-    if (id === online.id || rows.some(r => r.id === id) || !v || !v.d2 || !(v.t >= 6.33)) return;
+    if (id === online.id || rows.some(r => r.id === id) || !v || !v.d2 || !(v.t >= 6.01)) return;
     if (rankScope === 'pref' && v.pref !== myPref) return;
     rows.push({ id, name: clean(String(v.name || '').slice(0, 10)), pref: PREFS.includes(v.pref) ? v.pref : '?', v: +v.t });
   });
@@ -11174,6 +11175,48 @@ const seaShow = showRank;
 showRank = function () { seaShow(); if (rankScope === 'season') seaLoad(); };
 document.querySelectorAll('#home-sub > button').forEach(b => { if (b.textContent.includes('ランキング')) b.onclick = () => showRank(); });
 setTimeout(() => { seaMine(); seaPublish().catch(() => {}); seaReward().catch(() => {}); }, 8000);
+
+// ===== 60mと150m: 「今シーズン」に載っている人は、プレイヤー・全国・都道府県にも載せる =====
+// この2種目は置き場所が別で、送られていない人がいるため。速いほうの記録を使う
+const sixtyRows = rankRows;
+rankRows = function (k) {
+  const rows = sixtyRows(k);
+  if (rankScope === 'season' || (k !== 't60' && k !== 't150')) return rows;
+  seaRows.forEach(v => {
+    if (v.id === online.id || typeof v[k] !== 'number' || (rankScope === 'pref' && v.pref !== myPref)) return;
+    const at = rows.find(o => o.id === v.id);
+    if (!at) rows.push({ id: v.id, name: clean(v.name), pref: v.pref, v: v[k] });
+    else if (v[k] < at.v) at.v = v[k];
+  });
+  return rows.sort((a, b) => a.v - b.v);
+};
+const sixtyShow = showRank;
+showRank = function () { sixtyShow(); if (rankScope !== 'season') seaLoad().catch(() => {}); };
+
+// ===== フレンドだけのランキング =====
+const frRows = rankRows;
+rankRows = function (k) {
+  if (rankScope !== 'friends') return frRows(k);
+  rankScope = 'players';
+  let rows;
+  try { rows = frRows(k); } finally { rankScope = 'friends'; }
+  return rows.filter(r => r.me || (r.id && P.friends.includes(r.id)));
+};
+const frDraw = drawRank;
+drawRank = function () {
+  frDraw();
+  if (rankPanel.style.display !== 'block') return;
+  const all = rankPanel.querySelector('button[data-s="players"]');
+  if (!all) return;
+  const on = rankScope === 'friends';
+  all.insertAdjacentHTML('afterend', tab(on, 'data-s="friends"', 'フレンド'));
+  if (!on) return;
+  // この種目の記録がないフレンドも、名前だけ下に並べる
+  const have = new Set(rankRows(rankEvent).map(r => r.id));
+  const none = P.friends.filter(id => !have.has(id) && cards[id] && cards[id].name).map(id => esc(clean(String(cards[id].name).slice(0, 10))));
+  const note = !P.friends.length ? 'フレンドになると、ここで記録をくらべられます' : none.length ? `この種目の記録がまだない人：${none.join('、')}` : '';
+  if (note) rankPanel.insertAdjacentHTML('beforeend', `<div style="max-width:620px;margin:10px auto;color:#9aa59a;font-size:14px">${note}</div>`);
+};
 
 // ===== ロッカーの枠を増やす (ピン1000本で10人分) =====
 const LOCKER_PRICE = 1000;
@@ -12871,15 +12914,39 @@ if (P.iku && P.iku.pending) ikuResult(8); // 大会の途中で閉じた
   if ((ios || android) && !installed && window.top === window.self) {
     const gate = document.createElement('div');
     gate.id = 'install-gate';
-    gate.style.cssText = 'position:fixed;inset:0;z-index:100000;background:#0f172a;color:#fff;overflow:auto;text-align:center;padding:18px;font:700 14px/1.8 sans-serif';
+    document.head.insertAdjacentHTML('beforeend', `<style>
+#install-gate{position:fixed;inset:0;z-index:100000;background:#05070a;color:#fff;overflow:auto;text-align:center;padding:22px 16px;font:400 17px/1.55 var(--gf,'DotGothic16'),monospace;-webkit-overflow-scrolling:touch}
+#install-gate .top{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:6px}
+#install-gate .top img{width:54px;height:54px;border-radius:12px}
+#install-gate .top b{font-weight:400;font-size:25px;letter-spacing:1px}
+#install-gate .lead{color:var(--amb,#ffb52e);font-size:20px;margin:8px 0 14px}
+#install-gate ol{list-style:none;margin:0 auto;padding:0;max-width:440px;text-align:left}
+#install-gate li{display:flex;align-items:center;gap:14px;margin:0 0 9px;padding:9px 12px;background:#0a0d0a radial-gradient(#ffffff17 1px,#0000 1.6px) 0 0/4px 4px;border:2px solid #555d66;border-radius:8px}
+#install-gate li>i{flex:0 0 54px;height:54px;display:flex;align-items:center;justify-content:center;background:#1b211b;border-radius:8px}
+#install-gate li svg{width:36px;height:36px;fill:none;stroke:var(--grn,#7dff8a);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#install-gate li img{width:46px;height:46px;border-radius:10px}
+#install-gate li small{display:block;color:#a9b2a9;font-size:14px}
+#install-gate li em{font-style:normal;color:var(--amb,#ffb52e);font-size:18px}
+#install-gate .old{color:#a9b2a9;font-size:14px;margin-top:16px}
+</style>`);
     const inApp = /\bLine\/|Instagram|FBAN|FBAV|Twitter|MicroMessenger|TikTok|musical_ly|Bytedance|trill_/i.test(ua);
-    const steps = list => '<ol style="display:inline-block;text-align:left;margin:8px 0;padding-left:1.4em;list-style:decimal">' + list.map(t => '<li>' + t + '</li>').join('') + '</ol>';
-    const how = inApp ? steps([`このアプリの中では追加できません`, `メニューから「${ios ? 'Safari' : 'Chrome'}で開く」を選ぶ`])
-      : ios ? steps(['共有ボタン（□に↑）をタップ（出ていなければ「…」の中）', '「ホーム画面に追加」を選ぶ', '右上の「追加」をタップ', 'ホーム画面の「BOL」から開く'])
-        : steps(['下の「インストール」を押す。出ないときはブラウザの「⋮」メニュー', '「ホーム画面に追加」または「アプリをインストール」を選ぶ', 'ホーム画面の「BOL」から開く']);
-    gate.innerHTML = '<div style="font-size:19px;font-weight:900">ホーム画面に追加して遊んでください</div>' + how
+    // 手順は、実際に押すマークと同じ形の絵で見せる
+    const IC = {
+      share: '<svg viewBox="0 0 24 24" aria-label="共有ボタン"><path d="M12 14.5V2.500M8 6.500l4-4 4 4M8 9.500H5.500v12h13v-12H16"/></svg>',
+      dots: '<svg viewBox="0 0 24 24" aria-label="点が3つのボタン"><path stroke-width="4" d="M5 12h.01M12 12h.01M19 12h.01"/></svg>',
+      vdots: '<svg viewBox="0 0 24 24" aria-label="点が縦に3つのボタン"><path stroke-width="4" d="M12 5h.01M12 12h.01M12 19h.01"/></svg>',
+      plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="3.500" width="17" height="17" rx="3.500"/><path d="M12 8v8M8 12h8"/></svg>',
+      web: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M6 6.500h.01M9 6.500h.01"/></svg>',
+      add: '<em>追加</em>', app: '<img src="icon-192-v2.png" alt="BOLのアイコン">'
+    };
+    const steps = list => '<ol>' + list.map(([ic, t, sub]) => `<li><i>${IC[ic]}</i><div>${t}${sub ? `<small>${sub}</small>` : ''}</div></li>`).join('') + '</ol>';
+    const how = inApp ? steps([['dots', '画面のすみの「…」を押す'], ['web', `「${ios ? 'Safari' : 'Chrome'}で開く」を選ぶ`]])
+      : ios ? steps([['share', 'このマークを押す', '見えないときは「…」の中にあります'], ['plus', '「ホーム画面に追加」を選ぶ'], ['add', '右上の「追加」を押す'], ['app', 'ホーム画面のBOLから開く']])
+        : steps([['vdots', 'ブラウザの「⋮」を押す', '下に「インストール」が出ていれば、それを押すだけ'], ['plus', '「ホーム画面に追加」を選ぶ', '「アプリをインストール」のこともあります'], ['app', 'ホーム画面のBOLから開く']]);
+    gate.innerHTML = '<div class="top"><img src="icon-192-v2.png" alt=""><b>BEAM OF LIGHT</b></div>'
+      + `<div class="lead">${inApp ? (ios ? 'Safari' : 'Chrome') + 'で開くと遊べます' : 'ホーム画面に追加して遊ぼう'}</div>` + how
       + `<div><button id="gate-install" ${btn} hidden>インストール</button></div>`
-      + (ios && Object.keys(mine()).length ? `<div style="color:#94a3b8">これまでの記録は、コピーして追加したアプリの「引き継ぐ」に貼ると移せます</div><button id="gate-copy" ${sub}>引き継ぎコードをコピー</button>` : '');
+      + (ios && !inApp && PF.name ? `<div class="old">このブラウザの記録は、コピーして、追加したアプリの「引き継ぐ」に貼ると移せます</div><button id="gate-copy" ${sub}>引き継ぎコードをコピー</button>` : '');
     document.body.appendChild(gate);
     ['pointerdown', 'touchstart', 'keydown', 'click'].forEach(t => gate.addEventListener(t, e => e.stopPropagation()));
     const c = gate.querySelector('#gate-copy');
