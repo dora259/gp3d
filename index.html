@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1231-22310</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1231-22460</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -4105,7 +4105,7 @@ function cpuBoard(k) {
 }
 // オンライン共有 (共有されている人どうし)
 let online = { db: null, id: null, rows: [], state: 'loading', sub: false };
-const IN_APP = typeof navigator !== 'undefined' && /\bLine\/|Instagram|FBAN|FBAV|Twitter|MicroMessenger/i.test(navigator.userAgent || '');
+const IN_APP = typeof navigator !== 'undefined' && /\bLine\/|Instagram|FBAN|FBAV|Twitter|MicroMessenger|TikTok|musical_ly|Bytedance|trill_/i.test(navigator.userAgent || '');
 let rankConnect = (async () => {
   if (!window.claude || !claude.use) return fbConnect();
   const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
@@ -7071,7 +7071,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1231-22310';
+const UI_VER = '1231-22460';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -9018,7 +9018,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1231-22310';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1231-22460';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
@@ -12967,7 +12967,7 @@ if (P.iku && P.iku.pending) ikuResult(8); // 大会の途中で閉じた
     const gate = document.createElement('div');
     gate.id = 'install-gate';
     gate.style.cssText = 'position:fixed;inset:0;z-index:100000;background:#0f172a;color:#fff;overflow:auto;text-align:center;padding:18px;font:700 14px/1.8 sans-serif';
-    const inApp = /\bLine\/|Instagram|FBAN|FBAV|Twitter|MicroMessenger/i.test(ua);
+    const inApp = /\bLine\/|Instagram|FBAN|FBAV|Twitter|MicroMessenger|TikTok|musical_ly|Bytedance|trill_/i.test(ua);
     const steps = list => '<ol style="display:inline-block;text-align:left;margin:8px 0;padding-left:1.4em;list-style:decimal">' + list.map(t => '<li>' + t + '</li>').join('') + '</ol>';
     const how = inApp ? steps([`このアプリの中では追加できません`, `メニューから「${ios ? 'Safari' : 'Chrome'}で開く」を選ぶ`])
       : ios ? steps(['共有ボタン（□に↑）をタップ（出ていなければ「…」の中）', '「ホーム画面に追加」を選ぶ', '右上の「追加」をタップ', 'ホーム画面の「BOL」から開く'])
