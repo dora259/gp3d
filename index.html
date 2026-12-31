@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1231-22460</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 1231-23510</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -6411,7 +6411,7 @@ const HELP = [
   ['110mH', [
     ['踏切', '足元の踏切の印あたりで上スライド（ハードルの約1〜5m手前が成功）'],
     ['失敗', '早い・遅いと少し減速。跳ばずにぶつかると大きく減速'],
-    ['リズム', '跳んだあとも適正ピッチを保つ']
+    ['リズム', '跳んでいる間はタップしなくていい。着地したら、すぐに同じリズムで刻み始める']
   ]],
   ['リレー', [
     ['バトン', '画面下の輪が縮んで金色になったら上スライドでPERFECT。緑はGOOD、灰と赤はBAD'],
@@ -6457,142 +6457,11 @@ P.coin = P.coin || 0; P.box = P.box || []; P.miss = P.miss || {}; P.got = P.got 
 const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走する', 5, 150], ['win', '1着を1回とる', 1, 100], ['sprint', '100mか200mを2回走る', 2, 80],
   ['hur', '110mHを1回走る', 1, 80], ['relay', 'リレーを1回走る', 1, 80], ['jump', '走幅跳を1回跳ぶ', 1, 80], ['pb', '自己ベストを更新する', 1, 150]];
 // 新しい更新はここの一番上に足す
+// 2026-12-31 に今までの分 (id 1〜136) を全部消した。次の id は 138 から
 const NEWS = [
-  { id: 136, date: '12/31', title: '新しい住所', items: ['ゲームの住所が bol.jirogames.com に変わりました', '前のアプリを開くと「引っ越しのお知らせ」が出ます。記録・選手・ピンはそのまま持っていけます'] },
-  { id: 135, date: '12/31', title: 'Sランクの調整', items: ['育成で、能力70から上が伸びにくくなりました。陸上雑誌は1学年に2冊までです', '選手ガチャの「花村慶史」の提供割合を0.5%から0.001%に変更しました', '今いる選手はそのままです'] },
-  { id: 134, date: '12/31', title: 'スパイクの差を縮めました', items: ['UR以外のスパイクが速くなりました（練習用が一番大きく伸びます）', 'URの速さは変わりません', '段位戦の相手が全段位で速くなりました'] },
-  { id: 133, date: '12/31', title: '花村慶史の調整', items: ['能力を下げ、専門種目を100mに固定しました（すでに持っている選手も同じ）', 'これまでの記録はそのまま残ります'] },
-  { id: 132, date: '12/31', title: '腕の太さ', items: ['カスタマイズで腕の太さを変えられるようになりました（手の大きさも変わります。見た目だけ）'] },
-  { id: 131, date: '12/31', title: 'スタート判定', items: ['フライングの判定を少しゆるくしました', '反応の実績の基準もゆるくしました'] },
-  { id: 130, date: '12/31', title: '身長の変更', items: ['カスタマイズで身長を変えられるようになりました（見た目だけ）', '身長は速さや風の影響に関係しなくなりました'] },
-  { id: 129, date: '12/31', title: '新しい選手', items: ['選手ガチャに「花村慶史」が登場しました（専用の走り方・0.5%）'] },
-  { id: 128, date: '12/31', title: '画面表示', items: ['レース中の時速表示をなくしました'] },
-  { id: 127, date: '12/31', title: '育成の地区予選', items: ['地区予選の相手が強くなりました', '設定で「スタートの声」をオン・オフできるようになりました'] },
-  { id: 126, date: '12/31', title: '段位戦とリレーの修正', items: ['段位戦の相手が、表示どおりの速さで走るようになりました', 'リレーの体力が走者ごとになりました（次の走者は満タンから）'] },
-  { id: 125, date: '12/30', title: 'ご意見を送れます', items: ['設定の「ご意見・不具合を送る」から、制作者に意見を送れるようになりました'] },
-  { id: 123, date: '12/30', title: '150mと日本選手権', items: ['150mを追加しました', '育成に日本選手権を追加しました（6月上旬・参加標準記録10秒21）', '育成のPBランキングを学年別でも見られるようにしました', '走り幅跳び用のスパイクを6種類追加しました', '育成の道具にカフェインを追加しました'] },
-  { id: 122, date: '12/30', title: '安全対策', items: ['写真はフレンドだけが読める場所に移しました', '名前に本名、所属に学校名は入れないでください', '新しく始めた人は、10回完走するとランキングに載ります（今遊んでいる人はそのままです）', '引き継ぎコードの形式を変えました。前に作ったコードは使えないので、必要な人は作り直してください（復元コードはそのまま使えます）'] },
-  { id: 121, date: '12/30', title: '画面の拡大とヘルプ', items: ['2本指やダブルタップで画面が拡大されないようにしました', 'ヘルプに、画面の向きのロック中の遊び方と、スクショや小窓が縦向きになる理由を書きました'] },
-  { id: 120, date: '12/30', title: 'バッジの進み具合と不具合の修正', items: ['フレンドの「マイバナー」で、まだ取れていないバッジの進み具合が見られます', '小窓の動画・アプリの切り替え・スクショ・画面収録のあとに縦画面扱いになる不具合を直しました', '長押ししてもコピーなどのメニューが出ないようにしました', 'ヘルプに画面の向きの説明を足しました'] },
-  { id: 119, date: '12/30', title: 'フレンドの表示', items: ['フレンドのプレイ中の種目が、すぐ反映されるようになりました', '育成モード中だと分かるようになりました', '設定の音楽の表示を直しました'] },
-  { id: 118, date: '12/30', title: 'フレンドの記録', items: ['フレンドの記録は、ランキングを開くとすぐ反映されます'] },
-  { id: 117, date: '12/30', title: '通信を軽くしました', items: ['読み込むデータを大きく減らしました', 'ランキングの他の人の記録は、反映まで最大10分ほどかかることがあります', '高校4継はお休みにしました（記録とバッジは残ります）', 'バッジの文字が暗く見えることがあるのを直しました'] },
-  { id: 116, date: '12/30', title: 'トルソー', items: ['選手ごとに違うトルソーになりました（ロッカーの選手編集で変えられます）'] },
-  { id: 115, date: '12/30', title: 'リレーの受け渡し', items: ['次の走者が前傾したままバトンを受けるようになりました', '結果画面の対抗戦の点数をなくしました'] },
-  { id: 114, date: '12/30', title: 'ランキングの不正対策など', items: ['ありえない速さの記録は、サーバーが受け付けないようにしました', '遊んでいる人数を数えるため、遊んだ日を1日1回送るようになりました (データの扱いの説明も更新)'] },
-  { id: 113, date: '12/30', title: '大会の曲', items: ['大会モードと育成モードの予選・準決勝・決勝で専用の曲が流れます', 'まんぼう二等兵「Back me up」「Winning Road」、PeriTune「Relentless」', 'ロッカーの曲はメニューと同じになりました'] },
-  { id: 112, date: '12/30', title: 'レート表示の廃止', items: ['CPU戦のレートの表示をなくしました'] },
-  { id: 110, date: '12/30', title: '実績とバッジの見直し', items: ['世界記録より上で取れなかった実績を、取れる条件に変えました', '同じ条件だったSの実績を分けました', '世界大会とグランドスラムのバッジを取りやすくしました', 'もう取った実績とバッジはそのままです', '初めて遊ぶ人には「ようこそプレゼント」を用意しました'] },
-  { id: 109, date: '12/30', title: '100mの型のバランス調整', items: ['前半型以外は、後半の伸びを少し強くしました', 'どの型でもゴールタイムが近くなります', '今までの記録はそのまま残ります'] },
-  { id: 108, date: '12/30', title: '放出でピンがもらえます', items: ['ロッカーから放出した選手のランクに応じてピンをプレゼント', 'S 500・A 100・B 30・C 20・D 10・E 5', '育成の卒業生と最初からいる選手は対象外'] },
-  { id: 107, date: '12/30', title: 'お正月イベントと対戦の改善', items: ['記録の履歴を残すようにしました', '1/1〜1/7はログインで毎日ピン200本', '期間中に1レース走ると限定バナー「初日の出 2027」', '友達対戦で相手の動きをなめらかにしました'] },
-  { id: 106, date: '12/30', title: 'さらに通信を軽くしました', items: ['写真の読み込み方を変えました', 'フレンドの写真が出ないときは、お互いに新しい版を開いてね'] },
-  { id: 105, date: '12/30', title: '結果をシェアできるようになりました', items: ['結果画面の「シェア」から、記録の画像とURLを送れます'] },
-  { id: 104, date: '12/29', title: '通信を軽くしました', items: ['読み込みの回数を減らしました', 'フレンド以外の人のバナーや名前の変更は、反映が少し遅れることがあります'] },
-  { id: 103, date: '12/29', title: 'データの削除', items: ['設定から自分のデータを全部消せるようにしました', '他の選手の通報とブロックを追加'] },
-  { id: 102, date: '12/29', title: '不具合を修正', items: ['ロッカーの枠を増やしても10連が引けなかったのを直しました'] },
-  { id: 101, date: '12/29', title: 'ロッカーの枠を追加', items: ['ピン1000本で10人分増やせる（最大100人）'] },
-  { id: 100, date: '12/29', title: '画面を調整', items: ['育成を下のメニューに移し、ヘルプは右上へ', 'シーズン1に今までの記録も反映'] },
-  { id: 99, date: '12/29', title: 'シーズンランキング開始', items: ['ランキングに「今シーズン」を追加。毎月リセット', '種目ごとの1〜3位に限定バナー背景とスパイクピン', 'シーズン1は1月末まで'] },
-  { id: 98, date: '12/29', title: 'ゴールの判定を修正', items: ['胴体がゴールに着いた順で順位が決まる'] },
-  { id: 97, date: '12/29', title: '全国新記録のお知らせを修正', items: ['お知らせが出なくなっていたのを直した'] },
-  { id: 96, date: '12/29', title: '育成キャラPBランキング', items: ['育成モードの「PBランキング」で、全国の育成キャラの速さを見られる', '準決勝のタイムを調整'] },
-  { id: 95, date: '12/29', title: '育成の大会の調整', items: ['予選と準決勝のタイムを現実に近づけた', '3着までQ、次の2人はタイムでq'] },
-  { id: 94, date: '12/29', title: 'ガチャの演出を追加', items: ['引くと選手が走り抜ける', 'レアが出るときは途中で色が変わる'] },
-  { id: 93, date: '12/29', title: 'まとめて捨てるの並び順', items: ['ランクの低い順に並ぶ'] },
-  { id: 92, date: '12/29', title: '選手ガチャの変更', items: ['ロッカーに空きがないときは引けない', '10連は空きが10人分必要'] },
-  { id: 91, date: '12/29', title: '並び順にランク順を追加', items: ['選手をランクの高い順に並べられる', '60mの全国新記録もお知らせ'] },
-    { id: 90, date: '12/29', title: '重要なお知らせ', items: ['アップデート前のタイムは参考記録へ移し、ランキングも現在の難易度の記録になりました', 'お詫びにスパイクピン5000本をプレゼントボックスに送りました'] },
-    { id: 89, date: '12/29', title: 'ランク制の復活と走りの型の強化', items: ['選手はS〜Eランク。下のランクはSやAの能力を持ちません(今いる選手の能力もそろえました)', '前半型は序盤、後半型は終盤の速さがはっきり出ます', '記録が関わる実績とバッジは一からになります', '選手ガチャの1回引きが動かない不具合を直しました'] },
-    { id: 88, date: '12/29', title: '公式記録とランキングを新しくしました', items: ['今の難易度の記録だけを公式記録にします', 'これまでの自己ベストは参考記録に移しました(記録ノートで見られます)', '育成モードは入部候補3人から選びます'] },
-    { id: 87, date: '12/29', title: '育成モードの大会が予選からに', items: ['大会が予選・準決勝・決勝の勝ち上がりになりました', 'プロテインとテーピングは使い切るまで次が使えません', '宮城の学校名を一部変更しました'] },
-    { id: 86, date: '12/29', title: '専門種目と見やすさの改善', items: ['選手ごとに専門種目を追加(専門種目を走ると強くなる)', '選手の総合評価をなくしました', '60mのランキングにフレンドの記録も表示', 'ハードルの操作をやさしくしました', 'ロッカー画面をすっきりさせました', '結果の掲示板の学校名を見やすくしました'] },
-  { id: 85, date: '12/29', title: '育成モードをパワーアップ', items: ['才能と成長型を追加（怪物・天才・秀才・普通・努力家）', 'こづかいで買える道具を追加', '画面をドット風に一新', '県・地区予選は6着以内、新人戦の県大会は4着以内で次へ'] },
-  { id: 84, date: '12/29', title: '育成モードを作り直しました', items: ['全国高校選手権や新人戦を勝ち上がる形に', '冬季練、合宿、季節の景色と服、引退の場面を追加', '世界大会の参加標準記録を9.95に変更'] },
-  { id: 83, date: '12/29', title: '育成モードを追加', items: ['高校3年間で1人の選手を育てる', '県総体と全国大会は自分で走る', '卒業した選手はどのモードでも使える'] },
-  { id: 82, date: '12/29', title: '段位戦の上位を調整', items: ['プラチナ以上の相手のタイムを見直し'] },
-  { id: 81, date: '12/29', title: 'レース中の時計と結果のタイムをそろえた', items: ['左上の時計がそのまま記録になる', '見た目の着順と順位もそろう', '難易度はほぼ今まで通り', 'すり足スタートから徐々にかかとが上がる走りに'] },
-  { id: 80, date: '12/29', title: '走るときのつま先を上げた', items: ['お知らせは10件たまったらまとめて通知'] },
-  { id: 79, date: '12/29', title: '大会記録を追加', items: ['大会モードの大会ごとに大会記録', '記録はみんなで共有', '抜くと赤い「GR」(追い風2.0超は対象外)'] },
-  { id: 78, date: '12/29', title: '学校・競技場・大会の名前を変更', items: ['すべて架空の名前に', '高校リレーの学校は都道府県がわかる名前'] },
-  { id: 77, date: '12/29', title: '難易度を現実に近づけた', items: ['どの種目も世界記録が限界', '世界記録の近くは、調子と風がそろわないと出ない', '能力とスパイクの差、リズムのずれがタイムに響く', 'これまでの記録はそのまま'] },
-  { id: 76, date: '12/29', title: 'SSRバッジの条件を変更', items: ['世界王者は世界大会で1000回優勝', 'グランドスラムはすべての大会で100回ずつ優勝'] },
-  { id: 75, date: '12/29', title: 'ゲームの名前が BEAM OF LIGHT に', items: ['タイトル画面を新しく'] },
-  { id: 74, date: '12/29', title: 'ランキングの曲を変更', items: ['ランキングと実績の曲を新しく', 'ロッカー・ガチャ・ランキングの音量を下げた'] },
-  { id: 73, date: '12/29', title: 'フレンド一覧の表示', items: ['写真の枠にオンラインの文字が入らないように'] },
-  { id: 72, date: '12/29', title: '風とピッチの調整', items: ['110mHのCPUにも風がかかるように','ピッチのバーと実際の判定を同じに','走幅跳の追い風参考を表示'] },
-  { id: 71, date: '12/28', title: '110mHのスタート', items: ['CPUの出遅れを直した'] },
-  { id: 70, date: '12/28', title: 'ピッチのバーを見やすく', items: ['ピッチのバーの細かい揺れを抑えた'] },
-  { id: 69, date: '12/28', title: '昇格後のスタートpt', items: ['昇格したら、次の昇格に必要なptの30%からスタート'] },
-  { id: 68, date: '12/28', title: 'チャレンジは段位戦から', items: ['チャレンジを開くと最初に段位戦を表示'] },
-  { id: 67, date: '12/28', title: '風がタイムに影響するように', items: ['追い風で速く、向かい風で遅くなる（タイムと身長で差が出る）', '追い風2.0m超えは参考記録で、自己ベストにしない', 'ランキングはタイム（風）の形で表示'] },
-  { id: 66, date: '12/28', title: 'アイコンと写真', items: ['バナーの名前の横にアイコン（18種類）', '写真も登録できる（表示はフレンドだけ）', 'プロフィールの「アイコンを変える」から'] },
-  { id: 65, date: '12/28', title: '全国新記録のお知らせ', items: ['全国1位の記録が更新されると、みんなの画面に表示'] },
-  { id: 64, date: '12/28', title: '復元コードを追加', items: ['記録を自動で保存', 'アイコンを消しても、12文字の復元コードで戻せる（設定で確認）', '自己ベスト更新の演出を追加'] },
-  { id: 63, date: '12/28', title: 'レースを軽量化', items: ['レース中の動作を軽くしました', '4×100mRの36秒台以下の記録は参考記録に移しました', 'オンラインのフレンドが何をしているか見られる'] },
-  { id: 62, date: '12/28', title: 'フレンド表示とスパイクピン', items: ['フレンドの人数と名前が見られる', '完走するたびにスパイクピン（上位はさらに追加）', 'ログインボーナスを300本に', 'デイリーミッションの報酬を2倍に', '段位に初めて昇格すると300本', '実績解除の表示を新しく'] },
-  { id: 61, date: '12/28', title: '走り方と見た目を追加', items: ['段位戦は選手を選んでから走る', 'スパイクをレア度ごとに表示', 'レース画面の画質を向上', '選手ごとに走り方が変わる (16種類)', '段位戦のポイント変動中は音楽を小さく', '調整前の世界記録超えは参考記録に移動', 'ランキングの名前からプロフィールを表示', '手のグー・パー'] },
-  { id: 60, date: '12/28', title: '段位ポイントの演出を追加', items: ['段位戦のあと、ポイントの増減と昇格・降格を表示', 'ゴール手前のタイマーがレーンにはみ出る不具合を修正', 'プラチナ以上の相手のタイムを調整'] },
-  { id: 59, date: '12/28', title: '段位バッジを追加', items: ['バナーの名前の横に段位バッジ', 'バナーのレア度の文字を削除', 'タイマーの向きを調整して、奥の低い看板を撤去'] },
-  { id: 58, date: '12/28', title: '段位の一覧と曲を追加', items: ['段位戦に全ランクの一覧', 'ランキングと実績に専用の曲'] },
-  { id: 57, date: '12/28', title: 'ゴール手前にタイマー', items: ['ゴール4m手前に黄色い電光タイマーを設置', 'ガチャとロッカーに専用の曲'] },
-  { id: 56, date: '12/28', title: 'スタブロ設定の画面を更新', items: ['ほかの画面と同じ見た目に'] },
-  { id: 55, date: '12/28', title: 'スパイクの並び替えとチャレンジの曲', items: ['スパイクをレア度順に', 'チャレンジ中は専用の曲'] },
-  { id: 54, date: '12/28', title: '60mの速さを調整', items: ['理論値を世界記録6.34前後に', '速すぎた60mの記録はリセット'] },
-  { id: 53, date: '12/28', title: '段位ランキング', items: ['「チャレンジ」の段位戦で順位を確認'] },
-  { id: 52, date: '12/28', title: '60mを追加', items: ['種目えらびに60m'] },
-  { id: 51, date: '12/28', title: '段位戦を厳しく', items: ['昇格に必要なポイントを引き上げ'] },
-  { id: 50, date: '12/28', title: '段位戦のポイント', items: ['上の段位ほど昇格に必要なポイントが増加', '降格すると30%から再スタート'] },
-  { id: 49, date: '12/28', title: 'レジェンドの相手を調整', items: ['9.5を切る相手はまれに'] },
-  { id: 48, date: '12/28', title: '段位戦の上位を強化', items: ['プラチナ以上は9秒台の相手に'] },
-  { id: 47, date: '12/28', title: '段位戦とレベル報酬', items: ['下の「チャレンジ」から段位戦', 'レベルの節目で限定の報酬'] },
-  { id: 46, date: '12/28', title: 'メニュー曲を変更', items: ['メニュー画面の曲を新しく'] },
-  { id: 45, date: '12/28', title: '歓声を変更', items: ['レース中の歓声を新しい音に'] },
-  { id: 44, date: '12/28', title: 'ナイトゲーム追加', items: ['種目えらびの画面で昼と夜を切り替え', '体力とピッチは右上、速さはタイムの横へ'] },
-  { id: 43, date: '12/28', title: 'ピッチのメーターを修正', items: ['緑の適正ゾーンを選手の型に合わせた'] },
-  { id: 42, date: '12/28', title: 'やり込み要素を追加', items: ['下の「チャレンジ」からゴースト対戦', '大会に参加標準記録', '記録ノート'] },
-  { id: 41, date: '12/28', title: '読み込みを高速化', items: ['ゲーム本体を約9分の1の大きさに', '音楽はメニュー画面から流れるように'] },
-  { id: 40, date: '12/28', title: '起動の不具合を修正', items: ['開いた時に古いメニューが出て固まることがあるのを修正'] },
-  { id: 39, date: '12/28', title: '古参限定バッジ', items: ['前からあったバッジは古参限定に（持っている人はそのまま）'] },
-  { id: 38, date: '12/28', title: 'スパイクが全50足に', items: ['メーカーと製品名をすべて架空に変更', 'ガチャのスパイクを36足追加'] },
-  { id: 37, date: '12/28', title: 'バッジ100個とバナー100種', items: ['バッジを追加して見た目も一新', 'バナー背景を100種類追加（レア度つき）', '記録系のバッジは今回から出した記録で判定'] },
-  { id: 36, date: '12/28', title: 'スパイクの見た目を一新', items: ['ガチャとカスタマイズのスパイクを描き直し'] },
-  { id: 35, date: '12/28', title: 'カスタマイズ画面とスパイク名', items: ['カスタマイズ画面を新しいデザインに', 'ガチャのスパイクの名前を変更'] },
-  { id: 34, date: '12/28', title: '試合後の表示を変更', items: ['経験値・実績・ピンを右下にまとめて表示'] },
-  { id: 33, date: '12/28', title: 'トルソーが4種類に', items: ['両腕引き・パンチング・肩入れ・胸張り', 'ロッカーの「カスタマイズ」で選べます', 'ほかの選手もそれぞれのトルソーをします'] },
-  { id: 32, date: '12/28', title: 'トルソーを改良', items: ['胸を深く出して両腕を後ろへ', 'ゴール後は腕を回してバランスを取る'] },
-  { id: 31, date: '12/28', title: 'トルソー', items: ['ゴールの胸の突き出しをリアルな動きに'] },
-  { id: 30, date: '12/28', title: 'スパイクの調整', items: ['スパイクの強さの差を小さくした', 'スタート型・後半型・体力型に分けた'] },
-  { id: 29, date: '12/28', title: 'リレーを軽く', items: ['次の次の走者に渡ったら、前の走者は消えるように'] },
-  { id: 28, date: '12/28', title: '音の調整', items: ['開いてすぐ音楽が流れないことがある不具合を修正', '閉じるときのプツンという音を抑えた'] },
-  { id: 27, date: '12/28', title: 'カメラと実績', items: ['スタートも横からのカメラに', '自己ベストの実績が解除されない不具合を修正'] },
-  { id: 26, date: '12/28', title: 'データの復元', items: ['消えたフレンドを自動で戻す', '途中で切れたコードも読める分を戻せる'] },
-  { id: 25, date: '12/28', title: '引き継ぎの入力欄を改善', items: ['コードの貼り付け欄を新しくした', '読めないときは理由を表示'] },
-  { id: 24, date: '12/28', title: '引き継ぎの不具合を修正', items: ['引き継ぐとフレンドや実績が消える不具合を修正'] },
-  { id: 23, date: '12/28', title: 'レース画面とアイコン', items: ['光・影・トラックの質感を改善', 'スタートは斜め上からの視点に', '実績の画面を整理', 'フレンドのオンライン表示を追加', 'ホーム画面のアイコンを変更'] },
-  { id: 22, date: '12/28', title: '見た目の調整', items: ['結果画面の名前を白に', 'リプレイのボタンを新しいデザインに', 'プロフィールの掲示板ボタンを削除'] },
-  { id: 21, date: '12/28', title: '結果画面とヘルプ', items: ['結果画面の文字色を調整', 'ヘルプに重いときの対処を追加'] },
-  { id: 20, date: '12/28', title: 'リレメン画面', items: ['リレメン専用の画面を追加', '足の左右の連動は元に戻した', '選手を選ぶときの画面のちらつきを修正'] },
-  { id: 19, date: '12/28', title: 'プロフィールと結果画面', items: ['結果画面を電光掲示板風に', 'プレイ時間を表示', 'バナーをタップするとプロフィールが見られる', 'プロフィールが開かない不具合を修正'] },
-  { id: 18, date: '12/28', title: '操作とコレクション', items: ['左右のタップで左右の足が出る', '連打では速くならないように修正', '実績・バナー・バッジを追加', '10連はほしい選手を選ぶ方式に', 'まとめて捨てる・リレメンのボタン'] },
-  { id: 17, date: '12/28', title: 'レース画面の調整', items: ['通過タイムの見た目を更新', 'ゴールの黄色いテープを削除', '体力ゲージをピッチの横へ', '三本線メニューに重さチェック'] },
-  { id: 16, date: '12/28', title: 'レースの軽量化', items: ['iPhoneで重くなりやすい処理を修正'] },
-  { id: 15, date: '12/28', title: 'スパイクガチャと10連', items: ['超激レアスパイクなら9秒58超えも狙える', 'ガチャに10連を追加', '表彰台の人にも申請できる', '三本線メニューで画質を軽くできる'] },
-  { id: 14, date: '12/28', title: 'ガチャ・選手えらび・レース画面を一新', items: ['ガチャは看板2枚（割合は「？」）', '選手は左で選んで右で能力を確認', '絞り込みはボタンで開く', 'レース中は右上の三本線メニュー', 'レース中の描画を軽量化'] },
-  { id: 13, date: '12/28', title: 'フレンド申請と招待', items: ['ランキングからフレンド申請', '届いた申請はフレンド欄で承認', 'フレンドを試合に招待'] },
-  { id: 12, date: '12/28', title: 'ガチャのボタン', items: ['ガチャを引くボタンを新しい見た目に'] },
-  { id: 11, date: '12/28', title: '高校リレーと閉じるボタン', items: ['高校4継を前の形（地区大会から）に戻しました', '閉じるボタンを画面の上端に'] },
-  { id: 10, date: '12/28', title: 'ガチャと選択画面', items: ['ガチャで出たものを大きく表示', 'バナー装飾のランクを色で表示', '選択画面を専用のものに', '下のメニューに絵を追加', '閉じる・戻るの音を削除'] },
-  { id: 9, date: '12/28', title: '画面と音と県予選', items: ['画面を電光掲示板のデザインに一新', '種目えらびの画面', '効果音（設定でオン・オフ）', '高校4継は県予選から', '名前に地域の傾向', '実績を50個追加'] },
-  { id: 8, date: '12/28', title: 'ランキングの不具合を修正', items: ['はじめて遊ぶ人の記録がランキングに送られない不具合を修正', '画面の端が時計に隠れる不具合を修正'] },
-  { id: 7, date: '12/28', title: 'メニューの作り直しとガチャ欄', items: ['画面を競技場の掲示板ふうに', 'ガチャ欄を追加（提供割合つき）', 'バナーの背景と枠を追加', '絞り込みをボタンに', 'ランキングに通信チェックを追加'] },
-  { id: 6, date: '12/28', title: 'フレンドとバナー', items: ['硬貨は「スパイクピン」に（押すと説明が出る）', 'フレンドを追加してバナーを見せ合える', 'バッジと装飾ガチャ', '選手の並び替えと絞り込み', '下のボタンもアイコンに'] },
-  { id: 5, date: '12/28', title: 'デザインを一新', items: ['スパイクピンがキラキラに', 'ボタンをオリジナルのアイコンに'] },
-  { id: 4, date: '12/28', title: 'スパイクピン・ミッション・プレゼントボックス', items: ['ガチャはスパイクピン100本で1回', '毎日のミッションとログインボーナスでスパイクピンをゲット', 'レベルアップと実績でもプレゼントが届く', 'お知らせ欄ができた'] },
-  { id: 3, date: '12/28', title: 'ヘルプと音楽', items: ['操作方法と種目ごとのコツを追加', 'メニュー画面の曲を変更'] },
-  { id: 2, date: '12/28', title: '対戦とランキング', items: ['友達対戦で100m・200m・4×100mR（予選→決勝も）', 'ランキングが表彰台の表示に', '4走でもトルソー'] },
-  { id: 1, date: '12/28', title: 'レースの改善', items: ['バトンパスは上スライドでPERFECT・GOOD・BAD', '走幅跳の空中動作、着地、砂ぼこり'] }
+  { id: 137, date: '12/31', title: '110mHのリズム', items: ['ハードルを跳んでいる間は、タップしなくてもピッチが落ちなくなりました', '着地したら、同じリズムで刻み始めてください'] }
 ];
+const newsNew = () => NEWS.length && P.seen !== NEWS[0].id ? 'NEW' : '';
 const give = (title, coin) => { if (coin > 0) P.box.push({ t: title, c: coin, at: Date.now() }); };
 const today = () => new Date().toDateString();
 function rewards() {
@@ -6632,7 +6501,7 @@ const rowBox = 'max-width:620px;margin:5px auto;padding:9px 12px;border-radius:1
 function drawCoin() {
   const head = t => `<div style="font-size:18px;font-weight:900;color:#fbbf24">${t} <button ${BTN} data-a="close">閉じる</button></div><div style="margin:2px">🪙 ${P.coin}</div>`;
   if (coinView === 'news') {
-    coinPanel.innerHTML = head('📢 お知らせ') + NEWS.map(n => `<div style="${rowBox};display:block"><b style="color:#fbbf24">${n.date}　${n.title}</b><div style="line-height:1.7;margin-top:2px">${n.items.map(i => '・' + i).join('<br>')}</div>${n.id === 90 ? `<button ${BTN} data-imp="1">お知らせを開く</button>` : ''}</div>`).join('');
+    coinPanel.innerHTML = head('📢 お知らせ') + (NEWS.length ? '' : `<div style="${rowBox};display:block;text-align:center">お知らせはありません</div>`) + NEWS.map(n => `<div style="${rowBox};display:block"><b style="color:#fbbf24">${n.date}　${n.title}</b><div style="line-height:1.7;margin-top:2px">${n.items.map(i => '・' + i).join('<br>')}</div>${n.id === 90 ? `<button ${BTN} data-imp="1">お知らせを開く</button>` : ''}</div>`).join('');
   } else if (coinView === 'box') {
     coinPanel.innerHTML = head('🎁 プレゼントボックス') + (P.box.length ? `<button ${BTN} data-a="all">まとめて受け取る</button>` : '<div style="margin:16px">届いているプレゼントはありません</div>')
       + P.box.map((b, i) => `<div style="${rowBox}"><span style="flex:1">${b.t}</span><b style="color:#fbbf24">🪙 ${b.c}</b><button ${BTN} data-a="take" data-i="${i}">受け取る</button></div>`).join('');
@@ -6643,7 +6512,7 @@ function drawCoin() {
 }
 function openCoin(view) {
   rewards(); coinView = view; coinPanel.style.display = 'block'; coinPanel.scrollTop = 0;
-  if (view === 'news') { P.seen = NEWS[0].id; saveP(); }
+  if (view === 'news' && NEWS.length) { P.seen = NEWS[0].id; saveP(); }
   drawCoin(); badges();
 }
 coinPanel.onclick = e => {
@@ -6659,7 +6528,7 @@ document.getElementById('screen-menu').appendChild(coinBar);
 function badges() {
   const dot = t => t ? `<i style="position:absolute;top:-6px;right:-5px;min-width:16px;padding:0 4px;border-radius:9px;background:#ef4444;font:800 10px/16px sans-serif;font-style:normal;text-align:center">${t}</i>` : '';
   const open = MISSIONS.filter(m => !P.got[m[0]]).length;
-  const html = [['news', '📢 お知らせ', P.seen === NEWS[0].id ? '' : 'NEW'], ['box', '🎁 プレゼント', P.box.length || ''], ['mission', `📋 ミッション`, open ? '' : '✓']]
+  const html = [['news', '📢 お知らせ', newsNew()], ['box', '🎁 プレゼント', P.box.length || ''], ['mission', `📋 ミッション`, open ? '' : '✓']]
     .map(([k, label, n]) => `<button data-k="${k}" style="position:relative;background:#0f172ad9;border:1px solid #fff3;border-radius:10px;padding:5px 9px;color:#fff;font:800 12px sans-serif">${label}${dot(n)}</button>`).join('')
     + `<span style="background:#0f172ad9;border:1px solid #fbbf2466;border-radius:10px;padding:5px 9px;color:#fbbf24;font:800 12px sans-serif">🪙 ${P.coin}</span>`;
   coinBar.innerHTML = html;
@@ -6752,7 +6621,7 @@ if (typeof MutationObserver !== 'undefined') new MutationObserver(list => list.f
 badges = function () {
   const dot = t => t ? `<i style="position:absolute;top:-4px;right:-6px;min-width:17px;padding:0 4px;border-radius:9px;background:#ef4444;border:1.5px solid #fff;font:800 10px/15px sans-serif;text-align:center">${t}</i>` : '';
   const open = MISSIONS.filter(m => !P.got[m[0]]).length;
-  coinBar.innerHTML = [['news', 'info', 'お知らせ', P.seen === NEWS[0].id ? '' : 'NEW'], ['box', 'gift', 'プレゼント', P.box.length || ''], ['mission', 'list', 'ミッション', open ? '' : '✓']]
+  coinBar.innerHTML = [['news', 'info', 'お知らせ', newsNew()], ['box', 'gift', 'プレゼント', P.box.length || ''], ['mission', 'list', 'ミッション', open ? '' : '✓']]
     .map(([k, icon, label, n]) => `<button data-k="${k}" aria-label="${label}" style="position:relative;width:54px;background:none;border:0;padding:0;color:#fff;font:800 9px sans-serif;text-shadow:0 1px 3px #000"><span style="font-size:27px;display:block;line-height:1.35">${svg(icon)}</span>${label}${dot(n)}</button>`).join('')
     + `<span id="coin-pill" style="align-self:center;display:flex;align-items:center;gap:5px;background:linear-gradient(#1f1605f0,#3b2a07f0);border:1.5px solid #fbbf24;border-radius:20px;padding:3px 12px 3px 6px;box-shadow:0 0 10px #fbbf2466;color:#fde68a;font:900 15px sans-serif"><span style="font-size:18px">${svg('coin')}</span>${P.coin}</span>`;
 };
@@ -7071,7 +6940,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '1231-22460';
+const UI_VER = '1231-23510';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8270,6 +8139,9 @@ legBtn.textContent = 'リレメン';
 legBtn.onclick = openRelay;
 document.getElementById('home-main').prepend(legBtn);
 
+// ハードルを跳んでいる間の状態 (下の「ハードル: 跳んでいる間はリズムを保つ」で使う)
+const HUR_AIR = 0.989;
+const hurAir = { on: false, from: 0, end: 0, free: false };
 // ===== 理想のリズムから外れた連打は速くならない =====
 // 能力とスパイクの不足ぶんは遅くなる (能力99+URで以前と同じ速さ)
 const gearRate = sp => {
@@ -8284,12 +8156,14 @@ kick = function (p) {
   const gap = Math.max(0.05, gait.last ? (now - gait.last) / 1000 : 1 / ideal);
   gait.last = now;
   // 力は実際にたった時間ぶんだけ。速く叩くほど空回りして目標の速さが下がる
-  const T = Math.min(0.5, gap), cad = Math.max(1, Math.min(12, 1 / gap));
+  const T = Math.min(0.5, gap), cad = hurAir.free ? ideal : Math.max(1, Math.min(12, 1 / gap));   // ハードルの着地後の1歩目は、間隔のずれを責めない
+  const air = hurAir.free ? HUR_AIR : 1;   // 限界のタイムが前より速くならないように、空中の分は少しだけ控えめ
+  hurAir.free = false;
   const sp = currentSpike(), ty = currentType(), gone = p.x - TRACK_START_X, eff = getBlockEfficiency();
   const vmax = p.topSpeed * PACE * (gone < 30 ? eff.accel : eff.drive) * playerPace(gone);
   const tired = 1 - Math.max(0, 0.65 - C.stam) * 0.2;
   // 型ごとの展開は上限をかけた後にかける (後半型の伸びが上限で消えないように)
-  const pp = playerPace(gone), goal = limitTop(1.012 * vmax / pp * cadSpeed(cad) * abilityBoost(gone) * (has('guts') ? (1 + tired) / 2 : tired)) * pp * gearRate(sp);
+  const pp = playerPace(gone), goal = limitTop(1.012 * vmax / pp * cadSpeed(cad) * abilityBoost(gone) * (has('guts') ? (1 + tired) / 2 : tired)) * pp * gearRate(sp) * air;
   const push = sp.acc * ty.acc * (0.9 + stat('加速') * 0.2);
   const rate = goal > p.vx ? 1.5 * (push > 1 ? 1 + (push - 1) * 0.5 : push) : 0.8;
   const lost = dragOf(p.vx) * T;
@@ -9010,7 +8884,40 @@ spikeArt = function (s, i) {
       requestAnimationFrame(animate);
       if (window.__boot) window.__boot();
     };
-  </script>
+  
+
+// ===== ハードル: 跳んでいる間はリズムを保つ =====
+// 空中では地面を踏めないので、タップしなくても適正ピッチで刻んだのと同じ扱いにする (完璧に刻んだときのタイムは変わらない)
+// 早く踏み切って楽をできないように、保つのは最長0.55秒まで。ぶつかったときは保たない
+const HUR_HOLD = 550, HUR_BACK = 600;
+const airTap = stepTap;
+stepTap = function (side) {
+  if (!hur || game.phase !== 'running') return airTap(side);
+  if (hurAir.on) return;   // 空中のタップは数えない
+  const n = C.taps.length, last = C.taps[n - 1], back = hurAir.end && performance.now() - hurAir.end < HUR_BACK;
+  if (back) hurAir.free = true;
+  airTap(side);
+  const now = C.taps[C.taps.length - 1];
+  if (now === last) { if (back) hurAir.free = false; return; }
+  if (back) { const k = 1000 / idealCad(); C.taps = [4, 3, 2, 1, 0].map(i => now - i * k); }
+  hurAir.end = 0;
+};
+const airControl = control;
+control = function (p, dt) {
+  if (hur && game.phase === 'running' && C.taps.length > 1) {
+    const now = performance.now(), up = p.clear && p.clear.grade !== 'miss';
+    if (up && hurAir.jump !== p.clear) { hurAir.jump = p.clear; hurAir.from = now; hurAir.on = now - C.taps[C.taps.length - 1] < 500; }
+    if (hurAir.on) {
+      const next = C.taps[C.taps.length - 1] + 1000 / idealCad();
+      if (now >= next) { C.taps.push(next); if (C.taps.length > 5) C.taps.shift(); gait.taps++; hurAir.free = true; }
+      if (!up || now - hurAir.from > HUR_HOLD) { hurAir.on = false; hurAir.end = now; }
+    }
+  }
+  airControl(p, dt);
+};
+const airSetup = setupEntities;
+setupEntities = function () { Object.assign(hurAir, { on: false, from: 0, end: 0, free: false, jump: null }); airSetup(); };
+</script>
 <style>#canvas-container{height:100%;height:100dvh}</style>
 <script>(function(){function fit(){window.scrollTo(0,0);window.dispatchEvent(new Event('resize'));}
 function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
@@ -9018,7 +8925,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='1231-22460';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='1231-23510';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
@@ -10347,8 +10254,6 @@ const NOTICE_ITEMS = [
   '段位戦のポイント変動時の裏BGMの音量を小さくしました。',
   '調整前の世界記録を超える記録は「参考記録」に移しました。記録ノートから確認できます。'
 ];
-NEWS.find(n => n.id === 61).title = '今回のアップデートについて';
-NEWS.find(n => n.id === 61).items = NOTICE_ITEMS;
 document.head.insertAdjacentHTML('beforeend', `<style>
 #upd{position:fixed;inset:0;z-index:95;display:none;align-items:center;justify-content:center;background:#000b;font-family:var(--gf);color:#fff}
 #upd .box{display:flex;flex-direction:column;width:min(86vw,640px);max-height:92vh;box-sizing:border-box;background:var(--led);border:4px solid #555d66;border-radius:10px;box-shadow:0 10px 30px #000c}
