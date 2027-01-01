@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0101-12440</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0101-12560</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -3461,6 +3461,15 @@ const byId = id => locker.find(c => c.id === id);
 if (!byId(activeId)) activeId = locker[0].id;
 const active = () => byId(activeId) || locker[0];
 const legMember = i => byId(relayIds[i]) || active();
+const teamPool = () => locker.filter(c => c.id !== 'iku-run');
+// 走順は4人とも別の選手にする。空いた走順は、自分→能力の高い順に、まだ入っていない選手で埋める
+function fillRelay() {
+  const pool = teamPool(), ids = [0, 1, 2, 3].map(i => relayIds[i]).map((x, i, l) => pool.some(c => c.id === x) && l.indexOf(x) === i ? x : null);
+  const sum = c => STATS.reduce((t, k) => t + (c.iv[k] || 0), 0) + (c.id === activeId ? 1e4 : 0);
+  const rest = pool.filter(c => !ids.includes(c.id)).sort((a, b) => sum(b) - sum(a));
+  const next = ids.map(x => x || (rest.length ? rest.shift().id : null));
+  if (next.some((x, i) => x !== relayIds[i])) { relayIds = next; saveLocker(); }
+}
 // いま走っている人 (リレーは走順のメンバー)
 function me() { return relay && game.player ? legMember(Math.min(3, game.player.legNo || 0)) : active(); }
 const has = (k, c = me()) => c.ab.includes(k);
@@ -3558,7 +3567,7 @@ gacha.onclick = e => {
   if (a === 'roll') { drawn = roll(); gacha.scrollTop = 0; }
   if (a === 'keep' && drawn && locker.length < lockerMax()) { locker.push(drawn); drawn = null; }
   if (a === 'run') useChar(byId(id));
-  if (a === 'leg') { const was = relayIds[i] === id; relayIds = relayIds.map(x => x === id ? null : x); relayIds[i] = was ? null : id; }
+  if (a === 'leg') { const from = relayIds.indexOf(id); if (from >= 0 && from !== i) relayIds[from] = relayIds[i]; relayIds[i] = id; }
   if (a === 'del' && locker.length > 1) {
     if (b.dataset.sure) { relGive(locker.filter(c => c.id === id)); locker = locker.filter(c => c.id !== id); relayIds = relayIds.map(x => x === id ? null : x); if (activeId === id) useChar(locker[0]); }
     else { b.dataset.sure = 1; const g = relPin(locker.find(c => c.id === id)); b.textContent = g ? `もう一度で放出 (+${g}ピン)` : 'もう一度で放出'; return; }
@@ -3589,7 +3598,7 @@ startMatch = function () {
 // ===== 部屋番号で友達とレース =====
 let lobbyRoom = null, race = null, racing = false, myGo = null, goId = 0, sendTimer = null, roomMsg = '';
 const joinedAt = Date.now(), roomPanel = panel();
-const myInfo = () => ({ name: clean(custom.name), pref: myPref, cm: custom.cm, joined: joinedAt });
+const myInfo = () => ({ name: clean(custom.name), rn: Math.min(4, teamPool().length), pref: myPref, cm: custom.cm, joined: joinedAt });
 const members = () => race ? race.peers().filter(p => p.presence && p.presence.name !== undefined).slice().sort((a, b) => (Number(a.presence.joined) || 0) - (Number(b.presence.joined) || 0)).slice(0, 8) : [];
 const connect = window.claude && claude.use ? claude.use('room') : Promise.resolve(null);
 connect.then(r => { lobbyRoom = r; if (roomPanel.style.display === 'block') showRoom(); });
@@ -4348,7 +4357,7 @@ showLocker = function () {
       + (c.id === openId ? card(c, `<div><button ${BTN} data-a="run" data-id="${c.id}">${c.id === activeId ? '✓ 自分' : '自分にする'}</button>${[0, 1, 2, 3].map(i => `<button ${BTN} data-a="leg" data-i="${i}" data-id="${c.id}">${relayIds[i] === c.id ? '✓' : ''}${i + 1}走</button>`).join('')}<button ${BTN} data-a="del" data-id="${c.id}">放出${relPin(c) ? ` +${relPin(c)}ピン` : ''}</button></div>`) : '');
   };
   gacha.innerHTML = `<div style="font-size:18px">ロッカー ${locker.length}/${lockerMax()}</div><button ${BTN} data-a="close">閉じる</button>`
-    + `<div style="margin-top:6px">リレー: ${[0, 1, 2, 3].map(i => `${i + 1}走 ${esc(legMember(i).name)}`).join(' → ')}</div>`
+    + `<div style="margin-top:6px">リレー: ${fillRelay() || relayIds.includes(null) ? `あと${relayIds.filter(x => !x).length}人で出られます` : [0, 1, 2, 3].map(i => `${i + 1}走 ${esc(legMember(i).name)}`).join(' → ')}</div>`
     + `<div id="locker-list"><div class="lk head"><span></span><span>名前</span><span>型</span><span>身長</span><span>100m</span><span>110mH</span><span>200m</span><span>走幅跳</span></div>${locker.map(row).join('')}</div>`;
 };
 const openClick = gacha.onclick;
@@ -6418,6 +6427,7 @@ const HELP = [
     ['バトン', '画面下の輪が縮んで金色になったら上スライドでPERFECT。緑はGOOD、灰と赤はBAD'],
     ['早すぎ・遅すぎ', '減速する。出さないままだと崩れた形で渡る'],
     ['4走', 'ゴール直前にトルソー（指2本の長押し）'],
+    ['メンバー', '選手が4人そろうと出られる。1人が走れるのは1区間だけ'],
     ['走順', 'ロッカーで能力の高い選手を選ぶ。「バトン」の能力が高いと渡したあとが速い']
   ]],
   ['走幅跳', [
@@ -6460,6 +6470,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
 // 新しい更新はここの一番上に足す
 // 2026-12-31 に今までの分 (id 1〜136) を全部消した。次の id は 139 から
 const NEWS = [
+  { id: 139, date: '1/1', title: 'リレーのメンバー', items: ['リレーは、選手が4人そろうと出られるようになりました', '1人の選手が走れるのは1区間だけです。同じ名前の選手を2人引いていれば、2人とも走れます'] },
   { id: 138, date: '1/1', title: 'フレンドランキング', items: ['ランキングに「フレンド」を追加しました。自分とフレンドだけで順位をくらべられます'] },
   { id: 137, date: '12/31', title: '110mHのリズム', items: ['ハードルを跳んでいる間は、タップしなくてもピッチが落ちなくなりました', '着地したら、同じリズムで刻み始めてください'] }
 ];
@@ -6942,7 +6953,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '0101-12440';
+const UI_VER = '0101-12560';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8068,8 +8079,9 @@ const LEGS = ['スタート・曲走路', 'バックストレート', '曲走路
 const relayRank = c => specTag(c);
 const relaySts = c => ['反応', '加速', '最高速', 'バトン'].map(k => { const r = letter(c.iv[k]); return `<i>${k}<b style="color:${LCOL[r]}">${r}</b></i>`; }).join('');
 function showRelay() {
+  fillRelay();
   const top = relayPanel.querySelector('.rlist')?.scrollTop || 0;
-  const slots = [0, 1, 2, 3].map(i => { const c = legMember(i); return `<button class="slot${i === relaySlot ? ' on' : ''}" data-g="slot" data-i="${i}"><em>${i + 1}<small>走</small></em>${relayRank(c)}<span><strong>${esc(c.name)}</strong><small>${LEGS[i]}　${typeName(c)}</small><u>${relaySts(c)}</u></span></button>`; }).join('');
+  const slots = [0, 1, 2, 3].map(i => { const c = byId(relayIds[i]); if (!c) return `<button class="slot${i === relaySlot ? ' on' : ''}" data-g="slot" data-i="${i}"><em>${i + 1}<small>走</small></em><span><strong>空き</strong><small>4人そろうとリレーに出られます</small></span></button>`; return `<button class="slot${i === relaySlot ? ' on' : ''}" data-g="slot" data-i="${i}"><em>${i + 1}<small>走</small></em>${relayRank(c)}<span><strong>${esc(c.name)}</strong><small>${LEGS[i]}　${typeName(c)}</small><u>${relaySts(c)}</u></span></button>`; }).join('');
   const list = [...locker].sort((a, b) => STATS.reduce((s, k) => s + b.iv[k] - a.iv[k], 0)).map(c => { const at = relayIds.indexOf(c.id); return `<button class="who${at >= 0 ? ' used' : ''}" data-g="leg" data-id="${esc(c.id)}">${relayRank(c)}<span><strong>${esc(c.name)}</strong><small>${typeName(c)}</small></span>${at >= 0 ? `<em>${at + 1}走</em>` : ''}<u>${relaySts(c)}</u></button>`; }).join('');
   relayPanel.style.display = 'flex';
   relayPanel.innerHTML = `<header><h2>RELAY ORDER<small>4×100mR　走順を選んで、右の選手をタップ</small></h2><button data-g="auto">おまかせ</button><button class="ok" data-g="relayok">決定</button></header>
@@ -8928,7 +8940,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='0101-12440';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='0101-12560';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
@@ -13293,6 +13305,41 @@ var fsAd = { ready: () => false, show: done => done(false) };
       });
     };
     hideCall(); document.body.append(el);
+  };
+}
+</script>
+<script>
+// ===== リレーは選手が4人そろってから。1人が走れるのは1区間だけ =====
+{
+  const short = () => Math.max(0, 4 - teamPool().length);
+  const tell = () => {
+    if (document.getElementById('relay-short')) return;
+    const box = bkOpen(`<h3>リレーは4人そろってから</h3><div>いまの選手は${4 - short()}人。あと${short()}人で出られます。</div><button class="bkbtn" data-a="no">閉じる</button><button class="bkbtn go" data-a="ok">ガチャへ</button>`);
+    box.id = 'relay-short';
+    box.querySelector('[data-a="no"]').onclick = () => box.remove();
+    box.querySelector('[data-a="ok"]').onclick = () => { box.remove(); if (game.screen !== 'menu') returnToMenu(); shopOpenBtn.click(); };
+  };
+  const startTeam = startMatch;
+  startMatch = function (...a) {
+    if (!relay) return startTeam.apply(this, a);
+    fillRelay();
+    if (short()) { if (!racing) tell(); return; }
+    return startTeam.apply(this, a);
+  };
+  const modeTeam = selectMode;
+  selectMode = function (m) { if (m === 'relay' || m === 'sotai') fillRelay(); return modeTeam.apply(this, arguments); };
+  // 部屋レース: 4人そろっていない人がいる間は、ホストもリレーを始められない
+  const lack = () => race && roomCfg.ev === 'relay' ? members().filter(p => p.sameTab ? short() : Number(p.presence.rn) < 4) : [];
+  roomPanel.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || !/^(go|final)$/.test(b.dataset.a)) return;
+    const l = lack(); if (!l.length) return;
+    e.stopImmediatePropagation(); e.stopPropagation(); e.preventDefault();
+    roomMsg = `リレーは選手が4人必要です（${l.map(p => clean(p.presence.name)).join('、')}）`; showRoom();
+  }, true);
+  const roomTeam = beginRoomRace;
+  beginRoomRace = function (g, list) {
+    if (g && g.ev === 'relay' && short()) { roomMsg = '選手が4人そろっていないので、このリレーには出られません'; return showRoom(); }
+    return roomTeam.apply(this, arguments);
   };
 }
 </script>
