@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0101-12560</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0101-13330</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -6470,6 +6470,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
 // 新しい更新はここの一番上に足す
 // 2026-12-31 に今までの分 (id 1〜136) を全部消した。次の id は 139 から
 const NEWS = [
+  { id: 140, date: '1/1', title: '段位戦が遊びやすくなりました', items: ['ホームから段位戦に行けるようになりました', '段位ランキングを、全員とフレンドで切り替えられます'] },
   { id: 139, date: '1/1', title: 'リレーのメンバー', items: ['リレーは、選手が4人そろうと出られるようになりました', '1人の選手が走れるのは1区間だけです。同じ名前の選手を2人引いていれば、2人とも走れます'] },
   { id: 138, date: '1/1', title: 'フレンドランキング', items: ['ランキングに「フレンド」を追加しました。自分とフレンドだけで順位をくらべられます'] },
   { id: 137, date: '12/31', title: '110mHのリズム', items: ['ハードルを跳んでいる間は、タップしなくてもピッチが落ちなくなりました', '着地したら、同じリズムで刻み始めてください'] }
@@ -6953,7 +6954,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '0101-12560';
+const UI_VER = '0101-13330';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8940,7 +8941,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='0101-12560';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='0101-13330';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
@@ -13341,6 +13342,54 @@ var fsAd = { ready: () => false, show: done => done(false) };
     if (g && g.ev === 'relay' && short()) { roomMsg = '選手が4人そろっていないので、このリレーには出られません'; return showRoom(); }
     return roomTeam.apply(this, arguments);
   };
+}
+</script>
+<script>
+// ===== 段位戦を見つけやすく: 走るボタンを一番上に、ランキングは全員・フレンドの切り替え、ホームにも入口 =====
+{
+  let view = 'all';
+  // 10回完走するまでは、段位戦を走っていても載らない。見ている本人に残りの回数を伝える
+  const wait = () => rankReady() ? '' : `<div class="ys" style="color:var(--amb)">ランキングに載るのは${RANK_NEED}回完走してから（あと${RANK_NEED - num('races')}回。段位戦も数えます）</div>`;
+  const boardAll = danBoardHtml;
+  danBoardHtml = function () {
+    if (view !== 'fr' || !danRows) return boardAll();
+    const keep = danRows, mine = new Set([online.id, ...P.friends]);
+    danRows = keep.filter(v => mine.has(v.id));
+    try { return danRows.length ? boardAll() : '<div class="ys">まだ誰もいません。フレンドか自分が段位戦を走ると載ります</div>'; } finally { danRows = keep; }
+  };
+  const htmlAll = danHtml;
+  danHtml = function () {
+    const t = document.createElement('div'); t.innerHTML = htmlAll();
+    const kids = [...t.children], run = kids.find(e => e.dataset.dan), mine = kids[0], at = kids.findIndex(e => e.classList.contains('yh'));
+    const rows = at < 0 ? [] : kids.slice(at + 1), rule = kids.filter((e, i) => i && e !== run && (at < 0 || i < at));
+    const html = l => l.map(e => e.outerHTML).join('');
+    return `<div class="dtop">${mine.outerHTML}${run.outerHTML}</div><div class="dtab">${[['all', '全員ランキング'], ['fr', 'フレンド'], ['rule', '段位とルール']].map(([k, n]) => `<button class="yb ${k === view ? 'on' : ''}" data-dv="${k}">${n}</button>`).join('')}</div>` + (view === 'rule' ? html(rule) : wait() + html(rows).replace('段位戦を1回走ると載ります', '段位戦を走ると載ります'));
+  };
+  const press = yari.onclick;
+  yari.onclick = e => {
+    const b = e.target.closest('button');
+    if (b && b.dataset.dv) { view = b.dataset.dv; return drawYari(); }
+    press(e);
+  };
+  const home = document.createElement('button');
+  home.id = 'dan-btn'; home.type = 'button';
+  const paint = () => { const d = danData(); home.innerHTML = `${danBadge(d.r, 22)}<span>段位戦<small>${d.n ? `${DAN[d.r][0]} ${d.p}pt` : '勝って昇格をめざせ'}</small></span>`; };
+  home.onclick = () => { yariBtn.click(); };
+  goBtn.before(home); paint();
+  const screenDan = showScreen;
+  showScreen = function () { screenDan.apply(this, arguments); paint(); };
+  document.head.insertAdjacentHTML('beforeend', `<style>
+#dan-btn{position:fixed;box-sizing:border-box;display:flex;align-items:center;gap:10px;justify-content:center;right:calc(max(10px,var(--sar,0px)) + 250px);bottom:82px;width:184px;height:62px;padding:4px 8px;background:var(--led);border:3px solid #555d66;border-radius:8px;box-shadow:0 5px 12px #000a;color:#fff;font:400 24px/1.15 var(--gf);text-shadow:0 0 6px currentColor;text-align:left}
+#dan-btn small{display:block;font-size:12px;color:var(--grn);white-space:nowrap}
+@media (max-height:385px){#dan-btn{right:calc(max(10px,var(--sar,0px)) + 394px)}}
+#dan-btn:active{filter:brightness(1.8)}
+#screen-menu.quest #dan-btn{display:none}
+#yari .dtop{display:flex;gap:8px;align-items:stretch}
+#yari .dtop>.yr{flex:1.2;margin:4px 0;min-width:0}
+#yari .dtop>.yb{flex:1;width:auto !important;margin:4px 0 !important}
+#yari .dtab{display:flex;gap:6px;margin:4px 0}
+#yari .dtab .yb{flex:1;margin:0;padding:7px 4px}
+</style>`);
 }
 </script>
 </body>
