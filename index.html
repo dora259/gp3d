@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0102-02360</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0102-02530</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -4514,7 +4514,7 @@ function bgmTick() {
     if (semiName !== semiOn) { semiName = semiOn; semiBuf = null; }
     if (bgmSrc && bgmKind === 's') { bgmSrc.stop(); bgmSrc = null; }
   }
-  if (semiOn && !semiBuf && semiLoading !== semiOn) {
+  if (bgmOn && semiOn && !semiBuf && semiLoading !== semiOn) {
     const file = semiOn;
     semiLoading = file;
     let dec = c;
@@ -4524,7 +4524,8 @@ function bgmTick() {
   if (!semiOn) semiBuf = null;
   // 曲は別ファイル。タイトルを抜けてから読み込む (起動を速くするため)
   if (document.getElementById('intro')) return;
-  if (!bgmBuf && !bgmLoading && game.screen === 'match') {
+  // レースの曲は、走り出しと重ならないように、メニューの曲を読み終えたらメニューにいる間に用意しておく
+  if (bgmOn && !bgmBuf && !bgmLoading && (game.screen === 'match' || (game.screen === 'menu' && menuBuf))) {
     bgmLoading = true;
     // 長い曲なので低めのサンプルレートで展開してメモリを節約する
     let dec = c;
@@ -4587,7 +4588,8 @@ function bgmTick() {
     bgmAt = c.currentTime; bgmSrc.start(0, (chal ? chalPos : gsn ? gachaPos : ksn ? rankPos : menu ? menuPos : semiOn ? semiPos : bgmPos) % buf.duration);
   }
 }
-function applyVol() { if (bgmGain) bgmGain.gain.value = 0.6 * bgmVol / 100 * (bgmIsMenu ? MENU_GAIN : 1); }
+// 左右を1つにまとめた曲 (レースの曲) は少し小さく聞こえるので、その分だけ上げる
+function applyVol() { if (bgmGain) bgmGain.gain.value = 0.6 * bgmVol / 100 * (bgmIsMenu ? MENU_GAIN : bgmKind === 'r' && bgmBuf && bgmBuf.numberOfChannels === 1 ? 1.25 : 1); }
 function setBgm(on) {
   bgmOn = on;
   try { localStorage.setItem('tfgp_bgm', on ? '1' : '0'); } catch (e) {}
@@ -5411,6 +5413,9 @@ function atmosphere() {
     if (p.vx > 4 && now > breathAt) { breathNo++; breath(0.05 + 0.09 * k, breathNo % 2); breathAt = now + 420 - 170 * k; }
   } else if (inMatch && game.phase === 'jumping') want = 0.4;
   if (document.hidden) want = 0;
+  // 音量が変わったときだけ設定する (毎コマ設定すると、音の処理がたまって重くなる)
+  if (amb.last !== undefined && (want === amb.last || (want && amb.last && Math.abs(want - amb.last) < 0.015))) return;
+  amb.last = want;
   const t = sfx.ctx.currentTime;
   amb.g.gain.setTargetAtTime(want * 1.6, t, want * 1.6 > amb.g.gain.value ? 0.35 : want ? 0.7 : 0.12);
   amb.f.frequency.setTargetAtTime(3000 + want * 14000, t, 0.5);
@@ -6968,7 +6973,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '0102-02360';
+const UI_VER = '0102-02530';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8558,6 +8563,7 @@ const unhush = () => {
   clearTimeout(hushTimer);
   if (!sfx.ctx) return;
   sfx.ctx.resume(); if (seCtx) seCtx.resume();
+  if (amb) amb.last = undefined;
   if (bgmGain) { bgmGain.gain.cancelScheduledValues(sfx.ctx.currentTime); applyVol(); }
 };
 document.addEventListener('visibilitychange', () => document.hidden ? hush() : unhush());
@@ -8955,7 +8961,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='0102-02360';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='0102-02530';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
