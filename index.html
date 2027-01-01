@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0101-17370</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0101-19340</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -6960,7 +6960,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '0101-17370';
+const UI_VER = '0101-19340';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8947,7 +8947,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='0101-17370';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='0101-19340';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
@@ -8958,8 +8958,11 @@ let cc = null, ccBusy = null, ccFresh = false, ccStored = false;
 const boards = {}, flying = {};
 // 名前を決める前と、ホーム画面に追加する案内を出している間は、ほかの人のデータを読まない
 const netIdle = () => !PF.name || !!document.getElementById('install-gate');
-// 全員分のカードがいるのは、ランキングを開いている間だけ
-const wantAll = () => rankPanel.style.display === 'block' || (typeof netPanel !== 'undefined' && netPanel.style.display === 'block');
+// 全員分のカードを読むのは、通信チェックのときだけ
+const wantFull = () => typeof netPanel !== 'undefined' && netPanel.style.display === 'block';
+// 難易度を変える前の記録のままの人の名簿 (下の「ランキングの通信を軽くする」で読む)
+let oldIds = null, ccOld = async () => {};
+const d2Ok = id => !!(cards[id] || {}).d2 || (oldIds ? !oldIds.has(id) : !cards[id] && !(cc && cc.tried && cc.tried[id]));
 const getJson = async path => { const r = await netFetch(`${online.base}/${path}.json`, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); return r.json(); };
 const jsonRes = v => new Response(JSON.stringify(v), { status: 200, headers: { 'Content-Type': 'application/json' } });
 const keep = async (key, v) => { try { await (await caches.open('tfgp-cards')).put(key, jsonRes(v)); } catch (e) {} };
@@ -9000,7 +9003,7 @@ async function ccLoad(fresh) {
   if (!ccStored) { ccStored = true; const s = await kept('/tfgp-cards.json'); if (s && s.all && !cc) cc = s; }
   const now = Date.now();
   if (!cc || cc.me !== online.id) cc = { me: online.id, at: 0, fat: 0, all: {}, box: {} };
-  if (wantAll() && now - cc.at > CARD_FULL) {
+  if (wantFull() && now - cc.at > CARD_FULL) {
     const r = await netFetch(online.base + '/cards.json', { cache: 'no-store' });
     if (!r.ok) return r;
     cc = { me: online.id, at: now, fat: now, all: await r.json() || {}, box: {}, tried: {} };
@@ -9034,15 +9037,8 @@ async function ccCard(id) {
 }
 // ランキングに、まだ読んでいない人がいたら、その人の分だけ読む
 async function ccRows(rows) {
-  if (!cc || (wantAll() && Date.now() - cc.at > CARD_FULL)) { await ccGet(); if (cc) cards = cc.all; }
-  if (!cc || !cc.at) return;
-  const now = Date.now(), ccTried = cc.tried || (cc.tried = {});
-  const need = Object.keys(rows || {}).filter(id => validId(id) && !(cc.all[id] && cc.all[id].d2) && !(now - ccTried[id] < CARD_RETRY)).slice(0, 60);
-  if (!need.length) return;
-  need.forEach(id => { ccTried[id] = now; });
-  await ccMany(need);
-  need.forEach(id => { if (cc.all[id]) cards[id] = cc.all[id]; });
-  ccSave();
+  if (!cc) { await ccGet(); if (cc) cards = cc.all; }
+  if (cc && rankPanel.style.display === 'block') await ccOld(rows || {});
 }
 // フレンドの記録だけは、ランキングを開いている間はサーバーから読み直す (1人分は小さい)
 async function ccFriendRows(name, url, b) {
@@ -9085,12 +9081,14 @@ window.fetch = async (url, opt) => {
     // 同じものを同時に何度も読まない
     if (!flying[key]) flying[key] = (async () => {
       const b = boards[key] || (boards[key] = await kept(key));
-      const ttl = m[1] === 'ranking' && rankPanel.style.display === 'block' ? 5 * 60000 : BOARD_TTL;
-      if (b && b.me === online.id && b.rows && Date.now() - b.at < ttl) { await ccFriendRows(m[1], u, b); await ccRows(b.rows); return null; }
+      // 人数が多いほど1回が重いので、読み直す間隔をあける (自分とフレンドの記録はいつも新しい)
+      const size = b && b.rows ? Object.keys(b.rows).length : 0, slow = size < 300 ? 1 : size < 800 ? 2 : 4;
+      const ttl = (m[1] === 'ranking' && rankPanel.style.display === 'block' ? 5 * 60000 : BOARD_TTL) * slow;
+      if (b && b.me === online.id && b.rows && Date.now() - b.at < ttl) { await ccFriendRows(m[1], u, b); if (/^(ranking|rooms.(season|t60|t150))/.test(m[1])) await ccRows(b.rows); return null; }
       const res = await netFetch(url, opt);
       if (!res.ok) return res;
       const rows = await res.json();
-      boards[key] = { me: online.id, at: Date.now(), rows }; keep(key, boards[key]); await ccRows(rows);
+      boards[key] = { me: online.id, at: Date.now(), rows }; keep(key, boards[key]); if (/^(ranking|rooms.(season|t60|t150))/.test(m[1])) await ccRows(rows);
       return null;
     })().finally(() => { delete flying[key]; });
     const bad = await flying[key];
@@ -10304,7 +10302,7 @@ rankPanel.addEventListener('click', async e => {
   const id = who.dataset.who;
   if (id === online.id) return showProfile();
   if (!cards[id]) {
-    try { const r = await fetch(online.base + '/cards.json', { cache: 'no-store' }); if (r.ok) cards = await r.json() || {}; } catch (x) {}
+    try { if (!cc) await ccGet(); if (cc) { await ccOne(id); if (cc.all[id]) cards[id] = cc.all[id]; } } catch (x) {}
   }
   if (cards[id]) showPlayer(id);
   else notify(['この選手のプロフィールはまだありません']);
@@ -10975,7 +10973,7 @@ pushRanking = async function () {
 const d2Card = myCard;
 myCard = function () { return P.d2row ? { ...d2Card(), d2: 1 } : { ...d2Card(), own: 1 }; };
 const d2Rows = rankRows;
-rankRows = function (k) { return d2Rows(k).filter(r => r.me || r.cpu || !r.id || (cards[r.id] || {}).d2 || (k === 't60' && t60Rows[r.id] && t60Rows[r.id].d2) || (k === 't150' && t150Rows[r.id] && t150Rows[r.id].d2)); };
+rankRows = function (k) { return d2Rows(k).filter(r => r.me || r.cpu || !r.id || d2Ok(r.id) || (k === 't60' && t60Rows[r.id] && t60Rows[r.id].d2) || (k === 't150' && t150Rows[r.id] && t150Rows[r.id].d2)); };
 async function d2Cards() {
   if (!(await rankConnect)) return;
   const r = await fetch(online.base + '/cards.json', { cache: 'no-store' });
@@ -13486,6 +13484,187 @@ var fsAd = { ready: () => false, show: done => done(false) };
 #faq-box details[open] summary:after{content:"－"}
 #faq-box details[open] summary{color:var(--amb)}
 #faq-box p{margin:0;padding:0 4px 10px;font-size:14px;line-height:1.7;color:#cfd6dd}
+</style>`);
+}
+</script>
+<script>
+// ===== ランキングの通信を軽くする =====
+// 全員分のカードは読まない。難易度を変える前の記録のままの人だけを短い名簿にして (開発者の端末が1日1回作る)、その人たちの分だけ確かめる。
+// 風などの細かい表示は、画面に見えている人の分だけ読む
+{
+  const OWNER = 'r7Pt6KNKe0Q5Dxl6L32JgRVJdiv2', DAY = 86400000;
+  let asked = 0;
+  const readOld = async () => {
+    if (oldIds && Date.now() - asked < DAY) return;
+    if (Date.now() - asked < 60000) return;
+    asked = Date.now();
+    try {
+      const r = await netFetch(`${online.base}/rooms/old-list/${OWNER}/ids.json?auth=${await online.auth()}`, { cache: 'no-store' });
+      const v = r.ok ? await r.json() : null;
+      if (v) oldIds = new Set(Object.keys(v));
+    } catch (e) {}
+  };
+  // 名簿にいる人が新しい版で走り直していないか、その人の分だけ確かめる (1時間に1回まで)
+  ccOld = async rows => {
+    await readOld();
+    if (!cc) return;
+    const tried = cc.tried || (cc.tried = {}), now = Date.now();
+    const need = (oldIds ? [...oldIds].filter(id => rows[id]) : topIds(rows)).filter(id => validId(id) && !(cc.all[id] && cc.all[id].d2) && !(now - tried[id] < CARD_RETRY)).slice(0, 120);
+    if (!need.length) return;
+    need.forEach(id => { tried[id] = now; });
+    await ccMany(need);
+    need.forEach(id => { if (cc.all[id]) cards[id] = cc.all[id]; });
+    ccSave();
+  };
+  // 名簿がまだないときは、今の種目の上位だけを確かめる
+  const topIds = rows => {
+    const k = rankEvent, val = v => k === 'total' ? totalOf(v) : typeof v[k] === 'number' ? v[k] : v.t, low = k !== 'total' && k !== 'lj';
+    return Object.keys(rows).filter(id => rows[id] && val(rows[id]) > 0).sort((a, b) => low ? val(rows[a]) - val(rows[b]) : val(rows[b]) - val(rows[a])).slice(0, 120);
+  };
+  const makeList = async () => {
+    try {
+      if (!online.id || online.id !== OWNER || !(await rankConnect)) return;
+      if (Date.now() - Number(localStorage.getItem('gp3d_oldlist') || 0) < DAY) return;
+      const [all, rows] = await Promise.all([getJson('cards'), getJson('ranking')]), ids = {};
+      if (!all || !rows || !Object.keys(all).length) return;
+      Object.keys(rows).forEach(id => { if (validId(id) && !(all[id] && all[id].d2)) ids[id] = 1; });
+      ids.none = 1;   // 空だと保存されないため
+      const r = await netFetch(`${online.base}/rooms/old-list/${OWNER}.json?auth=${await online.auth()}`, { method: 'PATCH', body: JSON.stringify({ ids, n: Object.keys(ids).length - 1, ts: { '.sv': 'timestamp' } }) });
+      if (r.ok) localStorage.setItem('gp3d_oldlist', Date.now());
+    } catch (e) {}
+  };
+  setTimeout(makeList, 15000); setInterval(makeList, 600000);
+  // 見えている人のカード
+  let timer = 0, busy = false;
+  const look = async () => {
+    if (busy || rankPanel.style.display !== 'block' || !cc || netIdle()) return;
+    const h = window.innerHeight * 1.5, tried = cc.tried || (cc.tried = {}), now = Date.now(), ids = new Set();
+    rankPanel.querySelectorAll('[data-who]').forEach(el => {
+      const id = el.dataset.who; if (!validId(id) || id === online.id || cc.all[id] || now - tried[id] < CARD_RETRY) return;
+      const b = el.getBoundingClientRect(); if (b.height && b.bottom > -40 && b.top < h) ids.add(id);
+    });
+    if (!ids.size) return;
+    busy = true;
+    try {
+      const list = [...ids].slice(0, 40); list.forEach(id => { tried[id] = now; });
+      await ccMany(list); ccSave();
+      let bw = false; list.forEach(id => { if (cc.all[id]) { cards[id] = cc.all[id]; if (cc.all[id].bw) bw = true; } });
+      if (bw) drawRank();
+    } catch (e) {}
+    busy = false;
+  };
+  const soon = () => { clearTimeout(timer); timer = setTimeout(look, 500); };
+  rankPanel.addEventListener('scroll', soon, { passive: true });
+  const drawLight = drawRank;
+  drawRank = function () { drawLight.apply(this, arguments); soon(); };
+}
+</script>
+<script>
+// ===== 荒らし対策: 制作者が隠した人を全員の画面から外す / 怪しい記録の確認 / 名前を変えたらすぐ全部のランキングに送る =====
+{
+  const OWNER = 'r7Pt6KNKe0Q5Dxl6L32JgRVJdiv2', HIDE_TTL = 30 * 60000;
+  const node = async q => `${online.base}/rooms/old-list/${OWNER}/hide${q || ''}.json?auth=${await online.auth()}`;
+  let at = 0, hidden = {};
+  try { const s = JSON.parse(localStorage.getItem('gp3d_hide')); if (s) { hidden = s.v || {}; at = s.at || 0; } } catch (e) {}
+  const save = () => { try { localStorage.setItem('gp3d_hide', JSON.stringify({ at, v: hidden })); } catch (e) {} };
+  let busy = null;
+  const load = force => busy || (busy = (async () => {
+    try {
+      if (!force && Date.now() - at < HIDE_TTL) return;
+      if (netIdle() || !(await rankConnect) || !online.auth) return;
+      const r = await netFetch(await node(), { cache: 'no-store' });
+      if (r.ok) { hidden = await r.json() || {}; at = Date.now(); save(); }
+    } catch (e) {}
+  })().finally(() => { busy = null; }));
+  // 隠した人は、どのランキングにも出さない。本人の画面では、自分の記録はそのまま見える
+  const BOARDS = /\/(ranking|rooms\/(t60-board|t150-board|dan-board|iku-board|meet-rec|season-\d{6}))\.json/;
+  const pass = window.fetch.bind(window);
+  window.fetch = async (url, opt) => {
+    const u = String(url), get = !(opt && opt.method && opt.method !== 'GET');
+    if (!get || !online.base || !u.startsWith(online.base) || !BOARDS.test(u)) return pass(url, opt);
+    await load();
+    const res = await pass(url, opt);
+    if (!res.ok || !Object.keys(hidden).some(id => id !== online.id)) return res;
+    let data; try { data = await res.clone().json(); } catch (e) { return res; }
+    if (!data || typeof data !== 'object') return res;
+    Object.keys(hidden).forEach(id => { if (id !== online.id) delete data[id]; });
+    return jsonRes(data);
+  };
+
+  // 名前・所属・都道府県を変えたら、少し待ってから全部のランキングに送り直す
+  let nameTimer = 0;
+  const sendAll = async () => {
+    for (const f of [() => pushRanking(), () => publishCard(), () => seaPublish(), () => danPublish(), () => t60Sync(), () => t150Sync(), () => P.ikuPB && ikuPbSync(), () => mrSync()]) { try { await f(); } catch (e) {} }
+  };
+  profPanel.addEventListener('change', e => { if (!e.target.dataset.f || !PF.name) return; clearTimeout(nameTimer); nameTimer = setTimeout(sendAll, 1500); });
+
+  // ----- 制作者だけの画面 -----
+  const EV = { t60: ['60m', 'rooms/t60-board', 't'], t100: ['100m', 'ranking', 't100'], t150: ['150m', 'rooms/t150-board', 't'], t200: ['200m', 'ranking', 't200'], t110h: ['110mH', 'ranking', 't110h'] };
+  // ゴールの位置 (100mのスタートから測った距離。60mと200mのゴールも100mと同じ場所)
+  const GOAL = { t60: 100, t100: 100, t150: 150, t200: 100, t110h: 110 };
+  // 走りのデータと記録が合っているか。合わない理由を返す (合っていれば空)
+  const judge = (ev, v, g) => {
+    if (!g || !g.d) return '走りのデータがない';
+    if (Math.abs(Number(g.t) - v) > 0.02) return `走りのデータは ${Number(g.t).toFixed(2)}`;
+    let f; try { f = ghDecode(g).map(a => a[0]); } catch (e) { return '走りのデータが壊れている'; }
+    const extra = f.length / GH_HZ - v, goal = f[Math.min(f.length - 1, Math.round(v * GH_HZ))];   // ゴールの0.8秒あとまで入っている
+    if (extra < 0.5 || extra > 2) return 'データの長さが合わない';
+    if (Math.abs(goal - GOAL[ev]) > 3 && !(ev === 't60' && Math.abs(goal - 60) < 3)) return `ゴールの瞬間の位置が合わない（${goal.toFixed(0)}m）`;
+    let top = 0; for (let i = 6; i < f.length; i++) { if (ev !== 't200' && f[i] < f[i - 1] - 0.3) return '途中で戻っている';   // 200mはカーブで向きが変わる
+      const d = f[i] - f[i - 3]; if (ev !== 't60' || d < 35) top = Math.max(top, d * GH_HZ / 3); }   // 60mはゴールで位置が40m切り替わる
+    return top > 14 ? `最高 ${(top * 3.6).toFixed(0)}km/h は速すぎる` : '';
+  };
+  window.ghJudge = judge;
+  async function open() {
+    const box = bkOpen(`<h3>怪しい記録</h3><div class="tabs">${Object.entries(EV).map(([k, v]) => `<button class="bkbtn" data-ev="${k}">${v[0]}</button>`).join('')}<button class="bkbtn" data-ev="hid">隠した人</button></div><div class="fblist" data-a="list">種目を選ぶと、上位30人の記録を走りのデータと照らします</div><button class="bkbtn" data-a="no">閉じる</button>`);
+    box.id = 'guard-box';
+    const list = box.querySelector('[data-a="list"]');
+    const row = (id, head, note, bad) => { const p = document.createElement('p'), b = document.createElement('button'); p.className = bad ? 'bad' : ''; const s = document.createElement('small'); s.textContent = note; p.append(document.createTextNode(head), s);
+      const set = () => { b.textContent = hidden[id] ? '戻す' : '隠す'; }; b.className = 'bkbtn'; set();
+      let sure = false;
+      b.onclick = async () => {
+        if (!sure) { sure = true; b.textContent = hidden[id] ? '本当に戻す' : '本当に隠す'; setTimeout(() => { sure = false; set(); }, 3000); return; }
+        sure = false; b.disabled = true;
+        try {
+          const on = !hidden[id], r = await netFetch(await node('/' + id), on ? { method: 'PUT', body: JSON.stringify({ name: head.slice(0, 40), ts: { '.sv': 'timestamp' } }) } : { method: 'DELETE' });
+          if (!r.ok) throw new Error(r.status);
+          if (on) hidden[id] = { name: head.slice(0, 40) }; else delete hidden[id];
+          save(); set();
+        } catch (e) { b.textContent = `失敗（${e.message}）`; }
+        b.disabled = false;
+      };
+      if (id !== online.id) p.append(b); return p; };
+    box.onclick = async e => {
+      const b = e.target.closest('[data-a="no"],[data-ev]'); if (!b) return;
+      if (b.dataset.a === 'no') return box.remove();
+      const k = b.dataset.ev; box.querySelectorAll('[data-ev]').forEach(x => x.classList.toggle('go', x === b));
+      list.textContent = '調べています…';
+      try {
+        if (!(await rankConnect) || !online.auth) throw new Error('offline');
+        if (k === 'hid') { await load(true); const ids = Object.keys(hidden); list.textContent = ids.length ? '' : '隠した人はいません'; ids.forEach(id => list.append(row(id, String(hidden[id].name || id), '', false))); return; }
+        const [, path, by] = EV[k], auth = `auth=${await online.auth()}`;
+        const r = await netFetch(`${online.base}/${path}.json?${auth}&orderBy=${encodeURIComponent(`"${by}"`)}&startAt=0.1&limitToFirst=30`, { cache: 'no-store' });
+        if (!r.ok) throw new Error(r.status);
+        const rows = Object.entries(await r.json() || {}).filter(([, v]) => v && v[by] > 0).sort((a, z) => a[1][by] - z[1][by]), out = [];
+        for (let i = 0; i < rows.length; i += 6) out.push(...await Promise.all(rows.slice(i, i + 6).map(async ([id, v], j) => {
+          const g = await netFetch(`${online.base}/rooms/ghost-${k}/${id}.json?${auth}`, { cache: 'no-store' }).then(x => x.ok ? x.json() : null).catch(() => null);
+          const why = judge(k, v[by], g);
+          return row(id, `${i + j + 1}位 ${v[by].toFixed(2)} ${String(v.name || '').slice(0, 10)}（${v.pref || '?'}）`, why || '走りのデータと合っています', !!why);
+        })));
+        list.textContent = out.length ? '' : '記録がありません'; list.append(...out);
+      } catch (x) { list.textContent = `調べられませんでした（${x.message}）`; }
+    };
+  }
+  window.addEventListener('load', () => {
+    const t = setInterval(() => {
+      const body = document.getElementById('set-body'); if (!online.id || !body) return;
+      clearInterval(t); if (online.id !== OWNER) return;
+      const b = document.createElement('button'); b.className = 'bkbtn'; b.textContent = '怪しい記録'; b.onclick = open; body.append(b);
+    }, 2000);
+  });
+  document.head.insertAdjacentHTML('beforeend', `<style>
+#guard-box>div{width:min(620px,94vw)}#guard-box .tabs .bkbtn{padding:5px 9px;margin:2px}#guard-box .fblist{max-height:48vh}
+#guard-box .fblist p{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#guard-box .fblist small{flex:1;min-width:120px;color:#7dff8a}#guard-box .fblist p.bad small{color:#ff8a7a}#guard-box .fblist .bkbtn{padding:4px 12px;margin:0}
 </style>`);
 }
 </script>
