@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0101-11370</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0101-12440</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -4235,7 +4235,7 @@ function showProfile() {
   const card = (k, v) => `<div style="background:#0f172a;border-radius:10px;padding:6px"><small style="opacity:.65">${k}</small><br><b style="font-size:17px">${v}</b></div>`;
   profPanel.style.display = 'block';
   profPanel.innerHTML = `<div style="font-size:18px">プロフィール <button ${BTN} data-a="close">閉じる</button></div>
-<div><input ${FIELD} data-f="name" maxlength="10" placeholder="名前" value="${esc(PF.name)}"><input ${FIELD} data-f="club" maxlength="12" placeholder="所属（学校名はNG）" value="${esc(PF.club)}"><select ${FIELD} data-f="pref">${PREFS.map(p => `<option${p === myPref ? ' selected' : ''}>${p}</option>`).join('')}</select></div>
+<div><input ${FIELD} data-f="name" maxlength="10" placeholder="名前（本名はNG）" value="${esc(PF.name)}"><input ${FIELD} data-f="club" maxlength="12" placeholder="所属（学校名はNG）" value="${esc(PF.club)}"><select ${FIELD} data-f="pref">${PREFS.map(p => `<option${p === myPref ? ' selected' : ''}>${p}</option>`).join('')}</select></div>
 <div style="font-size:16px">Lv.<b style="color:#fbbf24;font-size:22px">${l}</b>　<small style="color:#94a3b8">次まで経験値 ${Math.ceil(to - P.exp)}</small></div>
 <div style="max-width:420px;height:8px;margin:2px auto;background:#334155;border-radius:4px"><div style="width:${(P.exp - from) / (to - from) * 100}%;height:8px;border-radius:4px;background:#fbbf24"></div></div>
 <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-width:620px;margin:8px auto">${card('完走', num('races'))}${card('1着', num('wins'))}${card('実績', `${Object.keys(P.done).length}/${ACH.length}`)}${card('使用選手', esc(active().name))}
@@ -5237,8 +5237,8 @@ function showWelcome() {
   if (PF.name) return;
   welcome.style.display = 'block';
   welcome.innerHTML = `<div style="font-size:19px;margin-top:6px">プロフィール登録</div>
-<div style="margin-top:10px"><input ${FIELD} data-w="name" maxlength="10" placeholder="名前（必須）" autocomplete="off"><input ${FIELD} data-w="club" maxlength="12" placeholder="所属（任意）" value="${esc(PF.club)}" autocomplete="off"><select ${FIELD} data-w="pref">${PREFS.map(p => `<option${p === myPref ? ' selected' : ''}>${p}</option>`).join('')}</select></div>
-<div style="color:#94a3b8;margin:8px 0">入力した内容と記録は、ランキングで全員に公開されます。名前に本名、所属に学校名は入れないでください。</div>
+<div style="margin-top:10px"><input ${FIELD} data-w="name" maxlength="10" placeholder="名前（本名はNG）" autocomplete="off"><input ${FIELD} data-w="club" maxlength="12" placeholder="所属（学校名はNG）" value="${esc(PF.club)}" autocomplete="off"><select ${FIELD} data-w="pref">${PREFS.map(p => `<option${p === myPref ? ' selected' : ''}>${p}</option>`).join('')}</select></div>
+<div style="color:#ffb52e;font-size:16px;margin:10px 0 2px">名前に本名は入れないでください</div><div style="color:#94a3b8;margin:0 0 8px">名前・所属・記録は、ランキングで全員に公開されます。所属は空欄でもかまいません。</div>
 <button data-a="start" disabled style="background:#fbbf24;border:0;border-radius:12px;padding:10px 40px;color:#111827;font-size:17px;font-weight:900;opacity:.4">はじめる</button>`;
 }
 const wf = k => welcome.querySelector(`[data-w="${k}"]`);
@@ -6942,7 +6942,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '0101-11370';
+const UI_VER = '0101-12440';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8275,7 +8275,8 @@ showProfile = function () {
   profPanel.scrollTop = 0;
   profPanel.innerHTML = `${pfHead('プロフィール')}<div id="pf-bn">${banner(online.id, myCard())}</div>${pfStats(myCard())}
 <div class="pfn">次のレベルまで経験値 ${Math.ceil(to - P.exp)}　実績 ${Object.keys(P.done).length}/${ACH.length}</div>
-<div><input ${FIELD} data-f="name" maxlength="10" placeholder="名前" value="${esc(PF.name)}"><input ${FIELD} data-f="club" maxlength="12" placeholder="所属（学校名はNG）" value="${esc(PF.club)}"><select ${FIELD} data-f="pref">${PREFS.map(p => `<option${p === myPref ? ' selected' : ''}>${p}</option>`).join('')}</select></div>
+<div><input ${FIELD} data-f="name" maxlength="10" placeholder="名前（本名はNG）" value="${esc(PF.name)}"><input ${FIELD} data-f="club" maxlength="12" placeholder="所属（学校名はNG）" value="${esc(PF.club)}"><select ${FIELD} data-f="pref">${PREFS.map(p => `<option${p === myPref ? ' selected' : ''}>${p}</option>`).join('')}</select></div>
+<div style="color:#ffb52e">名前に本名、所属に学校名は入れないでください</div>
 <div><button ${BTN} data-go="deco">バナーを変える</button></div>
 <div class="pfn">プレイ時間はこのアップデートから数えています</div>`;
 };
@@ -8927,7 +8928,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='0101-11370';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='0101-12440';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
@@ -12731,7 +12732,7 @@ function drawIku() {
     const hall = P.ikuHall || [];
     h = `<div class="card"><div class="yt">育成<button class="yb" data-pbr="1">PBランキング</button><button class="yb" data-x="1">閉じる</button></div><div class="cols"><div><div class="yh">新入部員（誰を育てる？）</div>
 ${ikuCands().map((c, i) => `<button class="yb cand ${i === ikuSel ? 'on' : ''}" data-cand="${i}"><span>${clean(c.name)}</span><small>${c.cm}cm　${TYPES.find(t => t.id === c.type).name}</small></button>`).join('')}
-<input id="iku-name" maxlength="12" placeholder="名前を変える（空欄ならそのまま）" value="${esc(ikuName)}">
+<input id="iku-name" maxlength="12" placeholder="名前を変える（本名はNG）" value="${esc(ikuName)}">
 ${ikuFull() ? `<div class="full">ロッカーがいっぱいです（${locker.length}/${lockerMax()}）<br>1人減らすか、枠を増やすと入部できます</div>` : '<button class="yb on big" data-new="1">入部する</button>'}</div>
 <div><div class="yh">卒業生</div>${hall.length ? hall.slice(0, 8).map(x => `<div class="hall"><span>${clean(x.name)}</span>${x.gift ? `<em style="color:${ikuGiftOf(x.gift)[1]}">${x.gift}</em>` : ''}<em>${x.title}</em><b>${x.best ? x.best.toFixed(2) : '--.--'}</b></div>`).join('') : '<div class="ys">まだいません</div>'}</div></div></div>`;
   } else {
@@ -13141,6 +13142,7 @@ animateRunnerPose = function (r, dt) {
 // ===== 不正スタートの理由を結果画面に出す =====
 {
   let fsNote = '';
+  window.fsNoteText = () => fsNote;
   const fsBase = falseStart;
   falseStart = function (rt) {
     fsNote = rt === undefined ? `号砲の ${Math.max(0, game.setDelay - game.phaseTimer).toFixed(2)}秒前に画面に触れました`
@@ -13239,6 +13241,59 @@ animateRunnerPose = function (r, dt) {
   shopBtn.onclick = () => { openArm(); el('arm').value = armPct(custom.arm); show(); };
   const okArm = el('ok').onclick;
   el('ok').onclick = e => { okArm(e); clearTimeout(timer); drop(); };
+}
+</script>
+<script>
+// ===== フライングしたラウンドのやり直し (広告を見た人だけ、1つの大会で1回)。fsAd.ready が true を返すまで何も出ない =====
+// 広告が使えるようになったら fsAd.ready と fsAd.show だけを差し替える。show(done) は見終わったら done(true)、途中でやめたら done(false)
+var fsAd = { ready: () => false, show: done => done(false) };
+{
+  let used = false, again = false;
+  const cup = () => typeof ikuRace !== 'undefined' && ikuRace ? null : gp ? [gpRound, levelName(LEVELS[gpLevel]).replace(' ', ''), ROUNDS[gpRound]] : sotai ? [soRound, ...SO_ROUNDS[soRound].split(' ')] : null;
+  document.head.insertAdjacentHTML('beforeend', `<style>
+#fs-again{position:fixed;inset:0;z-index:95;background:#0009;display:flex;align-items:center;justify-content:center;font-family:var(--gf);text-align:center;touch-action:manipulation}
+#fs-again>div{width:min(560px,86vw);box-sizing:border-box;background:var(--led);border:3px solid #555d66;border-radius:8px;box-shadow:0 5px 12px #000a;padding:16px 20px 18px}
+#fs-again h3{margin:0;font:400 38px/1.2 var(--gf);color:#ff4a3d;text-shadow:0 0 9px #ff4a3d}
+#fs-again .n{color:var(--amb);font-size:15px;margin:4px 0 12px}
+#fs-again .r{border-top:2px solid #555d66;padding-top:12px;color:#fff;font-size:17px;margin-bottom:14px}
+#fs-again .b{display:flex;gap:12px}
+#fs-again button{flex:1;min-height:62px;padding:8px;background:var(--led);border:3px solid #555d66;border-radius:8px;color:#fff;font:400 20px/1.25 var(--gf);text-shadow:0 0 6px currentColor}
+#fs-again button[data-a=ad]{flex:1.5;border-color:var(--amb);color:var(--amb)}
+#fs-again button:disabled{opacity:.45}
+#fs-again small{display:block;font-size:12.5px;color:#fff;text-shadow:none}
+</style>`);
+  const startFs = startMatch;
+  startMatch = function (...a) {
+    document.getElementById('fs-again')?.remove();
+    const r = startFs.apply(this, a), c = cup();
+    if (!again && c && c[0] === 0) used = false;   // 最初のラウンドに戻ったら、新しい大会
+    again = false;
+    return r;
+  };
+  const boardFs = openScoreboard;
+  openScoreboard = function (after, payload) {
+    const c = after && payload && payload.scoreText === 'FS' && !used ? cup() : null;
+    // 最初のラウンドは、広告なしでそのままやり直せるので出さない
+    if (!c || c[0] === 0 || !fsAd.ready()) return boardFs.apply(this, arguments);
+    document.getElementById('fs-again')?.remove();
+    const el = document.createElement('div'); el.id = 'fs-again';
+    el.innerHTML = `<div><h3>FALSE START</h3><div class="n"></div><div class="r">${c[1]} ${c[2]}</div><div class="b"><button data-a="ad">${c[2]}からもう一度<small>広告を見る ・ この大会で1回だけ</small></button><button data-a="end">結果を見る</button></div></div>`;
+    el.querySelector('.n').textContent = fsNoteText();
+    ['pointerdown', 'touchstart', 'keydown'].forEach(t => el.addEventListener(t, e => e.stopPropagation()));
+    const btns = [...el.querySelectorAll('button')];
+    btns[1].onclick = () => { el.remove(); boardFs(after, payload); };
+    btns[0].onclick = () => {
+      btns.forEach(b => b.disabled = true);
+      let once = false;
+      fsAd.show(ok => {
+        if (once) return; once = true;
+        if (ok) { used = again = true; el.remove(); return startMatch(); }
+        btns.forEach(b => b.disabled = false);
+        btns[0].querySelector('small').textContent = '広告を最後まで見ると走れます';
+      });
+    };
+    hideCall(); document.body.append(el);
+  };
 }
 </script>
 </body>
