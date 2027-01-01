@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0101-21170</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0101-21380</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -6960,7 +6960,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '0101-21170';
+const UI_VER = '0101-21380';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8947,7 +8947,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='0101-21170';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='0101-21380';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
@@ -13619,9 +13619,11 @@ var fsAd = { ready: () => false, show: done => done(false) };
     const extra = f.length / GH_HZ - v, goal = f[Math.min(f.length - 1, Math.round(v * GH_HZ))];   // ゴールの0.8秒あとまで入っている
     if (extra < 0.5 || extra > 2) return 'データの長さが合わない';
     if (Math.abs(goal - GOAL[ev]) > 3 && !(ev === 't60' && Math.abs(goal - 60) < 3)) return `ゴールの瞬間の位置が合わない（${goal.toFixed(0)}m）`;
-    let top = 0; for (let i = 6; i < f.length; i++) { if (ev !== 't200' && f[i] < f[i - 1] - 0.3) return '途中で戻っている';   // 200mはカーブで向きが変わる
-      const d = f[i] - f[i - 3]; if (ev !== 't60' || d < 35) top = Math.max(top, d * GH_HZ / 3); }   // 60mはゴールで位置が40m切り替わる
-    return top > 14 ? `最高 ${(top * 3.6).toFixed(0)}km/h は速すぎる` : '';
+    // 一瞬の前への伸び (トルソー) で速く見えないように、1秒間に進んだ距離で見る。60mはゴールで位置が40m切り替わるので、その手前まで
+    const end = ev === 't60' ? Math.round(v * GH_HZ) - 2 : f.length;
+    let top = 0;
+    for (let i = 6; i < end; i++) { if (ev !== 't200' && f[i] < f[i - 1] - 0.3) return '途中で戻っている'; if (i >= 21) top = Math.max(top, f[i] - f[i - 15]); }
+    return top > 14.5 ? `1秒で${top.toFixed(1)}m（${(top * 3.6).toFixed(0)}km/h）は速すぎる` : '';
   };
   window.ghJudge = judge;
   async function open() {
