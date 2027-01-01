@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0101-15020</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0101-16260</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -6474,6 +6474,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
 // 新しい更新はここの一番上に足す
 // 2026-12-31 に今までの分 (id 1〜136) を全部消した。次の id は 139 から
 const NEWS = [
+  { id: 142, date: '1/1', title: 'ご意見ありがとうございます', items: ['半透明の選手（ゴースト）は、レース中の ≡ からオフにできます', '大会では、レベルに合わせて自分の選手も遅くなります', '設定に「よくある質問」を作りました'] },
   { id: 141, date: '1/1', title: '100人突破ありがとう！', items: ['遊んでくれた人が100人を超えました。お礼に1000ピンをプレゼントします', '1/7までにゲームを開くと、プレゼントに届きます'] },
   { id: 140, date: '1/1', title: '段位戦が遊びやすくなりました', items: ['ホームから段位戦に行けるようになりました', '段位ランキングを、全員とフレンドで切り替えられます'] },
   { id: 139, date: '1/1', title: 'リレーのメンバー', items: ['リレーは、選手が4人そろうと出られるようになりました', '1人の選手が走れるのは1区間だけです。同じ名前の選手を2人引いていれば、2人とも走れます'] },
@@ -6959,7 +6960,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '0101-15020';
+const UI_VER = '0101-16260';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8946,7 +8947,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='0101-15020';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='0101-16260';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
@@ -11895,7 +11896,7 @@ window.addEventListener('load', () => {
   const add = (label, fn) => { const b = document.createElement('button'); b.className = 'bkbtn'; b.textContent = label; b.onclick = fn; document.getElementById('set-body').append(b); };
   const t = setInterval(() => {
     if (!document.getElementById('set-body')) return;
-    clearInterval(t); add('ご意見・不具合を送る', fbOpen);
+    clearInterval(t); add('よくある質問・ご意見', () => fbOpen());
     const o = setInterval(() => { if (!online.id) return; clearInterval(o); if (codeOf(online.id) === STAT_OWNER) add('届いたご意見', fbShow); }, 2000);
   }, 1500);
 });
@@ -13406,6 +13407,82 @@ var fsAd = { ready: () => false, show: done => done(false) };
     P.g100 = 1; give('100人突破ありがとう', G100_PIN); saveP(); badges();
   };
   setTimeout(g100, 3500); setInterval(g100, 30000);
+}
+</script>
+<script>
+// ===== 気づきにくい設定と仕組み: レースのメニューと設定にゴーストの切り替え、大会の速さの説明、ご意見の前によくある質問 =====
+{
+  const ghOff = () => ghPick === 'off';
+  const ghLabel = () => `ゴースト：${ghOff() ? 'オフ' : 'オン'}`;
+  const ghFlip = () => {
+    let back = 'me'; try { back = localStorage.getItem('gp3d_ghost_last') || 'me'; } catch (e) {}
+    if (!ghOff()) { back = ghPick; ghPick = 'off'; ghRemove(); } else ghPick = back;
+    try { localStorage.setItem('gp3d_ghost_last', back); localStorage.setItem('gp3d_ghost_pick', ghPick); } catch (e) {}
+  };
+  const menuDraw = drawRaceMenu;
+  drawRaceMenu = function () {
+    menuDraw.apply(this, arguments);
+    const q = rmenu.querySelector('[data-m="q"]');
+    if (q) q.insertAdjacentHTML('beforebegin', `<button data-m="ghost">${ghLabel()}</button>`);
+    const box = rmenu.querySelector('.box'), two = document.createElement('div'); two.className = 'two';
+    const small = ['bgm', 'ghost', 'q', 'meter'].map(k => box && box.querySelector(`[data-m="${k}"]`)).filter(Boolean);
+    if (small.length === 4) { box.prepend(two); two.append(...small); }
+  };
+  const menuPress = rmenu.onclick;
+  rmenu.onclick = e => {
+    const b = e.target.closest('button');
+    if (b && b.dataset.m === 'ghost') { ghFlip(); return drawRaceMenu(); }
+    return menuPress.call(rmenu, e);
+  };
+  window.addEventListener('load', () => {
+    const t = setInterval(() => {
+      const body = document.getElementById('set-body'); if (!body) return;
+      clearInterval(t);
+      const b = document.createElement('button'); b.className = 'bkbtn'; b.textContent = ghLabel();
+      b.onclick = () => { ghFlip(); b.textContent = ghLabel(); };
+      body.append(b);
+      new MutationObserver(() => { b.textContent = ghLabel(); }).observe(setPanel, { attributes: true, attributeFilter: ['style'] });
+    }, 1000);
+  });
+  // 大会は、レベルに合わせて自分の選手の最高速も下げている。出場前の画面で伝える
+  const startNote = startMatch;
+  startMatch = function (...a) {
+    const r = startNote.apply(this, a);
+    if (gp && game.mode === '100m' && game.screen === 'match' && LEVELS[gpLevel].skill < 1 && lobby.firstElementChild) {
+      lobby.firstElementChild.insertAdjacentHTML('afterend', `<div style="font-size:13px;color:#ffb52e">${gpLevel === 0 ? '中学生' : gpLevel < 4 ? '高校生' : 'この大会'}の速さに合わせて、自分の選手も少し遅くなります</div>`);
+    }
+    return r;
+  };
+  const QA = [
+    ['となりを走る半透明の選手を消したい', '自分の自己ベストの走り（ゴースト）です。レース中の右上の ≡ か、設定の「ゴースト」でオフにできます。'],
+    ['大会だとタイムが遅い', '大会のレベルに合わせて、自分の選手も相手も遅くなります。中学・高校の大会は、学生の速さです。世界大会では元の速さで走れます。'],
+    ['動きが重い・カクカクする', 'レース中の右上の ≡ で、画質を「軽い」にできます。スマホの省電力モード（低電力モード）もオフにしてください。'],
+    ['ランキングに名前が出ない', `${RANK_NEED}回完走すると載ります。どの種目でも数えます。`],
+    ['リレーに出られない', '選手が4人そろうと出られます。ガチャか育成で選手を増やしてください。'],
+    ['後半に急に遅くなる', '体力がなくなっています。右上のピッチを、白い枠に合わせてください。速く叩くほど早く疲れます。'],
+    ['音やスタートの声を消したい', '「設定」でBGMとスタートの声をオフにできます。']
+  ];
+  const sendOpen = fbOpen;
+  fbOpen = function () {
+    const box = bkOpen(`<h3>よくある質問</h3><div class="faq">${QA.map(([q, t]) => `<details><summary>${q}</summary><p>${t}</p></details>`).join('')}</div><button class="bkbtn" data-a="no">閉じる</button><button class="bkbtn go" data-a="send">ほかの意見を送る</button>`);
+    box.id = 'faq-box';
+    box.querySelector('[data-a="no"]').onclick = () => box.remove();
+    box.querySelector('[data-a="send"]').onclick = () => { box.remove(); sendOpen(); };
+    box.querySelectorAll('details').forEach(d => d.addEventListener('toggle', () => { if (d.open) box.querySelectorAll('details').forEach(x => { if (x !== d) x.open = false; }); }));
+  };
+  document.head.insertAdjacentHTML('beforeend', `<style>
+#rmenu .two{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#rmenu .two>[data-m]{font-size:16px;margin:0 !important;width:auto !important;padding-left:4px !important;padding-right:4px !important;white-space:nowrap}
+#faq-box>div{width:min(560px,92vw)}
+#faq-box .faq{max-height:56vh;overflow-y:auto;text-align:left;touch-action:pan-y pan-x;margin-bottom:8px;-webkit-overflow-scrolling:touch}
+#faq-box details{border-bottom:1px solid #3a4048}
+#faq-box summary{padding:9px 4px;font-size:15px;color:#fff;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:10px}
+#faq-box summary::-webkit-details-marker{display:none}
+#faq-box summary:after{content:"＋";color:var(--amb)}
+#faq-box details[open] summary:after{content:"－"}
+#faq-box details[open] summary{color:var(--amb)}
+#faq-box p{margin:0;padding:0 4px 10px;font-size:14px;line-height:1.7;color:#cfd6dd}
+</style>`);
 }
 </script>
 </body>
