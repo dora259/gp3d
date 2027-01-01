@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0101-14510</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0101-15020</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -4492,7 +4492,11 @@ function bgmLabel() {
 }
 function loadAudio(file, ctx, done, failed) {
   const retry = () => setTimeout(failed, 8000);
-  fetch(file).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(data => ctx.decodeAudioData(data, done, retry)).catch(retry);
+  const load = (f, ng) => fetch(f).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(data => ctx.decodeAudioData(data, done, ng)).catch(ng);
+  // 曲は軽い m4a を使う。読めない端末だけ、元の mp3 に切り替える
+  const light = file.replace(/\.mp3$/, '.m4a');
+  let fell = false;
+  load(light, light === file ? retry : () => { if (!fell) { fell = true; load(file, retry); } });
 }
 // 大会の予選・準決勝・決勝の曲。semiOn は流している曲のファイル名 (無ければ空)
 let semiBuf = null, semiLoading = '', semiPos = 0, semiOn = '', semiName = '';
@@ -6955,7 +6959,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '0101-14510';
+const UI_VER = '0101-15020';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8942,7 +8946,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='0101-14510';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='0101-15020';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
