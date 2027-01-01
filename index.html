@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0101-13330</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0101-14510</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -6470,6 +6470,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
 // 新しい更新はここの一番上に足す
 // 2026-12-31 に今までの分 (id 1〜136) を全部消した。次の id は 139 から
 const NEWS = [
+  { id: 141, date: '1/1', title: '100人突破ありがとう！', items: ['遊んでくれた人が100人を超えました。お礼に1000ピンをプレゼントします', '1/7までにゲームを開くと、プレゼントに届きます'] },
   { id: 140, date: '1/1', title: '段位戦が遊びやすくなりました', items: ['ホームから段位戦に行けるようになりました', '段位ランキングを、全員とフレンドで切り替えられます'] },
   { id: 139, date: '1/1', title: 'リレーのメンバー', items: ['リレーは、選手が4人そろうと出られるようになりました', '1人の選手が走れるのは1区間だけです。同じ名前の選手を2人引いていれば、2人とも走れます'] },
   { id: 138, date: '1/1', title: 'フレンドランキング', items: ['ランキングに「フレンド」を追加しました。自分とフレンドだけで順位をくらべられます'] },
@@ -6954,7 +6955,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '0101-13330';
+const UI_VER = '0101-14510';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8941,7 +8942,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='0101-13330';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='0101-14510';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
@@ -13390,6 +13391,17 @@ var fsAd = { ready: () => false, show: done => done(false) };
 #yari .dtab{display:flex;gap:6px;margin:4px 0}
 #yari .dtab .yb{flex:1;margin:0;padding:7px 4px}
 </style>`);
+}
+</script>
+<script>
+// ===== 100人突破のお礼: 1/7まで、1人1回 =====
+{
+  const G100_PIN = 1000, G100_END = Date.UTC(2027, 0, 7, 15);   // 日本時間 1/8 0:00 まで
+  const g100 = () => {
+    if (P.g100 || !PF.name || Date.now() >= G100_END) return;
+    P.g100 = 1; give('100人突破ありがとう', G100_PIN); saveP(); badges();
+  };
+  setTimeout(g100, 3500); setInterval(g100, 30000);
 }
 </script>
 </body>
