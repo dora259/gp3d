@@ -14,16 +14,22 @@ concurrency:
 jobs:
   board:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 330
     steps:
       - uses: actions/checkout@v4
-      - run: python3 tools/board.py out
+      # 予約は遅れたり抜けたりするので、1回の実行の中で15分ごとに5時間作り直す。次の予約が動いたら、そちらに交代する
       # 履歴を残さず、毎回まるごと置き換える
       - run: |
-          cd out
-          git init -q -b board
-          git config user.name board
-          git config user.email board@users.noreply.github.com
-          git add -A
-          git commit -qm board
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" board
+          for n in $(seq 1 20); do
+            rm -rf out
+            if python3 tools/board.py out; then
+              ( cd out
+                git init -q -b board
+                git config user.name board
+                git config user.email board@users.noreply.github.com
+                git add -A
+                git commit -qm board
+                git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" board ) || echo "push failed"
+            fi
+            sleep 900
+          done
