@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0102-02120</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0102-02360</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -5688,9 +5688,14 @@ const drawPace = renderer.render;
 renderer.render = (s, c) => {
   const now = performance.now();
   if (game.screen === 'match' && (game.phase === 'running' || game.phase === 'marks' || game.phase === 'set') && now - lastAt < 200) {
+    const pre = game.phase !== 'running', need = pre ? 30 : 90;
     frames++; if (now - lastAt > 22) slow++;
-    if (frames >= 90) {
-      if (slow > 30 && ratio > 1.25) { ratio = Math.max(1.25, ratio - 0.25); renderer.setPixelRatio(ratio); renderer.setSize(window.innerWidth, window.innerHeight); }
+    if (frames >= need && (pre || game.time > 3)) {
+      const low = Math.min(1.1, window.devicePixelRatio || 1);
+      if (slow > frames / 3 && ratio > low) {
+        ratio = Math.max(low, ratio - (pre ? 0.4 : 0.25)); renderer.setPixelRatio(ratio); renderer.setSize(window.innerWidth, window.innerHeight);
+        try { localStorage.setItem('gp3d_ratio', JSON.stringify({ d: new Date().toDateString(), r: ratio })); } catch (e) {}
+      }
       frames = slow = 0;
     }
   }
@@ -6963,7 +6968,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '0102-02120';
+const UI_VER = '0102-02360';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8950,7 +8955,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='0102-02120';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='0102-02360';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
@@ -10019,7 +10024,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   const ctx = c.getContext('2d'), tex = new THREE.CanvasTexture(c);
   const face = new THREE.Mesh(new THREE.PlaneGeometry(3.36, 0.63), new THREE.MeshBasicMaterial({ map: tex }));
   face.position.set(0, 0.66, 0.172); g.add(face); // 画面はカメラ側(+z)を向く
-  let shown = '';
+  let shown = '', painted = 0;
   const paint = text => {
     if (text === shown) return;
     shown = text;
@@ -10038,7 +10043,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>
     g.position.set((m60 ? TRACK_FINISH_X : 42.2) - 4, 0, CURVE_RADIUS - 1.9); // 手前の端がレーンにかからない位置
     const done = game.runners.map(r => r.finishTime).filter(Boolean);
     const t = game.screen !== 'match' || game.phase === 'marks' || game.phase === 'set' ? 0 : done.length ? Math.min(...done) : game.time || 0;
-    paint(t.toFixed(2));
+    const run = game.screen === 'match' && game.phase === 'running' && !done.length, at = performance.now();
+    if (!run || (at - painted > 66 && Math.abs(cam.position.x - g.position.x) < 60 && Math.abs(cam.position.z - g.position.z) < 60)) { painted = at; paint(t.toFixed(2)); }
     drawTimer(s, cam);
   };
 })();
@@ -10198,7 +10204,10 @@ showPick = function () { danPickShow(); drawPick(); };
 pickBtn.addEventListener('click', () => { if (dpick) { dpick = false; drawPick(); } });
 
 // 画質: 画面の細かさを上げる (重い端末では自動で少し下げる)
-const fineRatio = () => Math.min(window.devicePixelRatio || 1, lite ? 0.85 : 2);
+const fineRatio = () => {
+  let cap = 2; try { const v = JSON.parse(localStorage.getItem('gp3d_ratio')); if (v && v.d === new Date().toDateString() && v.r >= 1) cap = v.r; } catch (e) {}
+  return Math.min(window.devicePixelRatio || 1, lite ? 0.85 : cap);
+};
 applyQuality = function () {
   ratio = fineRatio();
   renderer.setPixelRatio(ratio); renderer.setSize(window.innerWidth, window.innerHeight);
@@ -13865,6 +13874,30 @@ ${touch ? '' : '#dip-guide i{display:none !important}'}
     const r = startWarm.apply(this, arguments);
     sweep(); warm = game.screen === 'match' ? 3 : 0;
     return r;
+  };
+}
+</script>
+<script>
+// ===== 走っている間の書き直しを減らす: 同じ文字は書き直さない / 左上のタイムは1秒に30回まで =====
+{
+  const text = Object.getOwnPropertyDescriptor(Node.prototype, 'textContent');
+  const calm = (el, gap) => {
+    if (!el || el.__calm) return;
+    el.__calm = true; let at = 0;
+    Object.defineProperty(el, 'textContent', { configurable: true, get() { return text.get.call(this); }, set(v) {
+      v = String(v); if (text.get.call(this) === v) return;
+      if (gap && game.screen === 'match' && game.phase === 'running' && game.player && !game.player.finished) { const now = performance.now(); if (now - at < gap) return; at = now; }
+      text.set.call(this, v);
+    } });
+  };
+  calm(document.getElementById('hud-timer'), 30);
+  ['hud-rank-or-dist', 'hud-speed'].forEach(id => calm(document.getElementById(id)));
+  const meterCalm = drawMeter;
+  drawMeter = function () {
+    const stam = C.stam;
+    C.stam = Math.round(stam * 100) / 100;   // 棒は1%きざみで動かす
+    try { meterCalm.apply(this, arguments); } finally { C.stam = stam; }
+    if (kmeter && !kmeter.__calm) { kmeter.__calm = true; kmeter.querySelectorAll('em').forEach(e => calm(e)); }
   };
 }
 </script>
