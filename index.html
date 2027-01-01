@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0101-21380</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0101-23280</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -2008,6 +2008,7 @@ window.addEventListener('pointerdown', () => sfx.init(), { once: true });
       if (!relay) text(`${game.wind >= 0 ? '+' : ''}${game.wind.toFixed(1)}`, 580, 80, '#fff');
       const rec = getRecords(), pb = relay ? rec.pbR : event === '150m' ? rec.pb150 : event === '200m' ? rec.pb200 : event === '110mH' ? rec.pb110h : event === '60m' ? rec.pb60 : event === '100m' ? rec.pb100m : rec.pbLJ;
       text(`PB ${pb ? pb.toFixed(2) : '--'}`, 745, 45, '#fff', 24, 'right');
+      if (game.mode === '100m' && game.reactionTime && rows.some(r => r[5])) text(`反応 ${game.reactionTime.toFixed(3)}`, 745, 109, GRN, 24, 'right');
       c.fillStyle = '#555d66'; c.fillRect(130, 118, 628, 3);
       rows.forEach((r, i) => {
         const y = 147 + i * 31, col = AMB;
@@ -6960,7 +6961,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '0101-21380';
+const UI_VER = '0101-23280';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8947,7 +8948,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='0101-21380';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='0101-23280';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
@@ -13676,6 +13677,32 @@ var fsAd = { ready: () => false, show: done => done(false) };
   document.head.insertAdjacentHTML('beforeend', `<style>
 #guard-box>div{width:min(620px,94vw)}#guard-box .tabs .bkbtn{padding:5px 9px;margin:2px}#guard-box .fblist{max-height:48vh}
 #guard-box .fblist p{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#guard-box .fblist small{flex:1;min-width:120px;color:#7dff8a}#guard-box .fblist p.bad small{color:#ff8a7a}#guard-box .fblist .bkbtn{padding:4px 12px;margin:0}
+</style>`);
+}
+</script>
+<script>
+// ===== リアクションタイムを、走り出した直後 (左上) に3秒出す。結果の電光掲示板には drawVision で書く =====
+{
+  const chip = document.createElement('div');
+  chip.id = 'hud-rt'; chip.style.display = 'none';
+  document.querySelector('#hud2').appendChild(chip);
+  const rtText = v => `反応 ${v.toFixed(3)}`;
+  let hideAt = 0;
+  const reactRt = react;
+  react = function () {
+    const first = game.reactionTime === null;
+    reactRt.apply(this, arguments);
+    if (!first || game.reactionTime === null || game.mode !== '100m' || game.phase !== 'running') return;
+    chip.textContent = rtText(game.reactionTime); chip.style.display = ''; hideAt = performance.now() + 3000;
+  };
+  const animateRt = animate;
+  animate = function (now) {
+    animateRt(now);
+    if (hideAt && (performance.now() > hideAt || game.reactionTime === null || game.screen !== 'match')) { hideAt = 0; chip.style.display = 'none'; }
+  };
+  document.head.insertAdjacentHTML('beforeend', `<style>
+#screen-match #hud2 .tm{box-shadow:none}
+#screen-match #hud2 #hud-rt{order:3;background:#0b1220ee;color:#fff;font:700 13px/1 -apple-system,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums;padding:5px 8px;margin-top:2px;border-left:4px solid #7dff8a}
 </style>`);
 }
 </script>
