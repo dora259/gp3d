@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0101-17100</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0101-17370</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -6960,7 +6960,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '0101-17100';
+const UI_VER = '0101-17370';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8947,7 +8947,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='0101-17100';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='0101-17370';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
@@ -9850,7 +9850,8 @@ function danBoardHtml() {
   if (!danRows.length) return body + '<div class="ys">まだ誰もいません。段位戦を1回走ると載ります</div>';
   const row = (v, i) => `<div class="yr ${v.id === online.id ? 'me' : ''}"><em class="no">${i + 1}</em><span>${esc(v.name)} <small>${v.pref}</small></span><i style="color:${DAN[v.r][4]}">${DAN[v.r][0]}</i><b>${v.p}pt</b></div>`;
   const mine = danRows.findIndex(v => v.id === online.id);
-  return body + danRows.slice(0, 50).map(row).join('') + (mine >= 50 ? row(danRows[mine], mine) : '');
+  const sum = `<div class="dsum">全${danRows.length}人中　${mine >= 0 ? `<b>${mine + 1}位</b>` : 'まだ載っていません'}</div>`;
+  return body + sum + danRows.slice(0, 100).map(row).join('') + (mine >= 100 ? row(danRows[mine], mine) : '');
 }
 const danPlain = danHtml;
 danHtml = () => danPlain() + danBoardHtml();
@@ -13393,6 +13394,7 @@ var fsAd = { ready: () => false, show: done => done(false) };
 #yari .dtop{display:flex;gap:8px;align-items:stretch}
 #yari .dtop>.yr{flex:1.2;margin:4px 0;min-width:0}
 #yari .dtop>.yb{flex:1;width:auto !important;margin:4px 0 !important}
+#yari .dsum{text-align:center;color:#fff;font-size:15px;padding:3px 0}#yari .dsum b{color:var(--grn);font-weight:400;font-size:19px}
 #yari .dtab{display:flex;gap:6px;margin:4px 0}
 #yari .dtab .yb{flex:1;margin:0;padding:7px 4px}
 </style>`);
