@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0101-23280</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0102-01520</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -5687,7 +5687,7 @@ renderer.setPixelRatio(ratio); renderer.setSize(window.innerWidth, window.innerH
 const drawPace = renderer.render;
 renderer.render = (s, c) => {
   const now = performance.now();
-  if (game.screen === 'match' && game.phase === 'running' && now - lastAt < 200) {
+  if (game.screen === 'match' && (game.phase === 'running' || game.phase === 'marks' || game.phase === 'set') && now - lastAt < 200) {
     frames++; if (now - lastAt > 22) slow++;
     if (frames >= 90) {
       if (slow > 30 && ratio > 1.25) { ratio = Math.max(1.25, ratio - 0.25); renderer.setPixelRatio(ratio); renderer.setSize(window.innerWidth, window.innerHeight); }
@@ -6405,7 +6405,7 @@ const HELP = [
     ['走る', '画面のどこでもタップ。1回のタップが1歩。タップが止まると減速する'],
     ['ピッチ', '1秒あたりのタップ数（右上のメーター。白い枠が適正）。型ごとの適正に合わせるのが一番速い<br>バランス5.0／前半5.1／後半4.9／ピッチ型5.5／ストライド型4.5'],
     ['体力', '右上のメーター。適正より速く刻むと早く減り、少なくなると失速する'],
-    ['トルソー', '100mとリレー4走のゴール直前に、指2本で長押し'],
+    ['トルソー', 'ゴール直前に、左右の親指を同時に置いて長押し（リレーは4走だけ）。胸を突き出して、タイムが少し縮む'],
     ['上スライド', 'ハードルの踏切、走幅跳の踏切、バトンパス'],
     ['重いとき', '重い・カクつくときは、省電力モード（iPhoneは低電力モード）をオフにしてください'],
     ['画面の向き', '画面の向きのロック中でも、スマホの上側を左にして持てば横で遊べます'],
@@ -6475,6 +6475,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
 // 新しい更新はここの一番上に足す
 // 2026-12-31 に今までの分 (id 1〜136) を全部消した。次の id は 139 から
 const NEWS = [
+  { id: 143, date: '1/2', title: 'トルソーの合図を作りました', items: ['ゴール前に、トルソーを出すタイミングを画面で教えます', 'レース中の ≡ か設定から「トルソーの合図」をオンにすると出ます', 'ナイストルソーを3回決めると、合図は出なくなります'] },
   { id: 142, date: '1/1', title: 'ご意見ありがとうございます', items: ['半透明の選手（ゴースト）は、レース中の ≡ からオフにできます', '大会では、レベルに合わせて自分の選手も遅くなります', '設定に「よくある質問」を作りました'] },
   { id: 141, date: '1/1', title: '100人突破ありがとう！', items: ['遊んでくれた人が100人を超えました。お礼に1000ピンをプレゼントします', '1/7までにゲームを開くと、プレゼントに届きます'] },
   { id: 140, date: '1/1', title: '段位戦が遊びやすくなりました', items: ['ホームから段位戦に行けるようになりました', '段位ランキングを、全員とフレンドで切り替えられます'] },
@@ -6961,7 +6962,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '0101-23280';
+const UI_VER = '0102-01520';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8948,7 +8949,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='0101-23280';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='0102-01520';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
@@ -13465,6 +13466,7 @@ var fsAd = { ready: () => false, show: done => done(false) };
   };
   const QA = [
     ['となりを走る半透明の選手を消したい', '自分の自己ベストの走り（ゴースト）です。レース中の右上の ≡ か、設定の「ゴースト」でオフにできます。'],
+    ['トルソーのやり方が分からない', 'ゴールの直前（残り4mくらい）で、左右の親指を同時に画面に置いて長押しします。早すぎると逆に遅くなります。リレーは4走だけです。レース中の右上の ≡ か設定で「トルソーの合図」をオンにすると、出すタイミングが画面に出ます。'],
     ['大会だとタイムが遅い', '大会のレベルに合わせて、自分の選手も相手も遅くなります。中学・高校の大会は、学生の速さです。世界大会では元の速さで走れます。'],
     ['最初の選手は強くなりますか？', '最初の選手の能力は変わりません。「育成」で高校3年間育てるか、ガチャで引くと、強い選手が手に入ります。左上のLv.はプレイヤーのレベルで、上がるとピンやスパイクがもらえます。'],
     ['動きが重い・カクカクする', 'レース中の右上の ≡ で、画質を「軽い」にできます。スマホの省電力モード（低電力モード）もオフにしてください。'],
@@ -13704,6 +13706,119 @@ var fsAd = { ready: () => false, show: done => done(false) };
 #screen-match #hud2 .tm{box-shadow:none}
 #screen-match #hud2 #hud-rt{order:3;background:#0b1220ee;color:#fff;font:700 13px/1 -apple-system,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums;padding:5px 8px;margin-top:2px;border-left:4px solid #7dff8a}
 </style>`);
+}
+</script>
+<script>
+// ===== トルソーの合図。うまく決まった回数が3回になるまで、ゴール前に出す。結果 (ナイス / 早すぎた) は毎回出す。最初はオフで、≡ と設定からオンにする =====
+{
+  const touch = navigator.maxTouchPoints > 0 || 'ontouchstart' in window;
+  const box = document.createElement('div');
+  box.id = 'dip-guide'; box.style.display = 'none';
+  box.innerHTML = '<p></p><i class="l">長押し</i><i class="r">長押し</i>';
+  document.getElementById('screen-match').appendChild(box);
+  const msg = box.querySelector('p');
+  let was = '', saidAt = 0, said = '';
+  let hide = true; try { hide = localStorage.getItem('gp3d_dip_guide') !== 'on'; }   // 最初はオフ。見たい人だけオンにする
+  catch (e) {}
+  const label = () => `トルソーの合図：${hide ? 'オフ' : 'オン'}`;
+  const flip = () => { hide = !hide; try { localStorage.setItem('gp3d_dip_guide', hide ? 'off' : 'on'); } catch (e) {} };
+  // レースの ≡ と設定の両方から切り替える
+  const menuDip = drawRaceMenu;
+  drawRaceMenu = function () {
+    menuDip.apply(this, arguments);
+    const two = rmenu.querySelector('.two'), q = rmenu.querySelector('[data-m="q"]');
+    const html = `<button data-m="dip" style="grid-column:1/-1">${label()}</button>`;
+    if (two) two.insertAdjacentHTML('beforeend', html); else if (q) q.insertAdjacentHTML('beforebegin', html);
+  };
+  const pressDip = rmenu.onclick;
+  rmenu.onclick = e => {
+    const b = e.target.closest('button');
+    if (b && b.dataset.m === 'dip') { flip(); return drawRaceMenu(); }
+    return pressDip.call(rmenu, e);
+  };
+  window.addEventListener('load', () => {
+    const t = setInterval(() => {
+      const body = document.getElementById('set-body'); if (!body) return;
+      clearInterval(t);
+      const b = document.createElement('button'); b.className = 'bkbtn'; b.textContent = label();
+      b.onclick = () => { flip(); b.textContent = label(); };
+      body.append(b);
+      new MutationObserver(() => { b.textContent = label(); }).observe(setPanel, { attributes: true, attributeFilter: ['style'] });
+    }, 1100);
+  });
+  const show = (key, text) => { if (key === was) return; was = key; box.style.display = key ? '' : 'none'; box.className = key; msg.textContent = text || ''; };
+  const dipGuide = dip;
+  dip = function () {
+    const before = C.dipped, v = game.player.vx;
+    dipGuide.apply(this, arguments);
+    if (!before && C.dipped) { said = game.player.vx < v ? 'ng' : 'ok'; saidAt = performance.now(); }
+  };
+  const animateDip = animate;
+  animate = function (now) {
+    animateDip(now);
+    const p = game.player;
+    if (hide || game.screen !== 'match' || game.mode !== '100m' || !p) { saidAt = 0; return show(''); }
+    if (saidAt && performance.now() - saidAt < 1300) return show(said, said === 'ok' ? 'ナイストルソー！' : 'トルソーが早すぎた');
+    saidAt = 0;
+    const gap = TRACK_FINISH_X - p.x;
+    if (game.phase !== 'running' || p.finished || C.dipped || gap <= 0 || gap > 25 || (relay && p.legNo < 3) || (P.n.dips || 0) >= 3) return show('');
+    // 見てから指を置くまでと、長押しの0.18秒に進む分だけ早く合図する
+    if (gap > 3 + p.vx * 0.33) show('soon', touch ? 'もうすぐゴール　合図で指2本を長押し' : 'もうすぐゴール　合図でスペースキー');
+    else show('go', touch ? '今！ 指2本で長押し' : '今！ スペースキー');
+  };
+  document.head.insertAdjacentHTML('beforeend', `<style>
+#dip-guide{position:absolute;inset:0;z-index:25;pointer-events:none;font-family:var(--gf)}
+#dip-guide p{position:absolute;left:50%;top:64px;transform:translateX(-50%);margin:0;white-space:nowrap;background:#0a0d0af0;border:3px solid #555d66;border-radius:8px;padding:5px 14px;font-size:17px;color:#fff}
+#dip-guide.go p{font-size:24px;color:#111;background:#ffb52e;border-color:#ffb52e}
+#dip-guide.ok p{font-size:22px;color:#7dff8a;border-color:#7dff8a}
+#dip-guide.ng p{font-size:20px;color:#ff8a7a;border-color:#ff8a7a}
+#dip-guide i{display:none;position:absolute;bottom:34px;width:92px;height:92px;box-sizing:border-box;border:4px dashed #fff;border-radius:50%;align-items:center;justify-content:center;font-style:normal;font-size:16px;color:#fff;background:#0a0d0a80}
+#dip-guide.soon i,#dip-guide.go i{display:flex}
+#dip-guide.go i{border:5px solid #ffb52e;color:#111;background:#ffb52ee6}
+#dip-guide i.l{left:calc(40px + var(--sal,0px))}#dip-guide i.r{right:calc(40px + var(--sar,0px))}
+${touch ? '' : '#dip-guide i{display:none !important}'}
+</style>`);
+}
+</script>
+<script>
+// ===== スタート直後の重さ対策 =====
+{
+  // 1. 走り終えた選手の形や絵をGPUから消す (消さないと、走るたびに溜まって重くなる)。今の場面で使っている物は残す
+  const gone = new Set(), sceneRemove = scene.remove;
+  scene.remove = function (...o) { o.forEach(x => x && x.parent === scene && gone.add(x)); return sceneRemove.apply(this, o); };
+  const TEX = ['map', 'alphaMap', 'normalMap', 'roughnessMap', 'emissiveMap', 'bumpMap'];
+  const parts = (root, geo, tex) => root.traverse(m => {
+    if (m.geometry) geo.add(m.geometry);
+    (Array.isArray(m.material) ? m.material : [m.material]).forEach(x => x && TEX.forEach(k => x[k] && tex.add(x[k])));
+  });
+  const sweep = () => {
+    if (!gone.size) return;
+    const geo = new Set(), tex = new Set(), useGeo = new Set(), useTex = new Set();
+    gone.forEach(o => { if (!o.parent) parts(o, geo, tex); });
+    gone.clear(); parts(scene, useGeo, useTex);
+    geo.forEach(g => useGeo.has(g) || g.dispose());
+    tex.forEach(t => useTex.has(t) || t.dispose());
+  };
+  // 2. まだ画面に映っていない選手や手の形も、位置についた時に一度描いてGPUへ送っておく。すぐ上から描き直すので、画面には出ない
+  let warm = 0;
+  const drawWarm = renderer.render;
+  const warmScene = (sc, c) => {
+    const back = [];
+    const set = (m, k, v) => { if (m[k] !== v) { back.push([m, k, m[k]]); m[k] = v; } };
+    sc.traverse(m => { if (m.isMesh) set(m, 'frustumCulled', false); });
+    [...game.runners, ...(game.nexts || [])].forEach(r => r.root && r.root.parent && r.root.traverse(m => { if (!m.isLight) set(m, 'visible', true); }));
+    try { drawWarm.call(renderer, sc, c); } finally { back.reverse().forEach(([m, k, v]) => { m[k] = v; }); }
+  };
+  renderer.render = function (sc, c) {
+    if (warm && sc === scene && game.screen === 'match' && --warm === 0) warmScene(sc, c);
+    return drawWarm.apply(this, arguments);
+  };
+  const startWarm = startMatch;
+  startMatch = function () {
+    const r = startWarm.apply(this, arguments);
+    sweep(); warm = game.screen === 'match' ? 3 : 0;
+    return r;
+  };
 }
 </script>
 </body>
