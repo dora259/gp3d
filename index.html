@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0101-01400</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0101-11370</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -4066,7 +4066,8 @@ control = function (p, dt) {
 const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`);
 let PF = { name: '', club: '' };
 try { Object.assign(PF, JSON.parse(localStorage.getItem('tfgp_profile')) || {}); } catch (e) {}
-const rankAt = () => { const k = rankScope; rankScope = 'all'; const i = rankRows('t100').findIndex(r => r.me); rankScope = k; return i < 0 ? 999 : i + 1; };
+const rankAt = () => { if (window.TFGP_ONLINE && !online.rows.length) return 999; const k = rankScope;   // ランキングを読むまでは順位なし
+  rankScope = 'all'; const i = rankRows('t100').findIndex(r => r.me); rankScope = k; return i < 0 ? 999 : i + 1; };
 const level = () => Math.floor(Math.sqrt(P.exp / 60)) + 1;
 // World Athletics Scoring Tables 2025 (男子) の得点を2次式で表した係数
 const SCORE = { t100: [24.642211664166098, -837.7135408530303, 7119.3125116789015], t200: [5.083329625804254, -360.8260380705033, 6403.154333221377],
@@ -6941,7 +6942,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '0101-01400';
+const UI_VER = '0101-11370';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8926,15 +8927,19 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='0101-01400';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='0101-11370';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
 const netFetch = window.fetch.bind(window);
-const CARD_FULL = 7 * 86400000, CARD_FRIEND = 10 * 60000, CARD_BOX = 18000, CARD_ON = 25000, CARD_RETRY = 6 * 3600000, BOARD_TTL = 10 * 60000;
+const CARD_FULL = 7 * 86400000, CARD_FRIEND = 10 * 60000, CARD_BOX = 18000, CARD_ON = 25000, CARD_RETRY = 3600000, BOARD_TTL = 10 * 60000;
 const BOARD = /^\/(ranking|rooms\/(t60-board|t150-board|dan-board|iku-board|meet-rec|season-\d{6}))(\/([\w-]+))?\.json$/;
 let cc = null, ccBusy = null, ccFresh = false, ccStored = false;
-const ccTried = {}, boards = {};
+const boards = {}, flying = {};
+// 名前を決める前と、ホーム画面に追加する案内を出している間は、ほかの人のデータを読まない
+const netIdle = () => !PF.name || !!document.getElementById('install-gate');
+// 全員分のカードがいるのは、ランキングを開いている間だけ
+const wantAll = () => rankPanel.style.display === 'block' || (typeof netPanel !== 'undefined' && netPanel.style.display === 'block');
 const getJson = async path => { const r = await netFetch(`${online.base}/${path}.json`, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); return r.json(); };
 const jsonRes = v => new Response(JSON.stringify(v), { status: 200, headers: { 'Content-Type': 'application/json' } });
 const keep = async (key, v) => { try { await (await caches.open('tfgp-cards')).put(key, jsonRes(v)); } catch (e) {} };
@@ -8974,10 +8979,12 @@ async function ping(card) {
 async function ccLoad(fresh) {
   if (!ccStored) { ccStored = true; const s = await kept('/tfgp-cards.json'); if (s && s.all && !cc) cc = s; }
   const now = Date.now();
-  if (!cc || cc.me !== online.id || now - cc.at > CARD_FULL) {
+  if (!cc || cc.me !== online.id) cc = { me: online.id, at: 0, fat: 0, all: {}, box: {} };
+  if (wantAll() && now - cc.at > CARD_FULL) {
     const r = await netFetch(online.base + '/cards.json', { cache: 'no-store' });
     if (!r.ok) return r;
-    cc = { me: online.id, at: now, fat: now, all: await r.json() || {}, box: {} };
+    cc = { me: online.id, at: now, fat: now, all: await r.json() || {}, box: {}, tried: {} };
+    Object.keys(cc.all).forEach(id => { if (!(cc.all[id] || {}).d2) cc.tried[id] = now; });
     await ccInbox();
     ccSave(); return null;
   }
@@ -8994,11 +9001,23 @@ async function ccLoad(fresh) {
   }
   return null;
 }
+const ccGet = () => {
+  if (!ccBusy) { ccBusy = ccLoad(ccFresh).finally(() => { ccBusy = null; }); ccFresh = false; }
+  return ccBusy;
+};
+// 1人分のカード。手元になければ、その人の分だけ読む
+async function ccCard(id) {
+  if (!validId(id)) return {};
+  const tried = cc.tried || (cc.tried = {});
+  if (!(cc.all[id] && cc.all[id].d2) && !(Date.now() - tried[id] < CARD_RETRY)) { tried[id] = Date.now(); await ccOne(id); }
+  return cc.all[id] || {};
+}
 // ランキングに、まだ読んでいない人がいたら、その人の分だけ読む
 async function ccRows(rows) {
-  if (!cc) return;
-  const now = Date.now();
-  const need = Object.keys(rows || {}).filter(id => validId(id) && !(cc.all[id] && cc.all[id].d2) && !(now - ccTried[id] < CARD_RETRY));
+  if (!cc || (wantAll() && Date.now() - cc.at > CARD_FULL)) { await ccGet(); if (cc) cards = cc.all; }
+  if (!cc || !cc.at) return;
+  const now = Date.now(), ccTried = cc.tried || (cc.tried = {});
+  const need = Object.keys(rows || {}).filter(id => validId(id) && !(cc.all[id] && cc.all[id].d2) && !(now - ccTried[id] < CARD_RETRY)).slice(0, 60);
   if (!need.length) return;
   need.forEach(id => { ccTried[id] = now; });
   await ccMany(need);
@@ -9024,8 +9043,8 @@ window.fetch = async (url, opt) => {
   if (!online.base || !u.startsWith(online.base)) return netFetch(url, opt);
   const path = u.slice(online.base.length).split('?')[0];
   if (method === 'GET' && u === online.base + '/cards.json') {
-    if (!ccBusy) { ccBusy = ccLoad(ccFresh).finally(() => { ccBusy = null; }); ccFresh = false; }
-    const bad = await ccBusy;
+    if (netIdle()) return jsonRes(online.id ? { [online.id]: { own: 1 } } : {});
+    const bad = await ccGet();
     return bad ? bad.clone() : jsonRes(cc.all);
   }
   const own = path.match(/^\/cards\/([\w-]+)\.json$/);
@@ -9042,14 +9061,20 @@ window.fetch = async (url, opt) => {
   if (method === 'GET') {
     // 通信チェックと部分的な読み込みは、いつもサーバーから読む
     if (!whole || /[?&](shallow|orderBy)=/.test(u) || (typeof netPanel !== 'undefined' && netPanel.style.display === 'block')) return netFetch(url, opt);
-    const b = boards[key] || (boards[key] = await kept(key));
-    const ttl = m[1] === 'ranking' && rankPanel.style.display === 'block' ? 5 * 60000 : BOARD_TTL;
-    if (b && b.me === online.id && b.rows && Date.now() - b.at < ttl) { await ccFriendRows(m[1], u, b); await ccRows(b.rows); return jsonRes(b.rows); }
-    const res = await netFetch(url, opt);
-    if (res.ok) {
-      try { const rows = await res.clone().json(); boards[key] = { me: online.id, at: Date.now(), rows }; keep(key, boards[key]); await ccRows(rows); } catch (e) {}
-    }
-    return res;
+    if (netIdle()) return jsonRes({});
+    // 同じものを同時に何度も読まない
+    if (!flying[key]) flying[key] = (async () => {
+      const b = boards[key] || (boards[key] = await kept(key));
+      const ttl = m[1] === 'ranking' && rankPanel.style.display === 'block' ? 5 * 60000 : BOARD_TTL;
+      if (b && b.me === online.id && b.rows && Date.now() - b.at < ttl) { await ccFriendRows(m[1], u, b); await ccRows(b.rows); return null; }
+      const res = await netFetch(url, opt);
+      if (!res.ok) return res;
+      const rows = await res.json();
+      boards[key] = { me: online.id, at: Date.now(), rows }; keep(key, boards[key]); await ccRows(rows);
+      return null;
+    })().finally(() => { delete flying[key]; });
+    const bad = await flying[key];
+    return bad ? bad.clone() : jsonRes(boards[key].rows);
   }
   const res = await netFetch(url, opt);
   // 自分の分を書いたら、手元の控えにも反映する
@@ -9093,6 +9118,24 @@ frPanel.onclick = async e => {
     }
   }
   return pressLocal.call(frPanel, { target: e.target, stopPropagation() {}, preventDefault() {} });
+};
+// 「さがす」の一覧は、全員分がなければ60人分だけ読む
+const findPress = frPanel.onclick;
+let findAt = 0;
+frPanel.onclick = e => {
+  const out = findPress.call(frPanel, e), b = e.target.closest('button');
+  if (b && b.dataset.t === 'find' && cc && !cc.at && Date.now() - findAt > CARD_FRIEND) {
+    findAt = Date.now();
+    netFetch(`${online.base}/cards.json?orderBy=${encodeURIComponent('"$key"')}&limitToFirst=60`, { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).then(async list => {
+      // フレンドの読み込みが終わってから足す (先に足すと上書きされて消える)
+      for (let i = 0; i < 40 && frBusy; i++) await new Promise(r => setTimeout(r, 200));
+      if (!list) return;
+      P.blocked.forEach(x => delete list[x.id]);
+      Object.entries(list || {}).forEach(([id, v]) => { if (v && id !== online.id && !cc.all[id]) { ['name', 'club'].forEach(k => { if (v[k] && ngHit(v[k])) v[k] = '***'; }); cc.all[id] = v; cards[id] = v; } });
+      drawFriends();
+    }).catch(() => {});
+  }
+  return out;
 };
 // フレンド画面を開いたときは、新しい申請が分かるように読み直す
 const netLoadCards = loadCards;
@@ -9735,6 +9778,11 @@ async function t150Sync() {
   if (!(await rankConnect) || !online.auth) return;
   const v = myBest('t150');
   if (v !== null && PF.name) await fetch(await t150Url('/' + online.id), { method: 'PUT', body: JSON.stringify({ d2: 1, name: String(PF.name).slice(0, 10), pref: myPref, t: +v.toFixed(2), ts: { '.sv': 'timestamp' } }) });
+  await t150Read();
+}
+// 読むのは、ランキングでこの種目を見ているときだけ
+async function t150Read() {
+  if (rankPanel.style.display !== 'block' || rankEvent !== 't150' || !(await rankConnect) || !online.auth) return;
   const r = await fetch(await t150Url(''), { cache: 'no-store' });
   if (r.ok) { t150Rows = await r.json() || {}; drawRank(); }
 }
@@ -9804,6 +9852,11 @@ async function t60Sync() {
   if (!(await rankConnect) || !online.auth) return;
   const v = myBest('t60');
   if (v !== null && PF.name) await fetch(await t60Url('/' + online.id), { method: 'PUT', body: JSON.stringify({ d2: 1, name: String(PF.name).slice(0, 10), pref: myPref, t: +v.toFixed(2), ts: { '.sv': 'timestamp' } }) });
+  await t60Read();
+}
+// 読むのは、ランキングでこの種目を見ているときだけ
+async function t60Read() {
+  if (rankPanel.style.display !== 'block' || rankEvent !== 't60' || !(await rankConnect) || !online.auth) return;
   const r = await fetch(await t60Url(''), { cache: 'no-store' });
   if (r.ok) { t60Rows = await r.json() || {}; drawRank(); }
 }
@@ -10643,29 +10696,41 @@ function topShowNext() {
   document.body.appendChild(box);
   setTimeout(() => box.remove(), 5000);
 }
+let topAt = 0, topSlow = false;
+try { const t = +localStorage.getItem('gp3d_topslow'); if (Date.now() - t < 3 * 3600000) { topAt = t; topSlow = true; } } catch (e) {}
 async function topCheck() {
   if (topBusy) return;
   topBusy = true;
   try {
     await rankConnect;
-    if (!online.base) return;
-    const get = async name => { const r = await fetch(`${online.base}/${name}.json`, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); return await r.json() || {}; };
-    const rows = Object.entries(await get('ranking'));
-    let cardList = null;
+    if (!online.base || netIdle() || Date.now() - topAt < (topSlow ? 3 * 3600000 : 10 * 60000)) return;
+    await ccGet();
+    if (!cc) return;
     const seen = P.topSeen || {}, first = !P.topSeen;
     let changed = first;
+    // 上位の20人だけを聞く。サーバーが並べ替えに対応していないときは、全員分を3時間に1回だけ読む
+    const whole = async (path, query) => { const r = await fetch(`${online.base}/${path}.json${query}`, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); return await r.json() || {}; };
+    const topRows = async k => {
+      const own = k === 't60' || k === 't150', path = own ? `rooms/${k}-board` : 'ranking', by = own ? 't' : k, auth = own ? `auth=${await online.auth()}` : '';
+      let all = null;
+      if (!topSlow) {
+        const r = await fetch(`${online.base}/${path}.json?${auth ? auth + '&' : ''}orderBy=${encodeURIComponent(`"${by}"`)}&startAt=0.1&${k === 'lj' ? 'limitToLast' : 'limitToFirst'}=20`, { cache: 'no-store' });
+        if (r.status === 400) topSlow = true;
+        else if (!r.ok) throw new Error(r.status);
+        else all = await r.json() || {};
+      }
+      if (!all) all = await whole(path, auth ? '?' + auth : '');
+      return Object.entries(all).filter(([, v]) => v && (!own || v.d2)).map(([id, v]) => [id, own ? { name: v.name, pref: v.pref, [k]: v.t } : v]);
+    };
     for (const [k, ev] of PB_EV) {
       const low = k !== 'lj';
-      const from = k === 't60' || k === 't150' ? Object.entries(await fetch(await (k === 't60' ? t60Url : t150Url)(''), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null) || {}).filter(([, v]) => v && v.d2).map(([id, v]) => [id, { name: v.name, pref: v.pref, [k]: v.t }]) : rows;
-      const list = from.filter(([, v]) => v && typeof v[k] === 'number' && v[k] > 0).sort((a, b) => low ? a[1][k] - b[1][k] : b[1][k] - a[1][k]);
+      const list = (await topRows(k)).filter(([, v]) => v && typeof v[k] === 'number' && v[k] > 0).sort((a, b) => low ? a[1][k] - b[1][k] : b[1][k] - a[1][k]).slice(0, 20);
       let top = null;
       for (const [id, v] of list) {
-        cardList = cardList || await get('cards');
-        if (id !== online.id && !(cardList[id] || {}).d2) continue;
+        const c = id === online.id ? { ...myCard(), d2: 1 } : await ccCard(id);
+        if (!c.d2) continue;
         // 更新していない人の調整前の記録は数えない
         if (overWR(k, v[k]) || (k === 'tR' && bad36(v[k]))) {
-          cardList = cardList || await get('cards');
-          const c = cardList[id] || {};
           if ((overWR(k, v[k]) && !c.wrOk) || (k === 'tR' && bad36(v[k]) && !c.rOk)) continue;
         }
         top = { id, v: v[k], name: v.name, pref: v.pref };
@@ -10678,6 +10743,8 @@ async function topCheck() {
       if (old !== top.v) { seen[k] = top.v; changed = true; }
     }
     if (changed) { P.topSeen = seen; saveP(); }
+    topAt = Date.now(); ccSave();
+    if (topSlow) try { localStorage.setItem('gp3d_topslow', topAt); } catch (e) {}
   } catch (e) {} finally { topBusy = false; }
 }
 setInterval(() => { if (!document.hidden && game.screen !== 'match') topCheck(); }, 60000);
@@ -11191,7 +11258,17 @@ rankRows = function (k) {
   return rows.sort((a, b) => a.v - b.v);
 };
 const sixtyShow = showRank;
-showRank = function () { sixtyShow(); if (rankScope !== 'season') seaLoad().catch(() => {}); };
+const sixtyNeed = () => { if (rankScope !== 'season' && (rankEvent === 't60' || rankEvent === 't150')) seaLoad().catch(() => {}); };
+showRank = function () { sixtyShow(); sixtyNeed(); };
+const sixtyClick = rankPanel.onclick;
+rankPanel.onclick = e => {
+  const was = rankEvent + rankScope;
+  sixtyClick(e);
+  if (rankEvent + rankScope === was || rankPanel.style.display !== 'block') return;
+  if (rankEvent === 't60') t60Read().catch(() => {});
+  if (rankEvent === 't150') t150Read().catch(() => {});
+  sixtyNeed();
+};
 
 // ===== フレンドだけのランキング =====
 const frRows = rankRows;
