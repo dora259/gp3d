@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0101-19340</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0101-21170</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -6960,7 +6960,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '0101-19340';
+const UI_VER = '0101-21170';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8947,7 +8947,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='0101-19340';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='0101-21170';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
@@ -10887,6 +10887,7 @@ myCard = function () { return P.bw ? { ...windCard(), bw: P.bw } : windCard(); }
 
 // ===== 大会記録 (大会モードの100m。全員で共有) =====
 const MR_BASE = { jhs: 10.72, pref: 10.55, area: 10.45, ih: 10.19, jc: 10.04, world: 9.75 };
+let mrRead = 0, mrSlow = false;   // mrSlow: サーバーが並べ替えに対応していない
 let mrMine = {}, mrAll = [], mrNew = false, mrAt = 0;
 try { mrMine = JSON.parse(localStorage.getItem('tfgp_meetrec')) || {}; } catch (e) {}
 // その大会の記録と持っている人 (ほかの人の値は、ありえる範囲だけ使う)
@@ -10904,8 +10905,16 @@ async function mrSync() {
   try {
     if (!(await rankConnect) || !online.auth) return;
     if (Object.keys(mrMine).length) await fetch(await mrUrl('/' + online.id), { method: 'PUT', body: JSON.stringify({ name: String(PF.name || custom.name).slice(0, 10), t: mrMine, ts: { '.sv': 'timestamp' } }) });
-    const r = await fetch(await mrUrl(''), { cache: 'no-store' });
-    if (r.ok) mrAll = Object.values(await r.json() || {});
+    if (mrAll.length && Date.now() - mrRead < 600000) return;
+    const url = await mrUrl(''), rows = [];
+    for (const id of mrSlow ? [] : Object.keys(MR_BASE)) {
+      const r = await fetch(`${url}&orderBy=${encodeURIComponent(`"t/${id}"`)}&startAt=9.45&limitToFirst=5`, { cache: 'no-store' });
+      if (r.status === 400) { mrSlow = true; break; }
+      if (!r.ok) return;
+      rows.push(...Object.values(await r.json() || {}));
+    }
+    if (mrSlow) { const r = await fetch(url, { cache: 'no-store' }); if (!r.ok) return; rows.push(...Object.values(await r.json() || {})); }
+    mrAll = rows; mrRead = Date.now();
   } catch (e) {}
 }
 const mrStart = startMatch;
