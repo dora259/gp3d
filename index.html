@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0102-01520</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0102-02120</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -6475,6 +6475,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
 // 新しい更新はここの一番上に足す
 // 2026-12-31 に今までの分 (id 1〜136) を全部消した。次の id は 139 から
 const NEWS = [
+  { id: 144, date: '1/2', title: 'ランキングの更新について', items: ['遊ぶ人が増えたので、ランキングは15〜30分ごとの更新になりました', '自分とフレンドの記録は、今までどおりすぐに出ます'] },
   { id: 143, date: '1/2', title: 'トルソーの合図を作りました', items: ['ゴール前に、トルソーを出すタイミングを画面で教えます', 'レース中の ≡ か設定から「トルソーの合図」をオンにすると出ます', 'ナイストルソーを3回決めると、合図は出なくなります'] },
   { id: 142, date: '1/1', title: 'ご意見ありがとうございます', items: ['半透明の選手（ゴースト）は、レース中の ≡ からオフにできます', '大会では、レベルに合わせて自分の選手も遅くなります', '設定に「よくある質問」を作りました'] },
   { id: 141, date: '1/1', title: '100人突破ありがとう！', items: ['遊んでくれた人が100人を超えました。お礼に1000ピンをプレゼントします', '1/7までにゲームを開くと、プレゼントに届きます'] },
@@ -6962,7 +6963,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '0102-01520';
+const UI_VER = '0102-02120';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8949,7 +8950,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='0102-01520';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='0102-02120';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
@@ -8963,6 +8964,7 @@ const netIdle = () => !PF.name || !!document.getElementById('install-gate');
 // 全員分のカードを読むのは、通信チェックのときだけ
 const wantFull = () => typeof netPanel !== 'undefined' && netPanel.style.display === 'block';
 // 難易度を変える前の記録のままの人の名簿 (下の「ランキングの通信を軽くする」で読む)
+const bwOf = {};   // ランキングに出す風 (カード全部は読まない)
 let oldIds = null, ccOld = async () => {};
 const d2Ok = id => !!(cards[id] || {}).d2 || (oldIds ? !oldIds.has(id) : !cards[id] && !(cc && cc.tried && cc.tried[id]));
 const getJson = async path => { const r = await netFetch(`${online.base}/${path}.json`, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); return r.json(); };
@@ -9056,6 +9058,37 @@ async function ccFriendRows(name, url, b) {
     } catch (e) {}
   }));
 }
+// ランキングは、GitHubが15分ごとに作る控え (boardブランチ) から読む。全員がFirebaseから全員分を読むと、無料枠が足りなくなるため
+const SNAP = 'https://raw.githubusercontent.com/dora259/gp3d/board/', SNAP_TTL = 10 * 60000, SNAP_OLD = 6 * 3600000;
+const snaps = {}, ownRows = {};
+// 控えを読む。読めないときや、6時間より古いときは null
+const snapGet = name => {
+  const s = snaps[name] || (snaps[name] = { at: 0 });
+  if (s.busy) return s.busy;
+  if (Date.now() - s.at < (s.v ? SNAP_TTL : 60000)) return Promise.resolve(s.v);
+  return s.busy = (async () => {
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 12000);
+    try {
+      const res = await netFetch(SNAP + name + '.json', { signal: stop.signal }), d = res.ok ? await res.json() : null;
+      if (d && d.rows && Date.now() - d.at < SNAP_OLD) s.v = d; else if (s.v && Date.now() - s.v.at >= SNAP_OLD) s.v = null;
+    } catch (e) {}
+    clearTimeout(timer); s.at = Date.now(); s.busy = null;
+    return s.v || null;
+  })();
+};
+// 自分の分は、さっき送ったものを控えに重ねる (控えは最大で30分くらい遅れるため)
+const withOwn = (key, rows) => {
+  const o = { ...rows };
+  if (key in ownRows) { if (ownRows[key]) o[online.id] = ownRows[key]; else delete o[online.id]; }
+  return o;
+};
+// 上位だけを聞く読み込みも、控えの中から答える
+async function snapTop(name, u) {
+  const q = new URL(u).searchParams, by = String(q.get('orderBy') || '').replace(/"/g, ''), last = q.has('limitToLast'), n = Number(q.get(last ? 'limitToLast' : 'limitToFirst')) || 0;
+  if (q.has('endAt') || q.has('equalTo') || !n || n > 20) return null;
+  const d = await snapGet('top'), rows = d && d.rows[`${name}|${by}`];
+  return rows ? Object.fromEntries(Object.entries(rows).slice(0, n)) : null;
+}
 window.fetch = async (url, opt) => {
   const u = String(url), method = (opt && opt.method) || 'GET';
   if (!online.base || !u.startsWith(online.base)) return netFetch(url, opt);
@@ -9078,6 +9111,7 @@ window.fetch = async (url, opt) => {
   const key = '/board/' + m[1], whole = !m[4];
   if (method === 'GET') {
     // 通信チェックと部分的な読み込みは、いつもサーバーから読む
+    if (whole && /[?&]orderBy=/.test(u) && !(typeof netPanel !== 'undefined' && netPanel.style.display === 'block')) { const t = await snapTop(m[1], u); if (t) return jsonRes(t); }
     if (!whole || /[?&](shallow|orderBy)=/.test(u) || (typeof netPanel !== 'undefined' && netPanel.style.display === 'block')) return netFetch(url, opt);
     if (netIdle()) return jsonRes({});
     // 同じものを同時に何度も読まない
@@ -9086,6 +9120,16 @@ window.fetch = async (url, opt) => {
       // 人数が多いほど1回が重いので、読み直す間隔をあける (自分とフレンドの記録はいつも新しい)
       const size = b && b.rows ? Object.keys(b.rows).length : 0, slow = size < 300 ? 1 : size < 800 ? 2 : 4;
       const ttl = (m[1] === 'ranking' && rankPanel.style.display === 'block' ? 5 * 60000 : BOARD_TTL) * slow;
+      const snap = await snapGet(m[1].replace('rooms/', ''));
+      if (snap) {
+        // 控えが新しくなったときだけ入れ替える
+        if (!b || b.me !== online.id || b.snap !== snap.at) { boards[key] = { me: online.id, at: Date.now(), snap: snap.at, rows: withOwn(key, snap.rows), fr: b && b.fr }; keep(key, boards[key]); }
+        const now = boards[key];
+        await ccFriendRows(m[1], u, now); if (/^(ranking|rooms.(season|t60|t150))/.test(m[1])) await ccRows(now.rows);
+        return null;
+      }
+      // 控えが読めないときは、前に読んだもの (1日以内) を使う。それもないときだけFirebaseから読む
+      if (b && b.me === online.id && b.rows && Date.now() - b.at < 86400000) return null;
       if (b && b.me === online.id && b.rows && Date.now() - b.at < ttl) { await ccFriendRows(m[1], u, b); if (/^(ranking|rooms.(season|t60|t150))/.test(m[1])) await ccRows(b.rows); return null; }
       const res = await netFetch(url, opt);
       if (!res.ok) return res;
@@ -9097,6 +9141,7 @@ window.fetch = async (url, opt) => {
     return bad ? bad.clone() : jsonRes(boards[key].rows);
   }
   const res = await netFetch(url, opt);
+  if (res.ok && m[4] && m[4] === online.id) { if (method === 'DELETE') ownRows[key] = null; else if (method === 'PUT') try { ownRows[key] = JSON.parse(opt.body, (k, x) => x && x['.sv'] ? Date.now() : x); } catch (e) {} }
   // 自分の分を書いたら、手元の控えにも反映する
   const b = boards[key] || (boards[key] = await kept(key));
   if (res.ok && b && b.rows && m[4]) {
@@ -10878,7 +10923,7 @@ function windTag(r, k) {
     const h = [...String(r.name) + r.v].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 9973, 7);
     w = (h % 31 - 10) / 10;
   } else {
-    const e = ((me ? P.bw : cards[r.id] && cards[r.id].bw) || {})[k];
+    const e = ((me ? P.bw : cards[r.id] && cards[r.id].bw || bwOf[r.id]) || {})[k];
     if (!e || typeof e.w !== 'number' || Math.abs(e.v - r.v) > 0.006) return '';
     w = e.w;
   }
@@ -13470,7 +13515,7 @@ var fsAd = { ready: () => false, show: done => done(false) };
     ['大会だとタイムが遅い', '大会のレベルに合わせて、自分の選手も相手も遅くなります。中学・高校の大会は、学生の速さです。世界大会では元の速さで走れます。'],
     ['最初の選手は強くなりますか？', '最初の選手の能力は変わりません。「育成」で高校3年間育てるか、ガチャで引くと、強い選手が手に入ります。左上のLv.はプレイヤーのレベルで、上がるとピンやスパイクがもらえます。'],
     ['動きが重い・カクカクする', 'レース中の右上の ≡ で、画質を「軽い」にできます。スマホの省電力モード（低電力モード）もオフにしてください。'],
-    ['ランキングに名前が出ない', `${RANK_NEED}回完走すると載ります。どの種目でも数えます。`],
+    ['ランキングに名前が出ない', `${RANK_NEED}回完走すると載ります。どの種目でも数えます。ほかの人の画面に出るまで、30分くらいかかることがあります。`],
     ['リレーに出られない', '選手が4人そろうと出られます。ガチャか育成で選手を増やしてください。'],
     ['後半に急に遅くなる', '体力がなくなっています。右上のピッチを、白い枠に合わせてください。速く叩くほど早く疲れます。'],
     ['アプリ版は出ますか？', '考えていますが、時期は決まっていません。出すときは、今の記録を引き継げるようにする予定です。'],
@@ -13524,8 +13569,11 @@ var fsAd = { ready: () => false, show: done => done(false) };
     const need = (oldIds ? [...oldIds].filter(id => rows[id]) : topIds(rows)).filter(id => validId(id) && !(cc.all[id] && cc.all[id].d2) && !(now - tried[id] < CARD_RETRY)).slice(0, 120);
     if (!need.length) return;
     need.forEach(id => { tried[id] = now; });
-    await ccMany(need);
-    need.forEach(id => { if (cc.all[id]) cards[id] = cc.all[id]; });
+    // 走り直した印だけを聞いて、印がある人のカードだけを読む
+    const back = [];
+    for (let i = 0; i < need.length; i += 20) await Promise.all(need.slice(i, i + 20).map(async id => { try { if (await getJson(`cards/${id}/d2`)) back.push(id); } catch (e) {} }));
+    await ccMany(back);
+    back.forEach(id => { if (cc.all[id]) cards[id] = cc.all[id]; });
     ccSave();
   };
   // 名簿がまだないときは、今の種目の上位だけを確かめる
@@ -13550,17 +13598,16 @@ var fsAd = { ready: () => false, show: done => done(false) };
   let timer = 0, busy = false;
   const look = async () => {
     if (busy || rankPanel.style.display !== 'block' || !cc || netIdle()) return;
-    const h = window.innerHeight * 1.5, tried = cc.tried || (cc.tried = {}), now = Date.now(), ids = new Set();
+    const h = window.innerHeight * 1.5, ids = new Set();
     rankPanel.querySelectorAll('[data-who]').forEach(el => {
-      const id = el.dataset.who; if (!validId(id) || id === online.id || cc.all[id] || now - tried[id] < CARD_RETRY) return;
+      const id = el.dataset.who; if (!validId(id) || id === online.id || cc.all[id] || id in bwOf) return;
       const b = el.getBoundingClientRect(); if (b.height && b.bottom > -40 && b.top < h) ids.add(id);
     });
     if (!ids.size) return;
     busy = true;
     try {
-      const list = [...ids].slice(0, 40); list.forEach(id => { tried[id] = now; });
-      await ccMany(list); ccSave();
-      let bw = false; list.forEach(id => { if (cc.all[id]) { cards[id] = cc.all[id]; if (cc.all[id].bw) bw = true; } });
+      const list = [...ids].slice(0, 40); let bw = false;
+      await Promise.all(list.map(async id => { bwOf[id] = null; try { bwOf[id] = await getJson(`cards/${id}/bw`); if (bwOf[id]) bw = true; } catch (e) {} }));
       if (bw) drawRank();
     } catch (e) {}
     busy = false;
