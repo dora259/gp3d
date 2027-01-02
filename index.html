@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0102-21280</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0102-21380</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -7192,7 +7192,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '0102-21280';
+const UI_VER = '0102-21380';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -9197,7 +9197,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='0102-21280';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='0102-21380';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
@@ -14536,22 +14536,39 @@ animate = function (now) { tjAnimate(now); if (tj) tjGuide(); else if (tjBox.sty
   };
   const send = async () => {
     if (!P.lagSend || !PF.name || !(await rankConnect) || !online.auth) return;
-    for (const k of P.lagSend) await fetch(`${online.base}/rooms/ghost-${k}/${online.id}.json?auth=${await online.auth()}`, { method: 'DELETE' });
+    for (const k of P.lagSend) if (k !== 'iku') await fetch(`${online.base}/rooms/ghost-${k}/${online.id}.json?auth=${await online.auth()}`, { method: 'DELETE' });
     await pushRanking(); await publishCard(); await seaPublish();
     if (P.lagSend.includes('t60')) await t60Sync();
     if (P.lagSend.includes('t150')) await t150Sync();
+    if (P.lagSend.includes('iku')) await ikuPbSync();
     delete P.lagSend; saveP();
   };
+  // 育成: その学年の能力では出せないタイムを、同じ学年の上位5人くらいのタイムに直す [これより速いとありえない, 直したあと]
+  const LAG_IKU = { y1: [10.4, 10.56], y2: [9.9, 10.13], y3: [9.9, 9.99] };
+  const ikuLag = () => {
+    const by = P.ikuPBy || {}, out = [];
+    // 3年生は、1・2年生で不具合が出ていた人だけ (ふつうのスマホでも9秒86は出せるため)
+    const hit = ['y1', 'y2'].filter(y => by[y] && num(by[y].t) && by[y].t < LAG_IKU[y][0]);
+    if (!hit.length) return out;
+    if (by.y3 && num(by.y3.t) && by.y3.t < LAG_IKU.y3[0] && hit.some(y => by[y].ch === by.y3.ch)) hit.push('y3');
+    const names = new Set(hit.map(y => by[y].ch)), old = Math.min(...hit.map(y => by[y].t));
+    hit.forEach(y => { out.push(['iku', by[y].t, LAG_IKU[y][1], `育成 ${y[1]}年生`]); by[y] = { ...by[y], t: LAG_IKU[y][1] }; });
+    if (P.ikuPB && P.ikuPB.t <= old + 0.004) { const b = Object.values(by).filter(v => v && num(v.t)).sort((x, z) => x.t - z.t)[0]; P.ikuPB = { t: b.t, ch: b.ch }; }
+    [P.iku, P.ikuEnd].forEach(d => { if (d && d.hist && names.has(d.name)) d.hist.forEach(h => { const L = LAG_IKU['y' + h.y]; if (L && hit.includes('y' + h.y) && num(h.time) && h.time < L[0]) h.time = L[1]; }); });
+    return out;
+  };
   const { done, rec } = lagFix();
+  done.push(...ikuLag());
   if (done.length) {
     try { localStorage.setItem(REC_KEY, JSON.stringify(rec)); } catch (e) {}
     P.lagSend = [...new Set([...(P.lagSend || []), ...done.map(d => d[0])])];
-    if (!P.lagSorry) { P.lagSorry = 1; give('記録を直したおわび', 500); }
+    const gift = !P.lagSorry || (!P.lagSorry2 && done.some(d => d[0] === 'iku'));
+    if (gift) { P.lagSorry = 1; if (done.some(d => d[0] === 'iku')) P.lagSorry2 = 1; give('記録を直したおわび', 500); }
     saveLocker(); saveP(); refreshMenuPB(); badges();
     const wait = setInterval(() => {
       if (game.screen !== 'menu' || document.getElementById('intro')) return;
       clearInterval(wait);
-      const box = bkOpen(`<h3>記録を直しました</h3><p>画面が重いスマホだと、本当より速いタイムが出る不具合がありました。ごめんなさい。</p><p>ふつうのスマホで走ったときのタイムに直しました。</p>${done.map(([k, a, b]) => `<p><b>${LAG_NAME[k]}　${a.toFixed(2)} → ${b.toFixed(2)}</b></p>`).join('')}<p>おわびに、プレゼントに500ピンをお届けしました。</p><button class="bkbtn" data-a="no">閉じる</button>`);
+      const box = bkOpen(`<h3>記録を直しました</h3><p>画面が重いスマホだと、本当より速いタイムが出る不具合がありました。ごめんなさい。</p><p>ふつうのスマホで走ったときのタイムに直しました。</p>${done.map(([k, a, b, n]) => `<p><b>${n || LAG_NAME[k]}　${a.toFixed(2)} → ${b.toFixed(2)}</b></p>`).join('')}${gift ? '<p>おわびに、プレゼントに500ピンをお届けしました。</p>' : ''}<button class="bkbtn" data-a="no">閉じる</button>`);
       box.id = 'lag-box';
       const no = box.querySelector('[data-a="no"]'); if (no && !no.onclick) no.onclick = () => box.remove();
     }, 1200);
