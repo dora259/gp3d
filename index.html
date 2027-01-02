@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0102-20480</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0102-21100</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -5191,7 +5191,7 @@ const dragOf = v => 0.55 + 0.012 * v * v;
 // 理論値が世界記録くらいになるように、この速さを超えたぶんは伸びにくくする
 var KNEE = { t100: 10.77, t200: 10.62, tR: 10.96, t110h: 8.7, lj: 11.51 };
 const limitTop = v => { const k = KNEE[game.mode === 'longjump' ? ljK() : relay ? 'tR' : m200 && !m150 ? 't200' : hur ? 't110h' : 't100']; const c = k * (1 + (currentSpike().over || 0)); return v > c ? c + (v - c) * 0.15 : v; };
-const gait = { pos: 0, goal: 0, w: 0, every: 0.2, push: 0, last: 0, taps: 0 };
+const gait = { pos: 0, goal: 0, w: 0, every: 0.2, push: 0, last: 0, taps: 0, sim: 0, real: 0, at: 0, slow: false };
 const tapRaw = stepTap;
 stepTap = function (side) {
   const before = C.taps[C.taps.length - 1];
@@ -5219,7 +5219,10 @@ function kick(p) {
 }
 const controlTime = control;
 control = function (p, dt) {
-  const v0 = p.vx;
+  const v0 = p.vx, at = performance.now();
+  // 時間が切りつめられたコマ (0.05秒が上限) だけ、本当にかかった時間を数える
+  gait.sim += dt; gait.real += dt < 0.0499 || !gait.at ? dt : Math.max(dt, Math.min(2, (at - gait.at) / 1000));
+  gait.at = at;
   controlTime(p, dt);
   if (!(game.mode === 'longjump' || game.reactionTime !== null)) return;
   while (gait.taps) { kick(p); gait.taps--; }
@@ -5230,7 +5233,7 @@ control = function (p, dt) {
 };
 const setupTap = setupEntities;
 setupEntities = function () {
-  Object.assign(gait, { pos: 0, goal: 0, w: 0, vw: 0, every: 0.2, push: 0, last: 0, taps: 0 });
+  Object.assign(gait, { pos: 0, goal: 0, w: 0, vw: 0, every: 0.2, push: 0, last: 0, taps: 0, sim: 0, real: 0, at: 0, slow: false });
   setupTap();
 };
 const poseTap = animateRunnerPose;
@@ -6694,6 +6697,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
 // 新しい更新はここの一番上に足す
 // 2026-12-31 に今までの分 (id 1〜136) を全部消した。次の id は 139 から
 const NEWS = [
+  { id: 152, date: '1/2', title: 'タイムの出方を直しました', items: ['画面がとても重いスマホだと、本当より速いタイムが出ることがあったのを直しました', 'ふつうに動いているスマホでは、タイムの出方は変わりません'] },
   { id: 151, date: '1/2', title: '新種目「三段跳」', items: ['ホップ・ステップ・ジャンプの3回跳ぶ種目です。「レースへ」から選べます', '踏切のあと、着地に合わせて左→右の順にタップすると伸びます', 'ランキングは「今シーズン」の記録から載ります'] },
   { id: 150, date: '1/2', title: '育成のライバルを直しました', items: ['予選や準決勝で落ちたライバルが、決勝にも出てくることがあったのを直しました', '落ちたライバルは、次の大会でまた出てきます'] },
   { id: 149, date: '1/2', title: '記録が前に戻る不具合を直しました', items: ['ブラウザとホーム画面のアプリなど、2つ同時に開いていると、記録が前の状態に戻ることがありました', 'もし戻っていたら、進んだ記録に戻すか聞かれます', '遊ぶときは、ホーム画面のアイコンから1つだけ開いてください'] },
@@ -7188,7 +7192,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '0102-20480';
+const UI_VER = '0102-21100';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8415,8 +8419,12 @@ kick = function (p) {
   const pp = playerPace(gone), goal = limitTop(1.012 * vmax / pp * cadSpeed(cad) * abilityBoost(gone) * (has('guts') ? (1 + tired) / 2 : tired)) * pp * gearRate(sp) * air;
   const push = sp.acc * ty.acc * (0.9 + stat('加速') * 0.2);
   const rate = goal > p.vx ? 1.5 * (push > 1 ? 1 + (push - 1) * 0.5 : push) : 0.8;
-  const lost = dragOf(p.vx) * T;
-  gait.push += lost + (goal - lost / 2 - p.vx) * (1 - Math.exp(-rate * T));
+  // 画面がとても重い (1コマ0.05秒以上) と、レースの時間は本当の時間よりゆっくり進む。そのときは、進んだ分の時間だけ力を入れる
+  // (そのまま入れると、重いスマホほど速く走れてしまう)
+  const slow = gait.real - gait.sim > 0.004 || (gait.slow && !gait.sim), Tg = slow ? Math.min(T, gait.sim) : T;
+  gait.slow = slow; gait.sim = gait.real = 0;
+  const lost = dragOf(p.vx) * Tg;
+  gait.push += lost + (goal - lost / 2 - p.vx) * (1 - Math.exp(-rate * Tg));
   gait.every = T;
   gait.goal = Math.max(gait.goal + 1, Math.floor(gait.pos) + 1);
   gait.w = (gait.goal - gait.pos) / T;
@@ -9189,7 +9197,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='0102-20480';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='0102-21100';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
