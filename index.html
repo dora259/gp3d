@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0102-16160</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0102-16270</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -1915,11 +1915,7 @@ openScoreboard = function (isAfterMatch, payload = {}) {
     const baseCall = showCall;
     showCall = function (text, cls) {
       baseCall(text, cls);
-      if ((text === 'SET' || text === 'ON YOUR MARKS') && window.speechSynthesis && (typeof seOn === 'undefined' || seOn) && localStorage.getItem('gp3d_voice') !== '0') {
-        const u = new SpeechSynthesisUtterance(text.toLowerCase());
-        u.lang = 'en-US'; u.rate = 0.8; u.pitch = 0.7;
-        speechSynthesis.cancel(); speechSynthesis.speak(u);
-      }
+      if (text === 'SET' || text === 'ON YOUR MARKS') callVoice(text === 'SET' ? 'set' : 'marks');
     };
     const SONGS = [
       { name: 'Break Through', ms: 92, root: 82, prog: [1, 0.794, 1.189, 0.891], kick: [0, 6, 8, 10], snare: [4, 12], hat: 2, gtr: 'rock', lead: [4, 4.76, 6, 5.35, 4.76, 4, 3.56, 4], wave: 'square' },
@@ -4503,6 +4499,31 @@ function loadAudio(file, ctx, done, failed) {
   let fell = false;
   load(light, light === file ? retry : () => { if (!fell) { fell = true; load(file, retry); } });
 }
+// ===== スタートの声 =====
+// スマホの読み上げ機能は、号砲の直前に画面を止めることがある (声をオフにすると直る人がいた)。なので、録音した音を曲と同じ仕組みで鳴らす
+const CALL_READY = false;   // 声の録音 (call-marks / call-set の m4a と mp3) を置いたら true にする
+const callBuf = {}, callBusy = {};
+let callSrc = null;
+const callOn = () => { try { return (typeof seOn === 'undefined' || seOn) && localStorage.getItem('gp3d_voice') !== '0'; } catch (e) { return true; } };
+function callLoad() {
+  if (!CALL_READY || !sfx.ctx || !callOn()) return;
+  ['marks', 'set'].forEach(k => {
+    if (callBuf[k] || callBusy[k]) return;
+    callBusy[k] = true;
+    loadAudio(`call-${k}.mp3`, sfx.ctx, b => { callBuf[k] = b; callBusy[k] = false; }, () => { callBusy[k] = false; });
+  });
+}
+// まだ読めていないときは、遅れて鳴らさずに、鳴らさない
+function callVoice(k) {
+  const c = sfx.ctx;
+  if (!c || !callBuf[k] || !callOn()) return;
+  try {
+    if (callSrc) callSrc.stop();
+    const g = c.createGain(); g.gain.value = 0.9; g.connect(c.destination);
+    callSrc = c.createBufferSource(); callSrc.buffer = callBuf[k]; callSrc.connect(g); callSrc.start();
+  } catch (e) {}
+}
+setInterval(() => { if (game.screen !== 'match') callLoad(); }, 1000);
 // 大会の予選・準決勝・決勝の曲。semiOn は流している曲のファイル名 (無ければ空)
 let semiBuf = null, semiLoading = '', semiPos = 0, semiOn = '', semiName = '';
 const ROUND_BGM = { '予選': 'heat.mp3', '準決勝': 'semi.mp3', '決勝': 'final.mp3' };
@@ -6515,6 +6536,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
 // 新しい更新はここの一番上に足す
 // 2026-12-31 に今までの分 (id 1〜136) を全部消した。次の id は 139 から
 const NEWS = [
+  { id: 146, date: '1/2', title: 'スタートの声をお休みします', items: ['スタートの瞬間に画面が止まることがあったので、「SET」などの声をいったん止めました', '文字と号砲は今までどおりです。声は作り直して、また入れます'] },
   { id: 145, date: '1/2', title: '相手のスタートを直しました', items: ['相手が少し早く動き出していたのを、自分と同じ条件にそろえました', '相手のゴールタイムの強さは、ほとんど変わりません'] },
   { id: 144, date: '1/2', title: 'ランキングの更新について', items: ['遊ぶ人が増えたので、ランキングは15〜30分ごとの更新になりました', '自分とフレンドの記録は、今までどおりすぐに出ます'] },
   { id: 143, date: '1/2', title: 'トルソーの合図を作りました', items: ['ゴール前に、トルソーを出すタイミングを画面で教えます', 'レース中の ≡ か設定から「トルソーの合図」をオンにすると出ます', 'ナイストルソーを3回決めると、合図は出なくなります'] },
@@ -7004,7 +7026,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '0102-16160';
+const UI_VER = '0102-16270';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -9001,7 +9023,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='0102-16160';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='0102-16270';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
@@ -11971,6 +11993,7 @@ window.addEventListener('load', () => {
     const body = document.getElementById('set-body');
     if (!body) return;
     clearInterval(t);
+    if (!CALL_READY) return;   // 声がない間は、切り替えボタンも出さない
     const b = document.createElement('button'), off = () => localStorage.getItem('gp3d_voice') === '0';
     const label = () => b.textContent = `スタートの声: ${off() ? 'オフ' : 'オン'}`;
     b.className = 'bkbtn'; label();
