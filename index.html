@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0102-14420</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0102-14520</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -3223,7 +3223,6 @@ const lines = document.createElement('div');
 lines.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0;background:repeating-linear-gradient(0deg,transparent 0 23px,#ffffff55 23px 24px,transparent 24px 61px);-webkit-mask-image:linear-gradient(90deg,#000,transparent 30%,transparent 70%,#000);mask-image:linear-gradient(90deg,#000,transparent 30%,transparent 70%,#000)';
 let fxTime = performance.now(), foot = 0, dustNo = 0;
 let fovNow = 52;
-const goCam = { on: false, t: 0, x: null, z: 0, vx: 0, vz: 0 };
 function effects() {
   const now = performance.now(), dt = Math.min(0.05, (now - fxTime) / 1000); fxTime = now;
   const p = game.player, on = game.screen === 'match' && p;
@@ -3245,22 +3244,10 @@ function effects() {
   dust.forEach(d => { d.life = Math.max(0, d.life - dt); d.m.material.opacity = d.life * 1.6; d.m.position.y += dt * 0.5; d.m.scale.setScalar(1 + (0.4 - d.life) * 2); });
   if (on && game.phase === 'running') {
     if (camLag) { camera.position.add(camLag); camLag.multiplyScalar(Math.max(0, 1 - dt * 5)); }
-    // 走り出しの1コマで画角や景色の速さが飛ぶと、カクッと重く見えるので、なめらかにつなぐ
+    // 走り出しの1コマで画角が飛ぶと、カクッと見えるので、画角だけなめらかにつなぐ (カメラの位置は遅らせない)
     fovNow += (50 + speed * 9 - fovNow) * Math.min(1, dt * 4);
     camera.fov = fovNow; camera.updateProjectionMatrix();
-    const at = p.root.position;
-    if (!goCam.on && goCam.x !== null && dt > 0) {
-      const dx = at.x - goCam.x, dz = at.z - goCam.z, d = Math.hypot(dx, dz);
-      if (game.time < 1 && d > 0.01 && d < 0.6) { goCam.on = true; goCam.t = 0; goCam.vx = dx / dt; goCam.vz = dz / dt; }
-    }
-    // 選手がカメラより少し先に出て、0.6秒で追いつく
-    if (goCam.on && goCam.t < 0.6) {
-      goCam.t += dt;
-      const u = Math.max(0, 1 - goCam.t / 0.6), k = goCam.t * u * u;
-      camera.position.x -= goCam.vx * k; camera.position.z -= goCam.vz * k;
-    }
-    goCam.x = at.x; goCam.z = at.z;
-  } else { fovNow = camera.fov; goCam.on = false; goCam.x = null; }
+  } else fovNow = camera.fov;
 }
 const draw = renderer.render.bind(renderer);
 renderer.render = (s, c) => { effects(); draw(s, c); };
@@ -7015,7 +7002,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '0102-14420';
+const UI_VER = '0102-14520';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -9012,7 +8999,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='0102-14420';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='0102-14520';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
