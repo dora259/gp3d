@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0102-12500</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0102-14420</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -7015,7 +7015,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '0102-12500';
+const UI_VER = '0102-14420';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8517,8 +8517,17 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 // ===== フレンドがオンラインかどうか =====
 const seenCard = myCard;
 myCard = function () { return { ...seenCard(), seen: { '.sv': 'timestamp' }, on: !document.hidden }; };
-const heartbeat = () => { if (PF.name) publishCard().catch(() => {}); };
-setInterval(() => { if (!document.hidden && game.phase !== 'running' && game.phase !== 'set') heartbeat(); }, 60000);
+// 通信は1回ごとに、中身が小さくても無料枠を数KB使う。なので、回数を減らす
+// カードの中身が変わったときと、フレンドがいる人の「オンライン」の合図 (2分半ごと) だけ送る
+let hbAt = 0, hbKey = '';
+const cardKey = () => { const { seen, on, act, pt, rc, wn, ...c } = myCard();   // 遊んだ時間や回数は、10分に1回まとめて送る
+  return JSON.stringify(c); };
+const heartbeat = () => { if (!PF.name) return; hbAt = Date.now(); const k = cardKey(); publishCard().then(() => { hbKey = k; }).catch(() => {}); };
+setInterval(() => {
+  if (document.hidden || game.phase === 'running' || game.phase === 'set' || !PF.name) return;
+  const d = Date.now() - hbAt;
+  if ((d > 20000 && cardKey() !== hbKey) || d > (P.friends.length ? 145000 : 600000)) heartbeat();
+}, 10000);
 function presence(c) {
   const at = Number(c && c.seen);
   if (!at) return { on: false, text: 'オフライン' };
@@ -9003,7 +9012,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='0102-12500';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='0102-14420';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
@@ -9011,11 +9020,20 @@ const rawFetch = window.fetch.bind(window);
 // 保存した中身をそのまま送り返してもらわない (返ってくる分も無料枠の通信量に入るため)。対戦の部屋は fbRoom で決める
 const netFetch = async (url, opt) => {
   const u = String(url);
+  if (opt && opt.method === 'DELETE' && online.base && u.startsWith(online.base)) putSave(u.slice(online.base.length).split('?')[0], null);
   if (!opt || opt.method !== 'PUT' || !online.base || !u.startsWith(online.base) || /[?&]print=/.test(u) || u.includes('/rooms/race-')) return rawFetch(url, opt);
+  const done = () => new Response('null', { status: 200, headers: { 'Content-Type': 'application/json' } });
+  // 前に送ったものと同じ記録は、6時間は送り直さない (中身が変わればすぐ送る)
+  const path = u.slice(online.base.length).split('?')[0], same = /^\/(ranking|rooms\/[\w-]+-board|rooms\/meet-rec|rooms\/season-\d+)\//.test(path), old = same && putLog()[path];
+  if (old && old[0] === putHash(opt.body) && Date.now() - old[1] < 6 * 3600000) return done();
   const res = await rawFetch(u + (u.includes('?') ? '&' : '?') + 'print=silent', opt);
-  return res.status === 204 ? new Response('null', { status: 200, headers: { 'Content-Type': 'application/json' } }) : res;
+  if (same && res.ok) putSave(path, [putHash(opt.body), Date.now()]);
+  return res.status === 204 ? done() : res;
 };
-const CARD_FULL = 7 * 86400000, CARD_FRIEND = 10 * 60000, CARD_BOX = 18000, CARD_ON = 25000, CARD_RETRY = 3600000, BOARD_TTL = 10 * 60000;
+const putLog = () => { try { return JSON.parse(localStorage.getItem('gp3d_putlog')) || {}; } catch (e) { return {}; } };
+const putSave = (path, v) => { const o = putLog(); if (v) o[path] = v; else delete o[path]; try { localStorage.setItem('gp3d_putlog', JSON.stringify(o)); } catch (e) {} };
+const putHash = b => { let h = 5381; for (let i = 0; i < b.length; i++) h = (h * 33 ^ b.charCodeAt(i)) >>> 0; return h + '.' + b.length; };
+const CARD_FULL = 7 * 86400000, CARD_FRIEND = 10 * 60000, CARD_BOX = 55000, CARD_ON = 25000, CARD_RETRY = 3600000, BOARD_TTL = 10 * 60000;
 const BOARD = /^\/(ranking|rooms\/(t60-board|t150-board|dan-board|iku-board|meet-rec|season-\d{6}))(\/([\w-]+))?\.json$/;
 let cc = null, ccBusy = null, ccFresh = false, ccStored = false;
 const boards = {}, flying = {};
@@ -9077,7 +9095,7 @@ async function ccLoad(fresh) {
   }
   const ids = [...new Set([...P.friends, ...(P.sent || [])])].filter(validId);
   if (fresh || now - cc.fat > CARD_FRIEND) { cc.fat = now; await ccMany(ids); ccSave(); }
-  if (fresh || !(now - cc.bx < CARD_BOX)) { cc.bx = now; await ccInbox(); }
+  if (fresh || !(now - cc.bx < (P.friends.length ? CARD_BOX : 5 * 60000))) { cc.bx = now; await ccInbox(); }
   // オンラインかどうかは、フレンド画面を開いている間だけ読む
   if (frPanel.style.display === 'block' && !(now - cc.it < CARD_ON)) {
     cc.it = now;
@@ -10601,7 +10619,7 @@ presence = function (c) {
 // 画面や種目が変わったらすぐ知らせる (走っている最中は送らない)
 let actSent = '';
 setInterval(() => {
-  if (document.hidden || game.phase === 'running' || game.phase === 'set' || actNow() === actSent) return;
+  if (document.hidden || game.phase === 'running' || game.phase === 'set' || actNow() === actSent || !P.friends.length || Date.now() - hbAt < 60000) return;
   actSent = actNow();
   heartbeat();
 }, 2000);
@@ -10675,7 +10693,7 @@ async function bkRestore(text) {
     return '記録を読めませんでした';
   } catch (e) { return '通信できませんでした'; }
 }
-setInterval(() => { if (!document.hidden && game.screen !== 'match' && Date.now() - bkAt > 120000) bkSave(); }, 15000);
+setInterval(() => { if (!document.hidden && game.screen !== 'match' && Date.now() - bkAt > 600000) bkSave(); }, 15000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) bkSave(); });
 
 document.head.insertAdjacentHTML('beforeend', `<style>
