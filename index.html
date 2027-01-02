@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0102-20130</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0102-20480</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -6273,14 +6273,82 @@ setupEntities = function () {
 setupEntities();
 
 // ===== 部屋レース: Firebase版の通信と、種目・予選決勝の選択 =====
+// つなぎっぱなしの通信 (WebSocket)。1回送るごとの余分なデータ (見出し) がつかないので、通信量がずっと少ない
+// 手順は Firebase 公式の部品 (@firebase/database 1.1.8) と同じ。つながらないときは、呼んだ側が今までの方法を使う
+function fbWire(path, cb) {
+  const root = new URL(online.base).host, ns = root.split('.')[0], waits = {};
+  let host = root, sock = null, n = 0, up = false, over = false, hops = 0, left = 0, parts = [], begin, fail;
+  const wire = {
+    ready: () => up && !over,
+    ask: (a, b) => new Promise((ok, ng) => {
+      if (!sock || sock.readyState !== 1 || over) return ng(new Error('closed'));
+      const r = ++n, text = JSON.stringify({ t: 'd', d: { r, a, b } });
+      waits[r] = { ok, ng, timer: setTimeout(() => end(new Error('timeout')), 8000) };
+      const cut = text.match(/[^]{1,16384}/g);
+      if (cut.length > 1) sock.send(String(cut.length));
+      cut.forEach(x => sock.send(x));
+    }),
+    // 送りっぱなしで閉じる (部屋を出るとき)
+    close: (a, b) => { if (a && wire.ready() && sock.readyState === 1) sock.send(JSON.stringify({ t: 'd', d: { r: ++n, a, b } })); cb.lost = null; end(new Error('closed')); }
+  };
+  const end = err => {
+    if (over) return;
+    over = true; clearTimeout(limit);
+    Object.values(waits).forEach(w => { clearTimeout(w.timer); w.ng(err); });
+    try { sock.onclose = sock.onmessage = sock.onerror = null; sock.close(); } catch (e) {}
+    fail(err);
+    if (up && cb.lost) cb.lost(err);
+  };
+  const limit = setTimeout(() => end(new Error('slow')), 5000);
+  const hear = m => {
+    const d = m.d || {};
+    if (m.t === 'c') {
+      if (d.t === 'h') { cb.clock(d.d.ts - Date.now()); start().then(() => { up = true; clearTimeout(limit); begin(wire); }, end); }
+      else if (d.t === 'r' && /\.(firebaseio\.com|firebasedatabase\.app)$/.test(d.d) && ++hops < 4) { host = d.d; dial(); }
+      else if (d.t === 's' || d.t === 'r') end(new Error('shutdown'));
+      return;
+    }
+    if (d.r) { const w = waits[d.r]; if (w) { delete waits[d.r]; clearTimeout(w.timer); d.b && d.b.s === 'ok' ? w.ok(d.b) : w.ng(new Error(/denied/.test(d.b && d.b.s) ? '401' : 'refused')); } }
+    else if (d.a === 'd' || d.a === 'm') { const at = '/' + String(d.b.p).replace(/^\/+/, ''); if (at === path || at.startsWith(path + '/')) cb.data(d.a === 'd' ? 'put' : 'patch', { path: at.slice(path.length) || '/', data: d.b.d }); }
+    // ログインの期限が切れた・読む権利がなくなった → つなぎ直す
+    else if (d.a === 'ac' || d.a === 'c') end(new Error('revoked'));
+  };
+  const start = async () => {
+    await wire.ask('auth', { cred: await online.auth() });
+    await cb.first(wire);
+    await wire.ask('q', { p: path, h: '' });
+  };
+  const dial = () => {
+    if (sock) { sock.onclose = sock.onmessage = sock.onerror = null; sock.close(); }
+    left = 0; parts = [];
+    sock = new WebSocket(`wss://${host}/.ws?v=5${host === root ? '' : '&ns=' + ns}`);
+    sock.onclose = sock.onerror = () => end(new Error('closed'));
+    sock.onmessage = e => {
+      // 大きいものは「何個に分けたか」が先に届く
+      if (!left && e.data.length <= 6 && e.data !== '' && !isNaN(e.data)) { left = +e.data; parts = []; return; }
+      if (left) { parts.push(e.data); if (--left) return; } else parts = [e.data];
+      let m; try { m = JSON.parse(parts.join('')); } catch (x) { return end(x); }
+      parts = []; hear(m);
+    };
+  };
+  return new Promise((ok, ng) => { begin = ok; fail = ng; try { dial(); } catch (e) { end(e); } });
+}
 function fbRoom(name) {
   const path = `${online.base}/rooms/${name}`, me = online.id, cbs = [];
-  let runAt = -1e9, beats = 0, mine = {}, data = {}, offset = 0, busy = null, dirty = false, es = null, ready = false, beat = null, gone = false;
+  let runAt = -1e9, beats = 0, mine = {}, data = {}, offset = 0, busy = null, dirty = false, es = null, wire = null, wireAt = 0, drops = 0, ready = false, beat = null, gone = false;
   const notify = () => { if (ready && !gone) cbs.forEach(f => f()); };
   // what: 'all' = 全部 / 'run' = 走っている位置だけ / 'ts' = まだいる印だけ。返事がいるのは、時計を合わせる最初の1回だけ
   let timed = false, owe = false;   // owe: 全部を送るのに失敗したので、次の合図で送り直す
   const send = async what => {
     const sub = what === 'run' ? '/run' : what === 'ts' ? '/ts' : '', now = { '.sv': 'timestamp' };
+    if (wire && wire.ready()) {
+      // 走っている間は、変わった所 (位置・速さ・時間) だけ。レース番号などは、届いたとわかってからはぶく
+      const r = mine.run, key = r && `${r.id}|${r.fin || ''}|${r.rt || ''}`, w = wire;
+      if (what === 'run' && w.sent === key) return w.ask('m', { p: `/rooms/${name}/${me}/run`, d: { d: r.d, v: r.v, t: r.t } });
+      if (what === 'run') return w.ask('p', { p: `/rooms/${name}/${me}/run`, d: r }).then(() => { w.sent = key; });
+      if (what === 'all') w.sent = '';
+      return w.ask('p', { p: `/rooms/${name}/${me}${sub}`, d: what === 'ts' ? now : { ...mine, ts: now } });
+    }
     const r = await fetch(`${path}/${me}${sub}.json?${timed ? 'print=silent&' : ''}auth=${await online.auth()}`, { method: 'PUT', body: JSON.stringify(what === 'run' ? mine.run : what === 'ts' ? now : { ...mine, ts: now }) });
     if (!r.ok) throw new Error(r.status);
     if (!timed) { const v = await r.json(); if (v && v.ts) { offset = v.ts - Date.now(); timed = true; } }
@@ -6306,6 +6374,23 @@ function fbRoom(name) {
     ['put', 'patch'].forEach(k => es.addEventListener(k, e => { apply(k, JSON.parse(e.data)); ready = true; notify(); }));
     es.addEventListener('auth_revoked', () => { es.close(); if (!gone) open(); });
   };
+  // つなぎっぱなしの通信。切れたら2回までつなぎ直し、だめなら今までの方法 (open) に戻す
+  const plug = async () => {
+    const w = await fbWire('/rooms/' + name, {
+      clock: o => { offset = o; timed = true; },
+      first: x => x.ask('p', { p: `/rooms/${name}/${me}`, d: { ...mine, ts: { '.sv': 'timestamp' } } }),
+      data: (kind, d) => { apply(kind, d); ready = true; notify(); },
+      lost: () => { wire = null; if (!gone) again(); }
+    });
+    if (gone) { w.close('p', { p: `/rooms/${name}/${me}`, d: null }); return; }
+    wire = w; wireAt = Date.now(); ready = true; notify();
+  };
+  const again = async () => {
+    if (Date.now() - wireAt > 60000) drops = 0;   // しばらく続いていたなら、数え直す
+    if (++drops > 2) return open();
+    try { await plug(); } catch (e) { if (!gone) open(); }
+  };
+  const NO_WIRE = 'gp3d_nowire', wireOk = () => { try { return typeof WebSocket === 'function' && !(Date.now() - (+localStorage.getItem(NO_WIRE) || 0) < 864e5); } catch (e) { return false; } };
   const bye = async () => { try { await fetch(`${path}/${me}.json?auth=${await online.auth()}`, { method: 'DELETE', keepalive: true }); } catch (e) {} };
   const room = {
     name,
@@ -6330,9 +6415,12 @@ function fbRoom(name) {
       Object.assign(mine, patch); write(); notify();
     },
     onPeers: f => { cbs.push(f); notify(); },
-    leave: () => { gone = true; if (es) es.close(); clearInterval(beat); window.removeEventListener('pagehide', bye); bye(); }
+    leave: () => { gone = true; if (es) es.close(); clearInterval(beat); window.removeEventListener('pagehide', bye); if (wire && wire.ready()) { wire.close('p', { p: `/rooms/${name}/${me}`, d: null }); wire = null; } else bye(); }
   };
-  return send().then(open).then(() => { beat = setInterval(() => { write(!owe && ++beats % 4 ? 'ts' : 'all'); notify(); }, 6000); window.addEventListener('pagehide', bye); return room; });
+  const old = () => send().then(open);
+  // つなぎっぱなしが使えないスマホや回線では、1日はためさずに今までの方法を使う
+  const join = wireOk() ? plug().catch(e => { if (e.message === '401') throw e; try { localStorage.setItem(NO_WIRE, Date.now()); } catch (x) {} timed = false; return old(); }) : old();
+  return join.then(() => { beat = setInterval(() => { write(!owe && ++beats % 4 ? 'ts' : 'all'); notify(); }, 6000); window.addEventListener('pagehide', bye); return room; });
 }
 if (window.TFGP_ONLINE && !(window.claude && claude.use)) rankConnect.then(ok => { if (ok) lobbyRoom = { join: fbRoom }; if (roomPanel.style.display === 'block') showRoom(); });
 
@@ -7100,7 +7188,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '0102-20130';
+const UI_VER = '0102-20480';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -9101,7 +9189,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='0102-20130';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='0102-20480';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
