@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0102-16270</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0102-16360</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -4500,7 +4500,8 @@ function loadAudio(file, ctx, done, failed) {
   load(light, light === file ? retry : () => { if (!fell) { fell = true; load(file, retry); } });
 }
 // ===== スタートの声 =====
-// スマホの読み上げ機能は、号砲の直前に画面を止めることがある (声をオフにすると直る人がいた)。なので、録音した音を曲と同じ仕組みで鳴らす
+// 録音した声 (call-marks / call-set) があればそれを鳴らす。ないときはスマホの読み上げ機能を使う
+// 読み上げは、機種によって号砲の前後で画面が止まることがある (声をオフにすると直る人がいた)。止まったら下の callWatch が自動でオフにする
 const CALL_READY = false;   // 声の録音 (call-marks / call-set の m4a と mp3) を置いたら true にする
 const callBuf = {}, callBusy = {};
 let callSrc = null;
@@ -4515,6 +4516,15 @@ function callLoad() {
 }
 // まだ読めていないときは、遅れて鳴らさずに、鳴らさない
 function callVoice(k) {
+  if (!CALL_READY) {
+    if (!window.speechSynthesis || !callOn()) return;
+    try {
+      const u = new SpeechSynthesisUtterance(k === 'set' ? 'set' : 'on your marks');
+      u.lang = 'en-US'; u.rate = 0.8; u.pitch = 0.7;
+      speechSynthesis.cancel(); speechSynthesis.speak(u);
+    } catch (e) {}
+    return;
+  }
   const c = sfx.ctx;
   if (!c || !callBuf[k] || !callOn()) return;
   try {
@@ -6536,7 +6546,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
 // 新しい更新はここの一番上に足す
 // 2026-12-31 に今までの分 (id 1〜136) を全部消した。次の id は 139 から
 const NEWS = [
-  { id: 146, date: '1/2', title: 'スタートの声をお休みします', items: ['スタートの瞬間に画面が止まることがあったので、「SET」などの声をいったん止めました', '文字と号砲は今までどおりです。声は作り直して、また入れます'] },
+  { id: 147, date: '1/2', title: 'スタートの声について', items: ['スマホによっては、「SET」の声でスタートの瞬間に画面が止まることがあります', '設定の「スタートの声」でオフにできます。止まったときは、自動でオフになります'] },
   { id: 145, date: '1/2', title: '相手のスタートを直しました', items: ['相手が少し早く動き出していたのを、自分と同じ条件にそろえました', '相手のゴールタイムの強さは、ほとんど変わりません'] },
   { id: 144, date: '1/2', title: 'ランキングの更新について', items: ['遊ぶ人が増えたので、ランキングは15〜30分ごとの更新になりました', '自分とフレンドの記録は、今までどおりすぐに出ます'] },
   { id: 143, date: '1/2', title: 'トルソーの合図を作りました', items: ['ゴール前に、トルソーを出すタイミングを画面で教えます', 'レース中の ≡ か設定から「トルソーの合図」をオンにすると出ます', 'ナイストルソーを3回決めると、合図は出なくなります'] },
@@ -7026,7 +7036,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '0102-16270';
+const UI_VER = '0102-16360';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -9023,7 +9033,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='0102-16270';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='0102-16360';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
@@ -11993,11 +12003,11 @@ window.addEventListener('load', () => {
     const body = document.getElementById('set-body');
     if (!body) return;
     clearInterval(t);
-    if (!CALL_READY) return;   // 声がない間は、切り替えボタンも出さない
     const b = document.createElement('button'), off = () => localStorage.getItem('gp3d_voice') === '0';
     const label = () => b.textContent = `スタートの声: ${off() ? 'オフ' : 'オン'}`;
     b.className = 'bkbtn'; label();
-    b.onclick = () => { try { localStorage.setItem('gp3d_voice', off() ? '1' : '0'); } catch (e) {} label(); };
+    b.onclick = () => { try { localStorage.setItem('gp3d_voice', off() ? '1' : '0'); localStorage.removeItem('gp3d_voice_bad'); } catch (e) {} label(); };
+    window.voiceLabel = label;
     body.append(b);
   }, 1000);
 });
@@ -14009,6 +14019,44 @@ ${touch ? '' : '#dip-guide i{display:none !important}'}
       el.style.display = 'block';
     }
   };
+}
+</script>
+<script>
+// ===== スタートの声で画面が止まるスマホでは、声を自動でオフにする =====
+// セットの声から号砲の0.6秒後までに0.15秒以上止まったレースが2回あったらオフ。ふだんから重い端末を間違えないように、直前の「位置について」までのコマと比べる
+{
+  let last = 0, base = [], worst = 0, was = '', voiced = false;
+  const inner = animate;
+  animate = function (now) {
+    const t = performance.now(), d = t - last; last = t;
+    inner(now);
+    if (game.screen !== 'match' || document.hidden) { was = ''; return; }
+    const ph = game.phase;
+    if (ph === 'marks' && was !== 'marks') { base = []; worst = 0; voiced = false; }
+    else if (ph === 'marks') { if (d < 1000) base.push(d); }
+    else if (ph === 'set') { if (was === 'marks') voiced = !CALL_READY && !!window.speechSynthesis && callOn(); if (d < 3000) worst = Math.max(worst, d); }
+    else if (ph === 'running' && voiced) {
+      if (game.time < 0.6) { if (d < 3000) worst = Math.max(worst, d); }
+      else {
+        voiced = false;
+        const mid = base.sort((a, b) => a - b)[base.length >> 1] || 16;
+        if (worst > 150 && worst > mid * 4) try {
+          const n = Number(localStorage.getItem('gp3d_voice_bad') || 0) + 1;
+          localStorage.setItem('gp3d_voice_bad', n);
+          if (n >= 2) { localStorage.setItem('gp3d_voice', '0'); localStorage.removeItem('gp3d_voice_bad'); if (window.voiceLabel) voiceLabel(); tell = true; }
+        } catch (e) {}
+      }
+    }
+    was = ph;
+  };
+  // 走り終わってメニューに戻ったら知らせる
+  let tell = false;
+  const box = document.createElement('div');
+  box.style.cssText = 'display:none;position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:90;width:min(84vw,380px);box-sizing:border-box;background:#0b1220f2;color:#fff;border:2px solid #7dff8a;border-radius:8px;padding:12px 14px;font:15px/1.6 sans-serif;text-align:center';
+  box.textContent = 'スタートの声で画面が止まったので、声をオフにしました。設定の「スタートの声」で戻せます（ここを押すと閉じます）';
+  box.onclick = () => { box.style.display = 'none'; };
+  document.body.appendChild(box);
+  setInterval(() => { if (tell && game.screen === 'menu') { tell = false; box.style.display = 'block'; setTimeout(box.onclick, 12000); } }, 1000);
 }
 </script>
 </body>
