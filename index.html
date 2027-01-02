@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0102-17320</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0102-18030</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -4520,8 +4520,13 @@ function bgmLabel() {
   document.querySelectorAll('.bgm-label').forEach(e => e.textContent = bgmOn ? '♪ BGM' : '♪ OFF');
   songSel.value = bgmOn ? '0' : '-1';
 }
+// 曲の m4a は、メモリを半分にするため左右を1つにまとめてある。少し小さく聞こえる分を、曲ごとに上げる
+const MONO_UP = { 'bgm-race.mp3': 1.25, 'challenge.mp3': 1.05, 'final.mp3': 1.2, 'gacha2.mp3': 1.15, 'heat.mp3': 1.06, 'menu2.mp3': 1.02, 'newyear.mp3': 1.15, 'rank2.mp3': 1.32, 'semi.mp3': 1.15 };
+let bgmCur = null;
+const bgmIdle = { c: 0, g: 0, k: 0 };   // チャレンジ・ガチャ・ランキングの曲を最後に使った時刻
 function loadAudio(file, ctx, done, failed) {
-  const retry = () => setTimeout(failed, 8000);
+  const retry = () => setTimeout(failed, 8000), ok = done;
+  done = b => { b.bgmUp = b.numberOfChannels === 1 && MONO_UP[file] || 1; ok(b); };
   const load = (f, ng) => fetch(f).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(data => ctx.decodeAudioData(data, done, ng)).catch(ng);
   // 曲は軽い m4a を使う。読めない端末だけ、元の mp3 に切り替える
   const light = file.replace(/\.mp3$/, '.m4a');
@@ -4635,6 +4640,11 @@ function bgmTick() {
   // 長い曲を同時に持たないように、使っていないほうは手放す
   if (game.screen === 'match' || gsn) chalBuf = null;
   if (game.screen === 'match' || chal) gachaBuf = null;
+  // 閉じてから20秒たった画面の曲も手放す (続きの位置は覚えている)
+  const at = performance.now();
+  if (chal) bgmIdle.c = at; else if (chalBuf && at - bgmIdle.c > 20000) chalBuf = null;
+  if (gsn) bgmIdle.g = at; else if (gachaBuf && at - bgmIdle.g > 20000) gachaBuf = null;
+  if (ksn) bgmIdle.k = at; else if (rankBuf && at - bgmIdle.k > 20000) rankBuf = null;
   const kind = chal ? 'c' : gsn ? 'g' : ksn ? 'k' : menu ? 'm' : semiOn ? 's' : 'r';
   const buf = chal ? chalBuf : gsn ? gachaBuf : ksn ? rankBuf : menu ? menuBuf : semiOn ? semiBuf : bgmBuf;
   // 画面が変わって曲が違うときは、いったん止めて続きの位置を覚える
@@ -4652,14 +4662,14 @@ function bgmTick() {
     if (!bgmGain) { bgmGain = c.createGain(); bgmGain.connect(c.destination); }
     bgmIsMenu = menu;
     bgmKind = kind;
+    bgmCur = buf;
     applyVol();
     if (bgmPrep && bgmPrep.buf === buf) bgmSrc = bgmPrep.n; else { bgmSrc = c.createBufferSource(); bgmSrc.buffer = buf; bgmSrc.loop = true; }
     bgmPrep = null; bgmSrc.connect(bgmGain);
     bgmAt = c.currentTime; bgmSrc.start(0, (chal ? chalPos : gsn ? gachaPos : ksn ? rankPos : menu ? menuPos : semiOn ? semiPos : bgmPos) % buf.duration);
   }
 }
-// 左右を1つにまとめた曲 (レースの曲) は少し小さく聞こえるので、その分だけ上げる
-function applyVol() { if (bgmGain) bgmGain.gain.value = 0.6 * bgmVol / 100 * (bgmIsMenu ? MENU_GAIN : bgmKind === 'r' && bgmBuf && bgmBuf.numberOfChannels === 1 ? 1.25 : 1); }
+function applyVol() { if (bgmGain) bgmGain.gain.value = 0.6 * bgmVol / 100 * (bgmIsMenu ? MENU_GAIN : 1) * (bgmCur && bgmCur.bgmUp || 1); }
 function setBgm(on) {
   bgmOn = on;
   try { localStorage.setItem('tfgp_bgm', on ? '1' : '0'); } catch (e) {}
@@ -7067,7 +7077,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '0102-17320';
+const UI_VER = '0102-18030';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -9068,7 +9078,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='0102-17320';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='0102-18030';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
