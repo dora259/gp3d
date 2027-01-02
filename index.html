@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0102-16400</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0102-17320</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -3927,6 +3927,35 @@ setupEntities();
 let P = { exp: 0, done: {}, n: {}, stadiums: [] };
 try { Object.assign(P, JSON.parse(localStorage.getItem('tfgp_progress')) || {}); } catch (e) {}
 const saveP = () => { try { localStorage.setItem('tfgp_progress', JSON.stringify(P)); } catch (e) {} };
+// ===== 巻き戻り防止 =====
+// 同じスマホで2つ開いていると (ブラウザのタブとホーム画面のアプリなど)、古いほうが新しい記録を上書きしてしまう。
+// 保存する前に、もっと進んだ記録がないか確かめる。あれば自分が古いので、保存をやめて読み直す
+const saveGuard = { stale: false, free: false };
+// どこまで進んだか: 経験値、同じなら走った数や引いた数の合計 (どちらも減らない。開いているだけでは増えない)
+const saveDone = o => [Number(o.exp) || 0, ['races', 'rolls'].reduce((t, k) => t + (Number((o.n || {})[k]) || 0), 0) + (Array.isArray(o.spikes) ? o.spikes.length : 0)];
+function saveNewer() {
+  try { const o = JSON.parse(localStorage.getItem('tfgp_progress')); if (!o) return false; const a = saveDone(o), b = saveDone(P); return a[0] > b[0] || (a[0] === b[0] && a[1] > b[1]); } catch (e) { return false; }
+}
+try {
+  const put = Storage.prototype.setItem;
+  Storage.prototype.setItem = function (k) {
+    if (this === window.localStorage && String(k).indexOf('tfgp') === 0 && !saveGuard.free) {
+      saveGuard.stale = saveNewer();   // 自分のほうが進んだら、また保存できる
+      if (saveGuard.stale) return;
+    }
+    return put.apply(this, arguments);
+  };
+  const look = e => {
+    if (saveGuard.free || document.hidden || typeof game === 'undefined' || game.screen !== 'menu') return;
+    if (!saveNewer()) { saveGuard.stale = false; return; }
+    if (!saveGuard.stale && !e) return;
+    // 2つ並べて開いているときに、おたがいに読み直し続けないように、20秒に1回まで
+    try { const k = 'gp3d_reread', t = Number(sessionStorage.getItem(k)) || 0; if (Date.now() - t < 20000) return; sessionStorage.setItem(k, Date.now()); } catch (x) {}
+    saveGuard.stale = true; location.reload();
+  };
+  ['visibilitychange', 'focus', 'pageshow'].forEach(t => window.addEventListener(t, look));
+  setInterval(() => look(), 3000);
+} catch (e) {}
 const num = k => P.n[k] || 0, add = (k, v = 1) => P.n[k] = num(k) + v;
 const best = (k, v, low) => { if (windOver() && /^(b_)?(t60|t100|t150|t200|t110h|lj)$/.test(k)) return; if (P.n[k] === undefined || (low ? v < P.n[k] : v > P.n[k])) P.n[k] = v; };
 const under = (k, t) => () => P.n[k] !== undefined && P.n[k] < t, over = (k, t) => () => num(k) >= t;
@@ -6546,6 +6575,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
 // 新しい更新はここの一番上に足す
 // 2026-12-31 に今までの分 (id 1〜136) を全部消した。次の id は 139 から
 const NEWS = [
+  { id: 149, date: '1/2', title: '記録が前に戻る不具合を直しました', items: ['ブラウザとホーム画面のアプリなど、2つ同時に開いていると、記録が前の状態に戻ることがありました', 'もし戻っていたら、進んだ記録に戻すか聞かれます', '遊ぶときは、ホーム画面のアイコンから1つだけ開いてください'] },
   { id: 148, date: '1/2', title: 'Sランクが出やすくなりました', items: ['選手ガチャのSランクの確率を、0.01%から0.1%に上げました（10倍）', 'その分、Eランクの確率を少し下げました。ほかのランクは変わりません'] },
   { id: 147, date: '1/2', title: 'スタートの声について', items: ['スマホによっては、「SET」の声でスタートの瞬間に画面が止まることがあります', '設定の「スタートの声」でオフにできます。止まったときは、自動でオフになります'] },
   { id: 145, date: '1/2', title: '相手のスタートを直しました', items: ['相手が少し早く動き出していたのを、自分と同じ条件にそろえました', '相手のゴールタイムの強さは、ほとんど変わりません'] },
@@ -7037,7 +7067,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '0102-16400';
+const UI_VER = '0102-17320';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8544,7 +8574,7 @@ myCard = function () { return { ...seenCard(), seen: { '.sv': 'timestamp' }, on:
 let hbAt = 0, hbKey = '';
 const cardKey = () => { const { seen, on, act, pt, rc, wn, ...c } = myCard();   // 遊んだ時間や回数は、10分に1回まとめて送る
   return JSON.stringify(c); };
-const heartbeat = () => { if (!PF.name) return; hbAt = Date.now(); const k = cardKey(); publishCard().then(() => { hbKey = k; }).catch(() => {}); };
+const heartbeat = () => { if (!PF.name) return; hbAt = Date.now(); const k = cardKey(); publishCard().then(() => { hbKey = k; try { localStorage.setItem('gp3d_card', JSON.stringify([putHash(k), Date.now()])); } catch (e) {} }).catch(() => {}); };
 setInterval(() => {
   if (document.hidden || game.phase === 'running' || game.phase === 'set' || !PF.name) return;
   const d = Date.now() - hbAt;
@@ -8578,7 +8608,11 @@ setInterval(async () => {
   if (document.hidden || frPanel.style.display !== 'block' || frView !== 'list' || !online.base) return;
   try { const r = await fetch(online.base + '/cards.json', { cache: 'no-store' }); if (r.ok) { cards = await r.json() || {}; markPresence(); } } catch (e) {}
 }, 30000);
-heartbeat();
+// 起動したとき: フレンドがいる人か、前に送ったものと中身が変わった人だけ送る (同じでも12時間に1回は送る)
+setTimeout(() => {
+  let old = null; try { old = JSON.parse(localStorage.getItem('gp3d_card')); } catch (e) {}
+  if (PF.name && !P.friends.length && old && old[0] === putHash(cardKey()) && Date.now() - old[1] < 12 * 3600000) { hbAt = Date.now(); hbKey = cardKey(); } else heartbeat();
+}, 3000);
 document.head.insertAdjacentHTML('beforeend', `<style>
 .pres{display:block;font:400 12px var(--gf);color:#cbd5e1}
 .pres.on{color:var(--grn);text-shadow:0 0 6px var(--grn)}
@@ -9034,21 +9068,32 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='0102-16400';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='0102-17320';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
 const rawFetch = window.fetch.bind(window);
+// Firebaseへの通信は同時に2本まで。一度に何本もつなぐと、つなぐたびに無料枠を使うため (対戦の部屋と、閉じるときの通信は待たせない)
+const slots = { n: 0, q: [] };
+const slotFetch = async (url, opt) => {
+  const u = String(url);
+  if (!online.base || !u.startsWith(online.base) || u.includes('/rooms/race-') || document.hidden || (opt && opt.keepalive)) return rawFetch(url, opt);
+  if (slots.n >= 2) await new Promise(ok => slots.q.push(ok)); else slots.n++;
+  let out = false;
+  const free = () => { if (out) return; out = true; clearTimeout(t); const next = slots.q.shift(); if (next) next(); else slots.n--; };
+  const t = setTimeout(free, 8000);
+  try { return await rawFetch(url, opt); } finally { free(); }
+};
 // 保存した中身をそのまま送り返してもらわない (返ってくる分も無料枠の通信量に入るため)。対戦の部屋は fbRoom で決める
 const netFetch = async (url, opt) => {
   const u = String(url);
   if (opt && opt.method === 'DELETE' && online.base && u.startsWith(online.base)) putSave(u.slice(online.base.length).split('?')[0], null);
-  if (!opt || opt.method !== 'PUT' || !online.base || !u.startsWith(online.base) || /[?&]print=/.test(u) || u.includes('/rooms/race-')) return rawFetch(url, opt);
+  if (!opt || opt.method !== 'PUT' || !online.base || !u.startsWith(online.base) || /[?&]print=/.test(u) || u.includes('/rooms/race-')) return slotFetch(url, opt);
   const done = () => new Response('null', { status: 200, headers: { 'Content-Type': 'application/json' } });
   // 前に送ったものと同じ記録は、6時間は送り直さない (中身が変わればすぐ送る)
   const path = u.slice(online.base.length).split('?')[0], same = /^\/(ranking|rooms\/[\w-]+-board|rooms\/meet-rec|rooms\/season-\d+)\//.test(path), old = same && putLog()[path];
   if (old && old[0] === putHash(opt.body) && Date.now() - old[1] < 6 * 3600000) return done();
-  const res = await rawFetch(u + (u.includes('?') ? '&' : '?') + 'print=silent', opt);
+  const res = await slotFetch(u + (u.includes('?') ? '&' : '?') + 'print=silent', opt);
   if (same && res.ok) putSave(path, [putHash(opt.body), Date.now()]);
   return res.status === 204 ? done() : res;
 };
@@ -10706,6 +10751,7 @@ async function bkRestore(text) {
     for (const v of list) {
       try {
         const o = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bkBytes(v.iv) }, key, bkBytes(v.data))));
+        saveGuard.free = true; safeDrop();
         Object.keys(o).forEach(k => { if (bkMine(k) && typeof o[k] === 'string') localStorage.setItem(k, o[k]); });
         // 再読み込みの直前に、今の空のデータで上書きされないようにする
         Storage.prototype.setItem = () => {};
@@ -11525,6 +11571,7 @@ async function delAll() {
     const keys = Object.keys(localStorage).filter(k => k.indexOf('tfgp') === 0);
     // 読み込み直すまでの間に書き戻されないようにする
     Storage.prototype.setItem = () => {};
+    saveGuard.free = true; await safeDrop();
     keys.forEach(k => localStorage.removeItem(k));
   } catch (e) {}
   location.reload();
@@ -13143,6 +13190,7 @@ if (P.iku && P.iku.pending) ikuResult(8); // 大会の途中で閉じた
     try {
       const o = JSON.parse(decodeURIComponent(escape(atob(m[2])))), keys = Object.keys(o).filter(k => k.indexOf('tfgp') === 0 && typeof o[k] === 'string');
       if (!keys.length) return 'データが入っていません';
+      saveGuard.free = true; safeDrop();
       keys.forEach(k => localStorage.setItem(k, o[k]));
       // 再読み込みの直前に、今の空のデータで上書きされないようにする
       Storage.prototype.setItem = () => {};
@@ -13655,11 +13703,13 @@ var fsAd = { ready: () => false, show: done => done(false) };
 // 風などの細かい表示は、画面に見えている人の分だけ読む
 {
   const OWNER = 'r7Pt6KNKe0Q5Dxl6L32JgRVJdiv2', DAY = 86400000;
-  let asked = 0;
+  let asked = 0, liteOld = false;   // liteOld: 名簿を控えから読めた (15分ごとに新しくなるので、1人ずつ確かめなくていい)
   const readOld = async () => {
-    if (oldIds && Date.now() - asked < DAY) return;
+    if (oldIds && Date.now() - asked < (liteOld ? 10 * 60000 : DAY)) return;
     if (Date.now() - asked < 60000) return;
     asked = Date.now();
+    const lite = await snapGet('lite');
+    if (lite && Array.isArray(lite.rows.old)) { oldIds = new Set(lite.rows.old); liteOld = true; return; }
     try {
       const r = await netFetch(`${online.base}/rooms/old-list/${OWNER}/ids.json?auth=${await online.auth()}`, { cache: 'no-store' });
       const v = r.ok ? await r.json() : null;
@@ -13669,7 +13719,7 @@ var fsAd = { ready: () => false, show: done => done(false) };
   // 名簿にいる人が新しい版で走り直していないか、その人の分だけ確かめる (1時間に1回まで)
   ccOld = async rows => {
     await readOld();
-    if (!cc) return;
+    if (!cc || liteOld) return;
     const tried = cc.tried || (cc.tried = {}), now = Date.now();
     const need = (oldIds ? [...oldIds].filter(id => rows[id]) : topIds(rows)).filter(id => validId(id) && !(cc.all[id] && cc.all[id].d2) && !(now - tried[id] < CARD_RETRY)).slice(0, 120);
     if (!need.length) return;
@@ -13711,7 +13761,8 @@ var fsAd = { ready: () => false, show: done => done(false) };
     if (!ids.size) return;
     busy = true;
     try {
-      const list = [...ids].slice(0, 40); let bw = false;
+      const list = [...ids].slice(0, 40), lite = await snapGet('lite'); let bw = false;
+      if (lite && lite.rows.bw) { list.forEach(id => { bwOf[id] = lite.rows.bw[id] || null; if (bwOf[id]) bw = true; }); if (bw) drawRank(); busy = false; if (ids.size > 40) soon(); return; }
       await Promise.all(list.map(async id => { bwOf[id] = null; try { bwOf[id] = await getJson(`cards/${id}/bw`); if (bwOf[id]) bw = true; } catch (e) {} }));
       if (bw) drawRank();
     } catch (e) {}
@@ -13736,6 +13787,8 @@ var fsAd = { ready: () => false, show: done => done(false) };
     try {
       if (!force && Date.now() - at < HIDE_TTL) return;
       if (netIdle() || !(await rankConnect) || !online.auth) return;
+      const lite = !force && online.id !== OWNER && await snapGet('lite');
+      if (lite && Array.isArray(lite.rows.hide)) { hidden = Object.fromEntries(lite.rows.hide.map(id => [id, { name: '' }])); at = Date.now(); save(); return; }
       const r = await netFetch(await node(), { cache: 'no-store' });
       if (r.ok) { hidden = await r.json() || {}; at = Date.now(); save(); }
     } catch (e) {}
@@ -14058,6 +14111,55 @@ ${touch ? '' : '#dip-guide i{display:none !important}'}
   box.onclick = () => { box.style.display = 'none'; };
   document.body.appendChild(box);
   setInterval(() => { if (tell && game.screen === 'menu') { tell = false; box.style.display = 'block'; setTimeout(box.onclick, 12000); } }, 1000);
+}
+</script>
+<script>
+// ===== 記録の控え: 一番進んだときの記録を、別の場所にも残す。開いたときに今の記録のほうが古ければ、戻すか聞く =====
+const SAFE_KEY = '/tfgp-safe.json';
+let safeBusy = true;   // 開いたときの確認が終わるまでは、控えを書きかえない
+const safeDrop = async () => { safeBusy = true; try { await (await caches.open('tfgp-cards')).delete(SAFE_KEY); } catch (e) {} };
+{
+  let mark = '';
+  const pack = () => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.indexOf('tfgp') === 0 && k !== 'tfgp_photo' && k !== 'tfgp_log') o[k] = localStorage.getItem(k); } return o; };
+  const store = async () => {
+    if (safeBusy || saveGuard.stale || saveGuard.free || !PF.name || game.screen === 'match') return;
+    const m = P.exp + '.' + P.coin + '.' + P.spikes.length + '.' + locker.length; if (m === mark) return;
+    // 控えのほうが進んでいるときは、古い記録で上書きせずに、戻すか聞く
+    const v = await kept(SAFE_KEY); if (v && v.exp > P.exp) { if (game.screen === 'menu' && !document.getElementById('safe-box')) { safeBusy = true; ask().catch(() => { safeBusy = false; }); } return; }
+    mark = m; try { await keep(SAFE_KEY, { id: online.id || '', exp: P.exp, at: Date.now(), data: pack() }); } catch (e) {}
+  };
+  setInterval(store, 30000);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) store(); });
+  const lv = e => Math.floor(Math.sqrt((Number(e) || 0) / 60)) + 1;
+  const ask = async () => {
+    const v = await kept(SAFE_KEY);
+    if (!v || !v.data || !(v.exp > P.exp) || typeof v.data.tfgp_progress !== 'string') { safeBusy = false; return; }
+    const d = new Date(v.at), t = `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+    const box = bkOpen(`<h3>もっと進んだ記録があります</h3><div>記録が前の状態に戻っているようです。</div><div style="font-size:18px;margin:8px 0">今 Lv.${lv(P.exp)}　→　<b style="color:#7dff8a">${t} の Lv.${lv(v.exp)}</b></div><button class="bkbtn" data-a="no">今のまま</button><button class="bkbtn go" data-a="yes">進んだ記録に戻す</button>`);
+    box.id = 'safe-box';
+    box.querySelector('[data-a="no"]').onclick = async e => { const b = e.target; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '本当に今のまま？'; return; } box.remove(); await safeDrop(); safeBusy = false; };
+    box.querySelector('[data-a="yes"]').onclick = () => {
+      saveGuard.free = true;
+      try { Object.keys(v.data).forEach(k => localStorage.setItem(k, v.data[k])); Storage.prototype.setItem = () => {}; } catch (e) {}
+      location.reload();
+    };
+  };
+  const t = setInterval(() => { if (game.screen !== 'menu' || document.getElementById('intro') || document.getElementById('install-gate')) return; clearInterval(t); ask().catch(() => { safeBusy = false; }); }, 1000);
+}
+// ===== 巻き戻りの報告があった人の記録を、サーバーに残っていた分まで戻す (1回だけ) =====
+{
+  const t = setInterval(() => {
+    if (online.id !== 'jpzPIZ3Qb9ORdUNL1YoA73QMnIw2') { if (online.id) clearInterval(t); return; }
+    if (game.screen !== 'menu' || saveGuard.stale) return;
+    clearInterval(t);
+    if (P.fix0102) return;
+    const d = danData();
+    P.exp = Math.max(P.exp, 60 * 21 * 21 + 60);   // レベル22
+    if (d.r < 4 || (d.r === 4 && d.p < 464)) Object.assign(d, { r: 4, p: 464, top: Math.max(d.top || 0, 4), win: Math.max(d.win, 43), n: Math.max(d.n, 70), pending: false });
+    if (!P.spikes.includes('g-amakake')) P.spikes.push('g-amakake');   // 後半型のURはこの1足だけ
+    P.fix0102 = 1; saveP(); badges();
+    bkOpen('<h3>データを戻しました</h3><div>ご連絡ありがとうございました。<br>レベル22・段位戦ダイヤ・URスパイクを戻しました。</div><button class="bkbtn go" data-a="no">OK</button>').querySelector('[data-a="no"]').onclick = e => e.target.closest('.bkbox').remove();
+  }, 2000);
 }
 </script>
 </body>

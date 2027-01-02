@@ -50,6 +50,20 @@ try:
         with open(os.path.join(OUT, name), 'w', encoding='utf-8') as f: json.dump({'at': at, 'rows': v}, f, ensure_ascii=False, separators=(',', ':'))
     for n, v in data.items(): save(n.replace('rooms/', '') + '.json', v)
     save('top.json', tops)
+    # ランキングの画面で使う細かい情報。これがあると、1人ずつFirebaseに聞かなくてすむ。失敗しても、ほかの控えは出す
+    try:
+        au = '.json?auth=' + urllib.parse.quote(tok)
+        cards, a = call(f'{BASE}/cards{au}')
+        ol, b = call(f'{BASE}/rooms/old-list/r7Pt6KNKe0Q5Dxl6L32JgRVJdiv2{au}')
+        cards, ol = cards if isinstance(cards, dict) else {}, ol if isinstance(ol, dict) else {}
+        total += a + b
+        print('cards', len(cards), '人', a // 1024, 'KB', flush=True)
+        if cards:
+            card = lambda k: cards[k] if isinstance(cards.get(k), dict) else {}
+            save('lite.json', {'old': [k for k in data['ranking'] if not card(k).get('d2')],
+                'hide': list(ol['hide']) if isinstance(ol.get('hide'), dict) else [],
+                'bw': {k: card(k)['bw'] for k in data['ranking'] if isinstance(card(k).get('bw'), dict)}})
+    except BaseException as e: print('lite', type(e).__name__)
     print('合計', total // 1024, 'KB')
 finally:
     # 読むためだけに作ったログインは消しておく
