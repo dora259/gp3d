@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0102-21100</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0102-21280</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -6697,7 +6697,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
 // 新しい更新はここの一番上に足す
 // 2026-12-31 に今までの分 (id 1〜136) を全部消した。次の id は 139 から
 const NEWS = [
-  { id: 152, date: '1/2', title: 'タイムの出方を直しました', items: ['画面がとても重いスマホだと、本当より速いタイムが出ることがあったのを直しました', 'ふつうに動いているスマホでは、タイムの出方は変わりません'] },
+  { id: 152, date: '1/2', title: 'タイムの出方を直しました', items: ['画面がとても重いスマホだと、本当より速いタイムが出ることがあったのを直しました', 'ふつうに動いているスマホでは、タイムの出方は変わりません', 'この不具合で出た速すぎる記録は、ふつうのスマホで走ったときのタイムに直します'] },
   { id: 151, date: '1/2', title: '新種目「三段跳」', items: ['ホップ・ステップ・ジャンプの3回跳ぶ種目です。「レースへ」から選べます', '踏切のあと、着地に合わせて左→右の順にタップすると伸びます', 'ランキングは「今シーズン」の記録から載ります'] },
   { id: 150, date: '1/2', title: '育成のライバルを直しました', items: ['予選や準決勝で落ちたライバルが、決勝にも出てくることがあったのを直しました', '落ちたライバルは、次の大会でまた出てきます'] },
   { id: 149, date: '1/2', title: '記録が前に戻る不具合を直しました', items: ['ブラウザとホーム画面のアプリなど、2つ同時に開いていると、記録が前の状態に戻ることがありました', 'もし戻っていたら、進んだ記録に戻すか聞かれます', '遊ぶときは、ホーム画面のアイコンから1つだけ開いてください'] },
@@ -7192,7 +7192,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '0102-21100';
+const UI_VER = '0102-21280';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -9197,7 +9197,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='0102-21100';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='0102-21280';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
@@ -14503,6 +14503,61 @@ function tjGuide() {
 const tjAnimate = animate;
 animate = function (now) { tjAnimate(now); if (tj) tjGuide(); else if (tjBox.style.display === 'block') tjBox.style.display = 'none'; };
 // 踏切板の上で上スライドする指は、そのまま次のタップに使える。キーボードは ← → のどちらでもよい
+</script>
+<script>
+// ===== 画面が重いスマホで速すぎた記録を、ふつうのスマホで走ったときのタイムに直す =====
+// (0102-21280 より前は、1コマ0.05秒以上かかるスマホほど速く走れていた)
+{
+  // 能力・スパイク・特技を全部そろえて理想どおりに走った限界: [無風のタイム, 追い風1mで縮む分]。gap は、上位の選手の記録と限界の差
+  const LAG_LIM = { t60: [6.275, 0.032, 0.05], t100: [9.556, 0.0437, 0.08], t150: [14.309, 0.056, 0.1], t200: [19.194, 0.082, 0.12], t110h: [13.195, 0.065, 0.15, 0.15] };   // 4つ目は、直すかどうかの余裕 (ハードルは跳び方で変わるので広め)
+  const LAG_FLOOR = { t100: 9.45, t150: 14.2, t200: 18.99 };   // 速すぎる走りは、このタイムに直されて記録されていた
+  const LAG_NAME = { t60: '60m', t100: '100m', t150: '150m', t200: '200m', t110h: '110mH' };
+  const num = v => typeof v === 'number' && v > 0;
+  const lagFix = () => {
+    const done = [], rec = getRecords();
+    Object.entries(LAG_LIM).forEach(([k, [base, per, gap, room = 0.03]]) => {
+      const v = myBest(k); if (!num(v)) return;
+      const b = P.bw && P.bw[k], w = b && Math.abs(b.v - v) < 0.006 && Math.abs(b.w) <= 2 ? b.w : 0, lim = base - per * w;
+      if (!(v < lim - room || v <= (LAG_FLOOR[k] || 0) + 0.004)) return;
+      const to = Math.round((lim + gap) * 100) / 100, up = x => num(x) && x < to ? to : x;
+      if (v >= to) return;
+      rec[WR_KEY[k]] = P.n[k] = to;
+      if (num(P.n['b_' + k])) P.n['b_' + k] = up(P.n['b_' + k]);
+      const e = P.note && P.note[k];
+      if (e) { if (e.last) e.last = e.last.map(up); Object.keys(e.st || {}).forEach(x => { e.st[x] = up(e.st[x]); }); }
+      if (P.sea && P.sea.best && num(P.sea.best[k])) P.sea.best[k] = up(P.sea.best[k]);
+      locker.forEach(c => { if (c.pb) c.pb[k] = up(c.pb[k]); });
+      P.bw = { ...(P.bw || {}), [k]: { v: to, w } };
+      // 速すぎた走りのゴーストも消す
+      if (ghStore[k] && ghStore[k].t < to) { delete ghStore[k]; try { localStorage.setItem('gp3d_ghost', JSON.stringify(ghStore)); } catch (x) {} }
+      done.push([k, v, to]);
+    });
+    return { done, rec };
+  };
+  const send = async () => {
+    if (!P.lagSend || !PF.name || !(await rankConnect) || !online.auth) return;
+    for (const k of P.lagSend) await fetch(`${online.base}/rooms/ghost-${k}/${online.id}.json?auth=${await online.auth()}`, { method: 'DELETE' });
+    await pushRanking(); await publishCard(); await seaPublish();
+    if (P.lagSend.includes('t60')) await t60Sync();
+    if (P.lagSend.includes('t150')) await t150Sync();
+    delete P.lagSend; saveP();
+  };
+  const { done, rec } = lagFix();
+  if (done.length) {
+    try { localStorage.setItem(REC_KEY, JSON.stringify(rec)); } catch (e) {}
+    P.lagSend = [...new Set([...(P.lagSend || []), ...done.map(d => d[0])])];
+    if (!P.lagSorry) { P.lagSorry = 1; give('記録を直したおわび', 500); }
+    saveLocker(); saveP(); refreshMenuPB(); badges();
+    const wait = setInterval(() => {
+      if (game.screen !== 'menu' || document.getElementById('intro')) return;
+      clearInterval(wait);
+      const box = bkOpen(`<h3>記録を直しました</h3><p>画面が重いスマホだと、本当より速いタイムが出る不具合がありました。ごめんなさい。</p><p>ふつうのスマホで走ったときのタイムに直しました。</p>${done.map(([k, a, b]) => `<p><b>${LAG_NAME[k]}　${a.toFixed(2)} → ${b.toFixed(2)}</b></p>`).join('')}<p>おわびに、プレゼントに500ピンをお届けしました。</p><button class="bkbtn" data-a="no">閉じる</button>`);
+      box.id = 'lag-box';
+      const no = box.querySelector('[data-a="no"]'); if (no && !no.onclick) no.onclick = () => box.remove();
+    }, 1200);
+  }
+  setTimeout(() => send().catch(() => {}), 7000);
+}
 </script>
 </body>
 </html>
