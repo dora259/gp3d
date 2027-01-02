@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0102-12100</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0102-12500</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -4500,7 +4500,7 @@ let menuBuf = null, menuPos = 0, bgmIsMenu = false, menuLoading = false, menuNam
 let chalBuf = null, chalPos = 0, chalLoading = false, bgmKind = '';
 let gachaBuf = null, gachaPos = 0, gachaLoading = false;
 let rankBuf = null, rankPos = 0, rankLoading = false;
-let bgmOn = true, bgmSrc = null, bgmBuf = null, bgmLoading = false, bgmGain = null, bgmPos = 0, bgmAt = 0, bgmVol = 70;
+let bgmPrep = null, bgmOn = true, bgmSrc = null, bgmBuf = null, bgmLoading = false, bgmGain = null, bgmPos = 0, bgmAt = 0, bgmVol = 70;
 try { const v = localStorage.getItem('tfgp_vol'); if (v !== null) bgmVol = +v; } catch (e) {}
 try { bgmOn = localStorage.getItem('tfgp_bgm') !== '0'; } catch (e) {}
 function bgmLabel() {
@@ -4595,12 +4595,18 @@ function bgmTick() {
     if (bgmKind === 'c') chalPos += played; else if (bgmKind === 'g') gachaPos += played; else if (bgmKind === 'k') rankPos += played; else if (bgmKind === 'm') menuPos += played; else if (bgmKind === 's') semiPos += played; else bgmPos += played;
     bgmSrc.stop(); bgmSrc = null;
   }
+  // 号砲と同時に曲の準備をすると重なるので、セットの間に準備だけしておき、号砲では鳴らすだけにする
+  if (!want && bgmOn && buf && game.screen === 'match' && game.phase === 'set' && !(bgmPrep && bgmPrep.buf === buf)) {
+    if (!bgmGain) { bgmGain = c.createGain(); bgmGain.connect(c.destination); }
+    const n = c.createBufferSource(); n.buffer = buf; n.loop = true; bgmPrep = { buf, n };
+  }
   if (want && !bgmSrc && buf) {
     if (!bgmGain) { bgmGain = c.createGain(); bgmGain.connect(c.destination); }
     bgmIsMenu = menu;
     bgmKind = kind;
     applyVol();
-    bgmSrc = c.createBufferSource(); bgmSrc.buffer = buf; bgmSrc.loop = true; bgmSrc.connect(bgmGain);
+    if (bgmPrep && bgmPrep.buf === buf) bgmSrc = bgmPrep.n; else { bgmSrc = c.createBufferSource(); bgmSrc.buffer = buf; bgmSrc.loop = true; }
+    bgmPrep = null; bgmSrc.connect(bgmGain);
     bgmAt = c.currentTime; bgmSrc.start(0, (chal ? chalPos : gsn ? gachaPos : ksn ? rankPos : menu ? menuPos : semiOn ? semiPos : bgmPos) % buf.duration);
   }
 }
@@ -5401,6 +5407,7 @@ function makeAmb() {
   const noise = c.createBuffer(1, c.sampleRate * 3 | 0, c.sampleRate), nd = noise.getChannelData(0);
   for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
   const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 3000;
+  try { ['frequency', 'detune', 'Q', 'gain'].forEach(k => { f[k].automationRate = 'k-rate'; }); } catch (e) {}   // 1音ずつ計算し直さない (軽くするため)
   const g = c.createGain(); g.gain.value = 0;
   f.connect(g); g.connect(c.destination);
   const made = { src: null, f, g, noise };
@@ -7008,7 +7015,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '0102-12100';
+const UI_VER = '0102-12500';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -7270,7 +7277,7 @@ try { seOn = localStorage.getItem('tfgp_se') !== '0'; } catch (e) {}
 function se(name) {
   if (!seOn || typeof window === 'undefined' || !(window.AudioContext || window.webkitAudioContext) || typeof atob !== 'function') return;
   try {
-    if (!seCtx) seCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (!seCtx) { sfx.init(); seCtx = sfx.ctx || new (window.AudioContext || window.webkitAudioContext)(); }   // 音の出口は1つだけにする (2つ動かすと、その分いつも重い)
     if (seCtx.state === 'suspended') seCtx.resume();
     const play = buf => { const s = seCtx.createBufferSource(), g = seCtx.createGain(); s.buffer = buf; g.gain.value = name === 'start' ? 0.95 : 0.55; s.connect(g); g.connect(seCtx.destination); s.start(); };
     if (seBuf[name]) return play(seBuf[name]);
@@ -8996,7 +9003,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='0102-12100';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='0102-12500';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
@@ -10739,7 +10746,7 @@ const PB_EV = [['t60', '60m'], ['t100', '100m'], ['t150', '150m'], ['t200', '200
 function pbFanfare() {
   if (!seOn) return;
   try {
-    if (!seCtx) seCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (!seCtx) { sfx.init(); seCtx = sfx.ctx || new (window.AudioContext || window.webkitAudioContext)(); }   // 音の出口は1つだけにする (2つ動かすと、その分いつも重い)
     if (seCtx.state === 'suspended') seCtx.resume();
     [[523, 0, 0.12], [659, 0.11, 0.12], [784, 0.22, 0.12], [1047, 0.34, 0.55], [784, 0.34, 0.55], [1319, 0.34, 0.55]].forEach(([f, at, len]) => {
       const o = seCtx.createOscillator(), g = seCtx.createGain(), t = seCtx.currentTime + at;
