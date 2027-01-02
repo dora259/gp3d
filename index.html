@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0102-19520</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0102-20130</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -7100,7 +7100,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '0102-19520';
+const UI_VER = '0102-20130';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -9101,7 +9101,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='0102-19520';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='0102-20130';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
@@ -14215,7 +14215,9 @@ function tjBegin(p) {
   const miss = Math.min(0, p.x - LJ_BOARD_X);   // 踏切板より手前で踏み切った分は損をする
   let raw = p.vx * 0.62 * 2 * game.jumpVelY / 9.8 + (currentSpike().lj || 0) + 0.058 * windShape(game.wind);
   tj = false; try { raw = officialTime(raw); } finally { tj = true; }
-  const base = raw * TJ_LEN;
+  let base = raw * TJ_LEN;
+  // 17m30から先は伸びにくくする。能力・スパイク・特技・追い風を全部そろえて、理想のタップで18mくらい
+  if (base > 17.3) base = 17.3 + 1 - Math.exp(17.3 - base);
   TJ = { ph: 0, on: 'air', t: 0, x0: p.x, toe: p.x, base, miss, q: [], d: [base * 0.35], tap: null, v: p.vx, from: null, say: [] };
   p.lj = null;
   tjGuide();
