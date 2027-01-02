@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0102-16360</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0102-16400</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -3492,7 +3492,7 @@ const stat = (k, c = me()) => Math.min(99, (c.iv[k] ?? 50) + (c.id !== 'iku-run'
 // ランクは一番高い能力で決まる (下のランクの選手は、上のランクの能力を持たない)
 const overall = c => letter(Math.max(15, ...STATS.map(k => c.iv[k] ?? 15)));
 // [ランク, 能力の下限, ランクの下限, 上限, ガチャの確率]
-const RANKS = [['S', 75, 90, 99, 0.0001], ['A', 60, 75, 89, 0.01], ['B', 45, 60, 74, 0.25], ['C', 30, 45, 59, 0.34], ['D', 15, 30, 44, 0.26], ['E', 15, 15, 29, 0.1399]];
+const RANKS = [['S', 75, 90, 99, 0.001], ['A', 60, 75, 89, 0.01], ['B', 45, 60, 74, 0.25], ['C', 30, 45, 59, 0.34], ['D', 15, 30, 44, 0.26], ['E', 15, 15, 29, 0.139]];
 // 放出でもらえるピン (育成で卒業した選手と、最初からいる選手は対象外。何度も作ってピンを増やせないように)
 const REL_PIN = { S: 500, A: 100, B: 30, C: 20, D: 10, E: 5 };
 function relPin(c) { return !c || c.ikusei || c.gift !== undefined || String(c.id).startsWith('preset-') ? 0 : REL_PIN[overall(c)] || 0; }
@@ -6546,6 +6546,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
 // 新しい更新はここの一番上に足す
 // 2026-12-31 に今までの分 (id 1〜136) を全部消した。次の id は 139 から
 const NEWS = [
+  { id: 148, date: '1/2', title: 'Sランクが出やすくなりました', items: ['選手ガチャのSランクの確率を、0.01%から0.1%に上げました（10倍）', 'その分、Eランクの確率を少し下げました。ほかのランクは変わりません'] },
   { id: 147, date: '1/2', title: 'スタートの声について', items: ['スマホによっては、「SET」の声でスタートの瞬間に画面が止まることがあります', '設定の「スタートの声」でオフにできます。止まったときは、自動でオフになります'] },
   { id: 145, date: '1/2', title: '相手のスタートを直しました', items: ['相手が少し早く動き出していたのを、自分と同じ条件にそろえました', '相手のゴールタイムの強さは、ほとんど変わりません'] },
   { id: 144, date: '1/2', title: 'ランキングの更新について', items: ['遊ぶ人が増えたので、ランキングは15〜30分ごとの更新になりました', '自分とフレンドの記録は、今までどおりすぐに出ます'] },
@@ -7036,7 +7037,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '0102-16360';
+const UI_VER = '0102-16400';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -9033,7 +9034,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='0102-16360';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='0102-16400';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
