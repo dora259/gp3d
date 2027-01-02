@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0102-18030</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0102-18260</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -6302,13 +6302,14 @@ function fbRoom(name) {
     presence: patch => {
       const k = Object.keys(patch), run = k.length === 1 && k[0] === 'run' && patch.run;
       if (run) {
-        // 走っている間は位置だけを1秒に5回まで。動いていないときと、ゴールを知らせたあとは送らない
+        // 走っている間は位置だけを1秒に2〜4回。動いていないときと、ゴールを知らせたあとは送らない
         const o = mine.run, now = performance.now(), cut = v => typeof v === 'number' ? Math.round(v * 1000) / 1000 : v;
         const n = { ...run, d: cut(run.d), v: cut(run.v), t: cut(run.t) };
         if (o && o.id === n.id) {
           if (o.fin && n.fin) return;
           if (o.d === n.d && o.v === n.v && o.t === n.t && o.rt === n.rt) return;
-          if (!n.fin && now - runAt < 190) return;
+          // 出だしは速さが大きく変わるので細かく、スピードに乗ったら少なく、ゴール前はまた細かく送る
+          if (!n.fin && now - runAt < (n.t < 2.5 ? 240 : TRACK_FINISH_X - TRACK_START_X - n.d < 12 ? 240 : 480)) return;
         }
         runAt = now; mine.run = n; write('run'); notify(); return;
       }
@@ -6317,7 +6318,7 @@ function fbRoom(name) {
     onPeers: f => { cbs.push(f); notify(); },
     leave: () => { gone = true; if (es) es.close(); clearInterval(beat); window.removeEventListener('pagehide', bye); bye(); }
   };
-  return send().then(open).then(() => { beat = setInterval(() => { write(!owe && ++beats % 5 ? 'ts' : 'all'); notify(); }, 4000); window.addEventListener('pagehide', bye); return room; });
+  return send().then(open).then(() => { beat = setInterval(() => { write(!owe && ++beats % 4 ? 'ts' : 'all'); notify(); }, 6000); window.addEventListener('pagehide', bye); return room; });
 }
 if (window.TFGP_ONLINE && !(window.claude && claude.use)) rankConnect.then(ok => { if (ok) lobbyRoom = { join: fbRoom }; if (roomPanel.style.display === 'block') showRoom(); });
 
@@ -6589,7 +6590,7 @@ const NEWS = [
   { id: 148, date: '1/2', title: 'Sランクが出やすくなりました', items: ['選手ガチャのSランクの確率を、0.01%から0.1%に上げました（10倍）', 'その分、Eランクの確率を少し下げました。ほかのランクは変わりません'] },
   { id: 147, date: '1/2', title: 'スタートの声について', items: ['スマホによっては、「SET」の声でスタートの瞬間に画面が止まることがあります', '設定の「スタートの声」でオフにできます。止まったときは、自動でオフになります'] },
   { id: 145, date: '1/2', title: '相手のスタートを直しました', items: ['相手が少し早く動き出していたのを、自分と同じ条件にそろえました', '相手のゴールタイムの強さは、ほとんど変わりません'] },
-  { id: 144, date: '1/2', title: 'ランキングの更新について', items: ['遊ぶ人が増えたので、ランキングは15〜30分ごとの更新になりました', '自分とフレンドの記録は、今までどおりすぐに出ます'] },
+  { id: 144, date: '1/2', title: 'ランキングの更新について', items: ['遊ぶ人が増えたので、ランキングは30分ごと（夜中は1時間ごと）の更新になりました', '自分とフレンドの記録は、今までどおりすぐに出ます'] },
   { id: 143, date: '1/2', title: 'トルソーの合図を作りました', items: ['ゴール前に、トルソーを出すタイミングを画面で教えます', 'レース中の ≡ か設定から「トルソーの合図」をオンにすると出ます', 'ナイストルソーを3回決めると、合図は出なくなります'] },
   { id: 142, date: '1/1', title: 'ご意見ありがとうございます', items: ['半透明の選手（ゴースト）は、レース中の ≡ からオフにできます', '大会では、レベルに合わせて自分の選手も遅くなります', '設定に「よくある質問」を作りました'] },
   { id: 141, date: '1/1', title: '100人突破ありがとう！', items: ['遊んでくれた人が100人を超えました。お礼に1000ピンをプレゼントします', '1/7までにゲームを開くと、プレゼントに届きます'] },
@@ -7077,7 +7078,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '0102-18030';
+const UI_VER = '0102-18260';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -9078,7 +9079,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='0102-18030';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='0102-18260';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
@@ -13678,7 +13679,7 @@ var fsAd = { ready: () => false, show: done => done(false) };
     ['大会だとタイムが遅い', '大会のレベルに合わせて、自分の選手も相手も遅くなります。中学・高校の大会は、学生の速さです。世界大会では元の速さで走れます。'],
     ['最初の選手は強くなりますか？', '最初の選手の能力は変わりません。「育成」で高校3年間育てるか、ガチャで引くと、強い選手が手に入ります。左上のLv.はプレイヤーのレベルで、上がるとピンやスパイクがもらえます。'],
     ['動きが重い・カクカクする', 'レース中の右上の ≡ で、画質を「軽い」にできます。スマホの省電力モード（低電力モード）もオフにしてください。'],
-    ['ランキングに名前が出ない', `${RANK_NEED}回完走すると載ります。どの種目でも数えます。ほかの人の画面に出るまで、30分くらいかかることがあります。`],
+    ['ランキングに名前が出ない', `${RANK_NEED}回完走すると載ります。どの種目でも数えます。ほかの人の画面に出るまで、30分〜1時間くらいかかることがあります。`],
     ['リレーに出られない', '選手が4人そろうと出られます。ガチャか育成で選手を増やしてください。'],
     ['後半に急に遅くなる', '体力がなくなっています。右上のピッチを、白い枠に合わせてください。速く叩くほど早く疲れます。'],
     ['アプリ版は出ますか？', '考えていますが、時期は決まっていません。出すときは、今の記録を引き継げるようにする予定です。'],

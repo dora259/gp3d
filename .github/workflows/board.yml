@@ -17,19 +17,29 @@ jobs:
     timeout-minutes: 330
     steps:
       - uses: actions/checkout@v4
-      # 予約は遅れたり抜けたりするので、1回の実行の中で15分ごとに5時間作り直す。次の予約が動いたら、そちらに交代する
+      # 予約は遅れたり抜けたりするので、1回の実行の中で5時間作り続ける。次の予約が動いたら、そちらに交代する
+      # 1回で1MB近く読むので、昼は30分ごと、夜中 (1〜7時) は60分ごと。交代したときも、前の控えから時間がたつまで待つ
       # 履歴を残さず、毎回まるごと置き換える
       - run: |
-          for n in $(seq 1 20); do
-            rm -rf out
-            if python3 tools/board.py out; then
+          while [ $SECONDS -lt 18000 ]; do
+            h=$(TZ=Asia/Tokyo date +%-H); every=1800; if [ "$h" -ge 1 ] && [ "$h" -lt 7 ]; then every=3600; fi
+            rm -rf out prev; mkdir prev; at=0
+            if git fetch -q --depth 1 origin board; then
+              at=$(git show FETCH_HEAD:top.json | head -c 40 | grep -oE '[0-9]{13}' | head -1 || true)
+              git show FETCH_HEAD:lite.json > prev/lite.json || true
+            fi
+            left=$(( ${at:-0} / 1000 + every - $(date +%s) ))
+            if [ "$left" -gt 20 ] && [ "${{ github.event_name }}" != "workflow_dispatch" ]; then sleep $(( left < 600 ? left : 600 )); continue; fi
+            if python3 tools/board.py out prev; then
               ( cd out
                 git init -q -b board
                 git config user.name board
                 git config user.email board@users.noreply.github.com
                 git add -A
                 git commit -qm board
-                git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" board ) || echo "push failed"
+                git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" board ) || { echo "push failed"; sleep 1800; }
+            else
+              sleep 1200
             fi
-            sleep 900
+            sleep 30
           done

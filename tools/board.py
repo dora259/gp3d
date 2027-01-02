@@ -3,6 +3,8 @@ import json, os, sys, gzip, time, urllib.request, urllib.parse, datetime
 KEY = 'AIzaSyDgxpDh8e6Xy2uqfIgCoL3d-2v3Yoih_kc'
 BASE = 'https://gp-3d-2c44b-default-rtdb.firebaseio.com'
 OUT = sys.argv[1]
+PREV = sys.argv[2] if len(sys.argv) > 2 else ''   # 前に作った控えの場所
+CARDS_EVERY = 3 * 3600 * 1000   # カード全員分は大きいので、3時間に1回だけ読む (Firebaseは圧縮して送ってくれない)
 def call(url, body=None):
     for n in range(3):
         try:
@@ -53,16 +55,23 @@ try:
     # ランキングの画面で使う細かい情報。これがあると、1人ずつFirebaseに聞かなくてすむ。失敗しても、ほかの控えは出す
     try:
         au = '.json?auth=' + urllib.parse.quote(tok)
-        cards, a = call(f'{BASE}/cards{au}')
-        ol, b = call(f'{BASE}/rooms/old-list/r7Pt6KNKe0Q5Dxl6L32JgRVJdiv2{au}')
-        cards, ol = cards if isinstance(cards, dict) else {}, ol if isinstance(ol, dict) else {}
-        total += a + b
-        print('cards', len(cards), '人', a // 1024, 'KB', flush=True)
-        if cards:
-            card = lambda k: cards[k] if isinstance(cards.get(k), dict) else {}
-            save('lite.json', {'old': [k for k in data['ranking'] if not card(k).get('d2')],
-                'hide': list(ol['hide']) if isinstance(ol.get('hide'), dict) else [],
-                'bw': {k: card(k)['bw'] for k in data['ranking'] if isinstance(card(k).get('bw'), dict)}})
+        try:
+            with open(os.path.join(PREV, 'lite.json'), encoding='utf-8') as f: old = json.load(f)['rows']
+        except Exception: old = {}
+        ol, b = call(f'{BASE}/rooms/old-list/r7Pt6KNKe0Q5Dxl6L32JgRVJdiv2/hide{au}')
+        total += b
+        hide = list(ol) if isinstance(ol, dict) else []
+        if old.get('cat') and at - old['cat'] < CARDS_EVERY and isinstance(old.get('old'), list):
+            save('lite.json', {**old, 'hide': hide})
+        else:
+            cards, a = call(f'{BASE}/cards{au}')
+            cards = cards if isinstance(cards, dict) else {}
+            total += a
+            print('cards', len(cards), '人', a // 1024, 'KB', flush=True)
+            if cards:
+                card = lambda k: cards[k] if isinstance(cards.get(k), dict) else {}
+                save('lite.json', {'cat': at, 'old': [k for k in data['ranking'] if not card(k).get('d2')], 'hide': hide,
+                    'bw': {k: card(k)['bw'] for k in data['ranking'] if isinstance(card(k).get('bw'), dict)}})
     except BaseException as e: print('lite', type(e).__name__)
     print('合計', total // 1024, 'KB')
 finally:
