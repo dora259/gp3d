@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0102-02530</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0102-11230</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -3222,6 +3222,8 @@ const dust = Array.from({ length: 30 }, () => {
 const lines = document.createElement('div');
 lines.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0;background:repeating-linear-gradient(0deg,transparent 0 23px,#ffffff55 23px 24px,transparent 24px 61px);-webkit-mask-image:linear-gradient(90deg,#000,transparent 30%,transparent 70%,#000);mask-image:linear-gradient(90deg,#000,transparent 30%,transparent 70%,#000)';
 let fxTime = performance.now(), foot = 0, dustNo = 0;
+let fovNow = 52;
+const goCam = { on: false, t: 0, x: null, z: 0, vx: 0, vz: 0 };
 function effects() {
   const now = performance.now(), dt = Math.min(0.05, (now - fxTime) / 1000); fxTime = now;
   const p = game.player, on = game.screen === 'match' && p;
@@ -3243,8 +3245,22 @@ function effects() {
   dust.forEach(d => { d.life = Math.max(0, d.life - dt); d.m.material.opacity = d.life * 1.6; d.m.position.y += dt * 0.5; d.m.scale.setScalar(1 + (0.4 - d.life) * 2); });
   if (on && game.phase === 'running') {
     if (camLag) { camera.position.add(camLag); camLag.multiplyScalar(Math.max(0, 1 - dt * 5)); }
-    camera.fov = 50 + speed * 9; camera.updateProjectionMatrix();
-  }
+    // 走り出しの1コマで画角や景色の速さが飛ぶと、カクッと重く見えるので、なめらかにつなぐ
+    fovNow += (50 + speed * 9 - fovNow) * Math.min(1, dt * 4);
+    camera.fov = fovNow; camera.updateProjectionMatrix();
+    const at = p.root.position;
+    if (!goCam.on && goCam.x !== null && dt > 0) {
+      const dx = at.x - goCam.x, dz = at.z - goCam.z, d = Math.hypot(dx, dz);
+      if (game.time < 1 && d > 0.01 && d < 0.6) { goCam.on = true; goCam.t = 0; goCam.vx = dx / dt; goCam.vz = dz / dt; }
+    }
+    // 選手がカメラより少し先に出て、0.6秒で追いつく
+    if (goCam.on && goCam.t < 0.6) {
+      goCam.t += dt;
+      const u = Math.max(0, 1 - goCam.t / 0.6), k = goCam.t * u * u;
+      camera.position.x -= goCam.vx * k; camera.position.z -= goCam.vz * k;
+    }
+    goCam.x = at.x; goCam.z = at.z;
+  } else { fovNow = camera.fov; goCam.on = false; goCam.x = null; }
 }
 const draw = renderer.render.bind(renderer);
 renderer.render = (s, c) => { effects(); draw(s, c); };
@@ -4997,7 +5013,7 @@ function lively() {
   const speed = on && (game.phase === 'running' || game.phase === 'finished') ? Math.min(1, p.vx / 11) : 0;
   if (on) {
     const at = p.root.position;
-    if (game.phase === 'running' && wasPhase !== 'running') { burst(at, 0xffffff); shake = 0.3; flash = 0.4; }
+    if (game.phase === 'running' && wasPhase !== 'running') { burst(at, 0xffffff); flash = 0.4; }
     if ((p.legNo || 0) > wasLeg) { burst(at, 0xfacc15); shake = 0.18; flash = 0.35; }
     if (game.mode === 'longjump' && wasY > 0.12 && at.y <= 0.12) { burst(at, 0xfcd34d); burst(at, 0xfde68a); shake = 0.3; }
     if (p.finishTime && !wasDone && game.phase !== 'ready') {
@@ -5687,21 +5703,22 @@ createRunner = function (d) {
 // 画面の上のぼかし効果は重いので試合中は切る
 document.head.insertAdjacentHTML('beforeend', '<style>#screen-match * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }</style>');
 // それでも重い端末では、解像度を少し下げてなめらかさを優先する
-let lastAt = 0, slow = 0, frames = 0, ratio = Math.min(window.devicePixelRatio || 1, 1.25);
+let lastAt = 0, slow = 0, frames = 0, spent = 0, ratio = Math.min(window.devicePixelRatio || 1, 1.25);
 renderer.setPixelRatio(ratio); renderer.setSize(window.innerWidth, window.innerHeight);
 const drawPace = renderer.render;
 renderer.render = (s, c) => {
   const now = performance.now();
   if (game.screen === 'match' && (game.phase === 'running' || game.phase === 'marks' || game.phase === 'set') && now - lastAt < 200) {
     const pre = game.phase !== 'running', need = pre ? 30 : 90;
-    frames++; if (now - lastAt > 22) slow++;
+    frames++; spent += now - lastAt; if (now - lastAt > 22) slow++;
     if (frames >= need && (pre || game.time > 3)) {
-      const low = Math.min(1.1, window.devicePixelRatio || 1);
-      if (slow > frames / 3 && ratio > low) {
+      // 1秒に28コマも出ない端末だけ、もう一段粗くする (省電力で30コマに止められているだけの端末は粗くしない)
+      const low = Math.min(spent / frames > 36 ? 0.85 : 1.1, window.devicePixelRatio || 1);
+      if (slow > frames / 5 && ratio > low) {
         ratio = Math.max(low, ratio - (pre ? 0.4 : 0.25)); renderer.setPixelRatio(ratio); renderer.setSize(window.innerWidth, window.innerHeight);
         try { localStorage.setItem('gp3d_ratio', JSON.stringify({ d: new Date().toDateString(), r: ratio })); } catch (e) {}
       }
-      frames = slow = 0;
+      frames = slow = spent = 0;
     }
   }
   lastAt = now;
@@ -6973,7 +6990,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '0102-02530';
+const UI_VER = '0102-11230';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8961,7 +8978,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='0102-02530';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='0102-11230';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
@@ -10211,7 +10228,7 @@ pickBtn.addEventListener('click', () => { if (dpick) { dpick = false; drawPick()
 
 // 画質: 画面の細かさを上げる (重い端末では自動で少し下げる)
 const fineRatio = () => {
-  let cap = 2; try { const v = JSON.parse(localStorage.getItem('gp3d_ratio')); if (v && v.d === new Date().toDateString() && v.r >= 1) cap = v.r; } catch (e) {}
+  let cap = 2; try { const v = JSON.parse(localStorage.getItem('gp3d_ratio')); if (v && v.d === new Date().toDateString() && v.r >= 0.8) cap = v.r; } catch (e) {}
   return Math.min(window.devicePixelRatio || 1, lite ? 0.85 : cap);
 };
 applyQuality = function () {
@@ -13904,6 +13921,31 @@ ${touch ? '' : '#dip-guide i{display:none !important}'}
     C.stam = Math.round(stam * 100) / 100;   // 棒は1%きざみで動かす
     try { meterCalm.apply(this, arguments); } finally { C.stam = stam; }
     if (kmeter && !kmeter.__calm) { kmeter.__calm = true; kmeter.querySelectorAll('em').forEach(e => calm(e)); }
+  };
+}
+</script>
+<script>
+// ===== 重さチェックのまとめ: 号砲の前後で何コマ出ていたかを、走ったあとに1行で残す =====
+{
+  const el = document.createElement('div'); el.id = 'meter-sum'; document.body.appendChild(el);
+  document.head.insertAdjacentHTML('beforeend', '<style>#meter-sum{display:none;position:fixed;left:50%;top:4px;transform:translateX(-50%);z-index:9000;pointer-events:none;background:#000d;color:#7dff8a;font:700 12px monospace;padding:4px 10px;border-radius:5px;white-space:nowrap}</style>');
+  let last = 0, B = null, was = '';
+  const inner = animate;
+  animate = function (now) {
+    inner(now);
+    if (!meterOn || game.screen === 'menu') { if (el.style.display === 'block') el.style.display = 'none'; B = null; last = now; return; }
+    const d = now - last; last = now;
+    if (game.screen !== 'match') return;
+    const ph = game.phase;
+    if (ph === 'marks' && was !== 'marks') { B = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; el.style.display = 'none'; }
+    was = ph;
+    if (!B || d <= 0 || d > 2000) return;
+    const k = ph === 'set' ? 0 : ph === 'running' && game.time < 1 ? 1 : ph === 'running' && game.time < 4 ? 2 : -1;
+    if (k >= 0) { const b = B[k]; b[0]++; b[1] += d; b[2] = Math.max(b[2], d); }
+    else if (B[2][0] && el.style.display !== 'block') {
+      el.textContent = ['号砲前', '0〜1秒', '1〜4秒'].map((n, i) => `${n} ${B[i][0] ? Math.round(B[i][0] * 1000 / B[i][1]) : '-'}コマ(最長${Math.round(B[i][2])})`).join('　') + `　画質${renderer.getPixelRatio().toFixed(2)}`;
+      el.style.display = 'block';
+    }
   };
 }
 </script>
