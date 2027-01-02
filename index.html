@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0102-11230</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0102-12100</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -6196,17 +6196,21 @@ setupEntities();
 // ===== 部屋レース: Firebase版の通信と、種目・予選決勝の選択 =====
 function fbRoom(name) {
   const path = `${online.base}/rooms/${name}`, me = online.id, cbs = [];
-  let mine = {}, data = {}, offset = 0, busy = null, dirty = false, es = null, ready = false, beat = null, gone = false;
+  let runAt = -1e9, beats = 0, mine = {}, data = {}, offset = 0, busy = null, dirty = false, es = null, ready = false, beat = null, gone = false;
   const notify = () => { if (ready && !gone) cbs.forEach(f => f()); };
-  const send = async () => {
-    const r = await fetch(`${path}/${me}.json?auth=${await online.auth()}`, { method: 'PUT', body: JSON.stringify({ ...mine, ts: { '.sv': 'timestamp' } }) });
+  // what: 'all' = 全部 / 'run' = 走っている位置だけ / 'ts' = まだいる印だけ。返事がいるのは、時計を合わせる最初の1回だけ
+  let timed = false, owe = false;   // owe: 全部を送るのに失敗したので、次の合図で送り直す
+  const send = async what => {
+    const sub = what === 'run' ? '/run' : what === 'ts' ? '/ts' : '', now = { '.sv': 'timestamp' };
+    const r = await fetch(`${path}/${me}${sub}.json?${timed ? 'print=silent&' : ''}auth=${await online.auth()}`, { method: 'PUT', body: JSON.stringify(what === 'run' ? mine.run : what === 'ts' ? now : { ...mine, ts: now }) });
     if (!r.ok) throw new Error(r.status);
-    const v = await r.json(); if (v && v.ts) offset = v.ts - Date.now();
+    if (!timed) { const v = await r.json(); if (v && v.ts) { offset = v.ts - Date.now(); timed = true; } }
   };
   // 送信は1本ずつ。送っている間の変更は、次の1回にまとめる
-  const write = () => {
-    if (busy) { dirty = true; return; }
-    busy = send().catch(() => {}).then(() => { busy = null; if (dirty && !gone) { dirty = false; write(); } });
+  const write = (what = 'all') => {
+    if (!timed || (what === 'run' && !mine.run)) what = 'all';
+    if (busy) { dirty = dirty && dirty !== what ? (what === 'ts' ? dirty : dirty === 'ts' ? what : 'all') : what; return; }
+    busy = send(what).then(() => { if (what === 'all') owe = false; }, () => { if (what === 'all') owe = true; }).then(() => { busy = null; if (dirty && !gone) { const d = dirty; dirty = false; write(d); } });
   };
   const apply = (kind, d) => {
     const keys = d.path.split('/').filter(Boolean);
@@ -6230,11 +6234,25 @@ function fbRoom(name) {
       const now = Date.now() + offset, ids = Object.keys(data).filter(id => id !== me && data[id] && now - data[id].ts < 15000);
       return [{ peer: me, isMe: true, sameTab: true, presence: mine }, ...ids.map(id => ({ peer: id, isMe: false, sameTab: false, presence: data[id] }))];
     },
-    presence: patch => { Object.assign(mine, patch); write(); notify(); },
+    presence: patch => {
+      const k = Object.keys(patch), run = k.length === 1 && k[0] === 'run' && patch.run;
+      if (run) {
+        // 走っている間は位置だけを1秒に5回まで。動いていないときと、ゴールを知らせたあとは送らない
+        const o = mine.run, now = performance.now(), cut = v => typeof v === 'number' ? Math.round(v * 1000) / 1000 : v;
+        const n = { ...run, d: cut(run.d), v: cut(run.v), t: cut(run.t) };
+        if (o && o.id === n.id) {
+          if (o.fin && n.fin) return;
+          if (o.d === n.d && o.v === n.v && o.t === n.t && o.rt === n.rt) return;
+          if (!n.fin && now - runAt < 190) return;
+        }
+        runAt = now; mine.run = n; write('run'); notify(); return;
+      }
+      Object.assign(mine, patch); write(); notify();
+    },
     onPeers: f => { cbs.push(f); notify(); },
     leave: () => { gone = true; if (es) es.close(); clearInterval(beat); window.removeEventListener('pagehide', bye); bye(); }
   };
-  return send().then(open).then(() => { beat = setInterval(() => { write(); notify(); }, 4000); window.addEventListener('pagehide', bye); return room; });
+  return send().then(open).then(() => { beat = setInterval(() => { write(!owe && ++beats % 5 ? 'ts' : 'all'); notify(); }, 4000); window.addEventListener('pagehide', bye); return room; });
 }
 if (window.TFGP_ONLINE && !(window.claude && claude.use)) rankConnect.then(ok => { if (ok) lobbyRoom = { join: fbRoom }; if (roomPanel.style.display === 'block') showRoom(); });
 
@@ -6990,7 +7008,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '0102-11230';
+const UI_VER = '0102-12100';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -8978,11 +8996,18 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='0102-11230';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='0102-12100';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
-const netFetch = window.fetch.bind(window);
+const rawFetch = window.fetch.bind(window);
+// 保存した中身をそのまま送り返してもらわない (返ってくる分も無料枠の通信量に入るため)。対戦の部屋は fbRoom で決める
+const netFetch = async (url, opt) => {
+  const u = String(url);
+  if (!opt || opt.method !== 'PUT' || !online.base || !u.startsWith(online.base) || /[?&]print=/.test(u) || u.includes('/rooms/race-')) return rawFetch(url, opt);
+  const res = await rawFetch(u + (u.includes('?') ? '&' : '?') + 'print=silent', opt);
+  return res.status === 204 ? new Response('null', { status: 200, headers: { 'Content-Type': 'application/json' } }) : res;
+};
 const CARD_FULL = 7 * 86400000, CARD_FRIEND = 10 * 60000, CARD_BOX = 18000, CARD_ON = 25000, CARD_RETRY = 3600000, BOARD_TTL = 10 * 60000;
 const BOARD = /^\/(ranking|rooms\/(t60-board|t150-board|dan-board|iku-board|meet-rec|season-\d{6}))(\/([\w-]+))?\.json$/;
 let cc = null, ccBusy = null, ccFresh = false, ccStored = false;
