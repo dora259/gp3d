@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0102-18520</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0102-19520</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -249,6 +249,10 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
 #intro .tap{left:0;right:0;text-align:center;font-weight:400 !important;color:#fff;letter-spacing:.35em !important}
 </style>
 <script>
+// 三段跳: 走幅跳の仕組み (game.mode は longjump のまま) を使い、tj が true のときだけ3回跳ぶ
+var tj = false;
+function ljK() { return tj ? 'tj' : 'lj'; }               // 今の跳躍種目の記録の名前
+function farK(k) { return k === 'lj' || k === 'tj'; }     // 大きいほど良い種目か
 // オープニングの効果音: 風切り → ドンッ → キラーン
 function introSound(c){
   var t=c.currentTime+0.02,out=c.createGain();out.gain.value=0.8;out.connect(c.destination);
@@ -1393,7 +1397,7 @@ function windMul(r, v = r.vx) {
       setupEntities();
       showScreen('match');
 
-      document.getElementById('hud-event-name').textContent = game.mode === '100m' ? '100M FINAL' : 'LONG JUMP';
+      document.getElementById('hud-event-name').textContent = game.mode === '100m' ? '100M FINAL' : tj ? 'TRIPLE JUMP' : 'LONG JUMP';
       document.getElementById('hud-timer').textContent = game.mode === '100m' ? '0.00' : '0.0m';
       document.getElementById('btn-jump-action').classList.toggle('hidden', game.mode !== 'longjump');
 
@@ -1406,7 +1410,7 @@ function windMul(r, v = r.vx) {
         game.phase = 'running';
         showCall('RUN!', 'border-emerald-400');
         setTimeout(() => { if (game.phase === 'running') hideCall(); }, 650);
-        update3DScreen('LONG JUMP', 'APPROACH', `WIND ${game.wind >= 0 ? '+' : ''}${game.wind.toFixed(1)}`);
+        update3DScreen(tj ? 'TRIPLE JUMP' : 'LONG JUMP', 'APPROACH', `WIND ${game.wind >= 0 ? '+' : ''}${game.wind.toFixed(1)}`);
       }
     }
 
@@ -1445,7 +1449,7 @@ function windMul(r, v = r.vx) {
         document.getElementById('sb-btn-retry').classList.add('hidden');
       } else {
         document.getElementById('sb-btn-retry').classList.remove('hidden');
-        document.getElementById('sb-title').textContent = game.mode === '100m' ? "MEN'S 100M FINAL" : "MEN'S LONG JUMP";
+        document.getElementById('sb-title').textContent = game.mode === '100m' ? "MEN'S 100M FINAL" : tj ? "MEN'S TRIPLE JUMP" : "MEN'S LONG JUMP";
         document.getElementById('sb-main-label').textContent = payload.label || 'RESULT';
         document.getElementById('sb-main-value').textContent = payload.scoreText || '--';
         document.getElementById('sb-sub-status').textContent = payload.subText || '';
@@ -1521,7 +1525,7 @@ function windMul(r, v = r.vx) {
         game.phase = 'foul';
         sfx.playFoul();
         showCall('FOUL!', 'border-red-500');
-        update3DScreen('LONG JUMP', 'NM', 'FOUL');
+        update3DScreen(tj ? 'TRIPLE JUMP' : 'LONG JUMP', 'NM', 'FOUL');
         setTimeout(() => openScoreboard(true, { label: 'RESULT', scoreText: 'NM', subText: 'ファウル（踏切板を越えました）' }), 1200);
         return;
       }
@@ -1697,6 +1701,8 @@ function windMul(r, v = r.vx) {
               showCall('OVER LINE', 'border-red-500');
               setTimeout(() => openScoreboard(true, { label: 'RESULT', scoreText: 'NM', subText: 'ファウル（踏切板を通過しました）' }), 1100);
             }
+          } else if (game.phase === 'jumping' && tj) {
+            tjStep(p, dt);
           } else if (game.phase === 'jumping') {
             p.x += p.vx * dt * 0.62;
             game.jumpVelY -= 9.8 * dt;
@@ -1715,7 +1721,7 @@ function windMul(r, v = r.vx) {
               sfx.playCheer();
               spawn3DSand(p.x, getLaneZ(PLAYER_LANE));
               const isNewPB = saveRecord('longjump', game.jumpDistance);
-              update3DScreen('LONG JUMP', `${game.jumpDistance.toFixed(2)}m`, `WIND ${game.wind >= 0 ? '+' : ''}${game.wind.toFixed(1)}`);
+              update3DScreen(tj ? 'TRIPLE JUMP' : 'LONG JUMP', `${game.jumpDistance.toFixed(2)}m`, `WIND ${game.wind >= 0 ? '+' : ''}${game.wind.toFixed(1)}`);
               setTimeout(() => {
                 openScoreboard(true, {
                   label: 'DISTANCE',
@@ -2002,7 +2008,7 @@ window.addEventListener('pointerdown', () => sfx.init(), { once: true });
       text('男子', 135, 45, '#fff'); text(event, 135, 77, '#fff'); text(typeof ikuRace !== 'undefined' && ikuRace ? game.ikuRound : gp ? ROUNDS[gpRound] : sotai && soRound === 1 ? '予選' : '決勝', 135, 109, '#fff');
       text('OFFICIAL', 380, 45, '#ff3b3b', 30);
       if (!relay) text(`${game.wind >= 0 ? '+' : ''}${game.wind.toFixed(1)}`, 580, 80, '#fff');
-      const rec = getRecords(), pb = relay ? rec.pbR : event === '150m' ? rec.pb150 : event === '200m' ? rec.pb200 : event === '110mH' ? rec.pb110h : event === '60m' ? rec.pb60 : event === '100m' ? rec.pb100m : rec.pbLJ;
+      const rec = getRecords(), pb = relay ? rec.pbR : event === '150m' ? rec.pb150 : event === '200m' ? rec.pb200 : event === '110mH' ? rec.pb110h : event === '60m' ? rec.pb60 : event === '100m' ? rec.pb100m : event === '三段跳' ? rec.pbTJ : rec.pbLJ;
       text(`PB ${pb ? pb.toFixed(2) : '--'}`, 745, 45, '#fff', 24, 'right');
       if (game.mode === '100m' && game.reactionTime && rows.some(r => r[5])) text(`反応 ${game.reactionTime.toFixed(3)}`, 745, 109, GRN, 24, 'right');
       c.fillStyle = '#555d66'; c.fillRect(130, 118, 628, 3);
@@ -2017,6 +2023,12 @@ window.addEventListener('pointerdown', () => sfx.init(), { once: true });
         text(num || '', 668, y, '#fff', 28, 'right');
         let mx = 676;
         tail.split(' ').filter(Boolean).forEach(m => { text(m, mx, y, m === 'GR' ? '#ff3b3b' : '#fff', 24); mx += c.measureText(m).width + 8; });
+      });
+      // 三段跳は、3つの跳躍の長さと、つないだタイミングの良さも出す
+      if (tj && event === '三段跳' && TJ && TJ.d.length === 3) ['ホップ', 'ステップ', 'ジャンプ'].forEach((n, i) => {
+        const y = 200 + i * 38, q = TJ.q[i - 1];
+        text(n, 232, y, '#fff'); text(`${TJ.d[i].toFixed(2)}m`, 500, y, AMB, 28, 'right');
+        if (i) text(q >= 0.95 ? 'PERFECT' : q >= 0.6 ? 'GOOD' : q > 0 ? 'おしい' : 'ミス', 540, y, q >= 0.95 ? '#ffe14a' : q >= 0.6 ? GRN : '#ff8a7a', 24);
       });
       // 育成の試合では下の段は出さない。出す文がなければ線も引かない
       const foot = typeof ikuRace !== 'undefined' && ikuRace ? '' : footer();
@@ -2037,7 +2049,7 @@ window.addEventListener('pointerdown', () => sfx.init(), { once: true });
     }
     update3DScreen = function (title, value) {
       if (title === '100M RESULT') { game.endAt = performance.now(); raceBoard(); }
-      else if (title === 'LONG JUMP' && /m$|^NM$/.test(value)) { game.endAt = performance.now(); drawVision('走幅跳', [[1, 24, game.player.name, myPref, value, true]]); }
+      else if (/^(LONG|TRIPLE) JUMP$/.test(title) && /m$|^NM$/.test(value)) { game.endAt = performance.now(); drawVision(tj ? '三段跳' : '走幅跳', [[1, 24, game.player.name, myPref, value, true]]); }
     };
     drawVision('100m', []);
     const cv2 = document.createElement('canvas'); cv2.width = 768; cv2.height = 432; cv2.id = 'sb-photo'; cv2.style.cssText = 'width:100%;height:auto';
@@ -2048,7 +2060,7 @@ window.addEventListener('pointerdown', () => sfx.init(), { once: true });
       if (game.screen !== 'scoreboard') return;
       if (after && payload.standings) raceBoard();
       else if (after && game.mode === '100m') drawVision('100m', [['-', 24, game.player.name, myPref, 'FS', true]]);
-      else if (after && game.phase === 'foul') drawVision('走幅跳', [['-', 24, game.player.name, myPref, 'NM', true]]);
+      else if (after && game.phase === 'foul') drawVision(tj ? '三段跳' : '走幅跳', [['-', 24, game.player.name, myPref, 'NM', true]]);
       document.querySelector('.led-board').classList.toggle('photo', after);
       if (after) cv2.getContext('2d').drawImage(cv, 0, 0);
     };
@@ -2668,9 +2680,9 @@ function stepTap(side) {
   sfx.playStep(game.player.vx / 11);
 }
 // 世界記録が天井。そこに近づくほど伸びにくくする (M はその種目で全部そろえたときの素の限界)
-const RECORD_CAP = { t60: [6.34, 6.01], t100: [9.58, 9.45], t150: [14.35, 14.2], t200: [19.19, 18.99], t110h: [12.75, 12.68], tR: [36.84, 36.52], lj: [8.95, 8.76] };
+const RECORD_CAP = { t60: [6.34, 6.01], t100: [9.58, 9.45], t150: [14.35, 14.2], t200: [19.19, 18.99], t110h: [12.75, 12.68], tR: [36.84, 36.52], lj: [8.95, 8.76], tj: [18.29, 18.6] };
 function eventKey() {
-  if (game.mode === 'longjump') return 'lj';
+  if (game.mode === 'longjump') return ljK();
   if (typeof relay !== 'undefined' && relay) return 'tR';
   if (typeof hur !== 'undefined' && hur) return 't110h';
   if (typeof m150 !== 'undefined' && m150) return 't150';
@@ -2723,7 +2735,7 @@ function finOrder() {
   });
 }
 function officialTime(v) {
-  const k = eventKey(), [W, M] = RECORD_CAP[k], lj = k === 'lj';
+  const k = eventKey(), [W, M] = RECORD_CAP[k], lj = farK(k);
   if (!M) return v;
   // 育成は高校生なので、どんなに完璧でも9秒86まで
   if (!lj) return Math.max(k === 't100' && typeof ikuRace !== 'undefined' && ikuRace ? 9.86 : M, Math.round(v * 100) / 100);   // 世界記録は超えられる。M は念のための下限
@@ -3486,7 +3498,7 @@ function spec(c) {
 }
 const hasS = c => STATS.some(k => c.iv[k] >= 90);
 const specTag = c => `<span class="tags">${rankTag(c)}<i class="spec">${spec(c)}</i></span>`;
-const raceEv = () => relay ? 'リレー' : game.mode === 'longjump' ? '走幅跳' : hur ? '110mH' : m150 ? '150m' : m200 ? '200m' : m60 ? '60m' : '100m';
+const raceEv = () => relay ? 'リレー' : game.mode === 'longjump' ? (tj ? '三段跳' : '走幅跳') : hur ? '110mH' : m150 ? '150m' : m200 ? '200m' : m60 ? '60m' : '100m';
 document.head.insertAdjacentHTML('beforeend', '<style>i.spec{display:inline-block;font-style:normal;font-weight:700;font-size:11px;line-height:1.5;color:#111;background:#ffb52e;border-radius:4px;padding:0 4px;white-space:nowrap;text-shadow:none;justify-self:start}.tags{display:inline-flex;align-items:center;gap:4px;justify-self:start}b.rkt{font-size:18px;font-weight:900;min-width:14px}</style>');
 const stat = (k, c = me()) => Math.min(99, (c.iv[k] ?? 50) + (c.id !== 'iku-run' && spec(c) === raceEv() ? 8 : 0)) / 99;
 // ランクは一番高い能力で決まる (下のランクの選手は、上のランクの能力を持たない)
@@ -3957,7 +3969,7 @@ try {
   setInterval(() => look(), 3000);
 } catch (e) {}
 const num = k => P.n[k] || 0, add = (k, v = 1) => P.n[k] = num(k) + v;
-const best = (k, v, low) => { if (windOver() && /^(b_)?(t60|t100|t150|t200|t110h|lj)$/.test(k)) return; if (P.n[k] === undefined || (low ? v < P.n[k] : v > P.n[k])) P.n[k] = v; };
+const best = (k, v, low) => { if (windOver() && /^(b_)?(t60|t100|t150|t200|t110h|lj|tj)$/.test(k)) return; if (P.n[k] === undefined || (low ? v < P.n[k] : v > P.n[k])) P.n[k] = v; };
 const under = (k, t) => () => P.n[k] !== undefined && P.n[k] < t, over = (k, t) => () => num(k) >= t;
 // [名前, 条件の説明, 経験値, 判定]
 const ACH = [
@@ -4042,7 +4054,7 @@ openScoreboard = function (after, payload = {}) {
   if (!jump && !p.finishTime) return;
   const rank = payload.standings ? payload.standings.findIndex(r => r.isPlayer) + 1 : 0;
   add('races');
-  if (jump) best('lj', game.jumpDistance);
+  if (jump) best(ljK(), game.jumpDistance);
   else {
     best(relay ? 'tR' : hur ? 't110h' : m150 ? 't150' : m200 ? 't200' : m60 ? 't60' : 't100', p.finishTime, true);
     if (relay) add('relays');
@@ -4113,17 +4125,17 @@ const SCORE = { t100: [24.642211664166098, -837.7135408530303, 7119.312511678901
   t110h: [7.1470227474935655, -375.8846820439139, 4920.401710892969], lj: [1.931092872960562, 186.73134733641928, -479.70640445759636], tR: [1.2360320753572864, -171.79529610507234, 5969.431205180357] };
 function waPoints(k, v) {
   const [a, b, c] = SCORE[k];
-  if (!(v > 0) || (k !== 'lj' && v > -b / (2 * a))) return 0;
+  if (!(v > 0) || (!farK(k) && v > -b / (2 * a))) return 0;
   return Math.max(0, Math.floor(a * v * v + b * v + c));
 }
 const totalOf = r => { const n = ['t100', 't200', 't110h', 'lj'].reduce((s, k) => s + (typeof r[k] === 'number' ? waPoints(k, r[k]) : 0), 0); return n || null; };
-const fmt = (k, v) => k === 'total' ? v + '点' : v.toFixed(2) + (k === 'lj' ? 'm' : 's');
-const EVENTS = [['total', '総合', '点', false], ['t60', '60m', 's', true], ['t110h', '110mH', 's', true], ['t100', '100m', 's', true], ['t150', '150m', 's', true], ['t200', '200m', 's', true], ['tR', 'リレー', 's', true], ['lj', '走幅跳', 'm', false]];
+const fmt = (k, v) => k === 'total' ? v + '点' : v.toFixed(2) + (farK(k) ? 'm' : 's');
+const EVENTS = [['total', '総合', '点', false], ['t60', '60m', 's', true], ['t110h', '110mH', 's', true], ['t100', '100m', 's', true], ['t150', '150m', 's', true], ['t200', '200m', 's', true], ['tR', 'リレー', 's', true], ['lj', '走幅跳', 'm', false], ['tj', '三段跳', 'm', false]];
 function myBest(k) {
-  const r = getRecords(), old = { t60: r.pb60, t100: r.pb100m, t150: r.pb150, t200: r.pb200, lj: r.pbLJ, tR: r.pbR, t110h: r.pb110h }[k];
+  const r = getRecords(), old = { t60: r.pb60, t100: r.pb100m, t150: r.pb150, t200: r.pb200, lj: r.pbLJ, tj: r.pbTJ, tR: r.pbR, t110h: r.pb110h }[k];
   if (k === 'total') return totalOf({ t100: myBest('t100'), t200: myBest('t200'), t110h: myBest('t110h'), lj: myBest('lj') });
   const v = [P.n[k], old].filter(x => typeof x === 'number' && x > 0);
-  return v.length ? (k === 'lj' ? Math.max(...v) : Math.min(...v)) : null;
+  return v.length ? (farK(k) ? Math.max(...v) : Math.min(...v)) : null;
 }
 // CPU選手 (毎回同じ顔ぶれ)
 function cpuBoard(k) {
@@ -4136,11 +4148,11 @@ function cpuBoard(k) {
     const r = { t100: 11.9 - 1.9 * near(), t200: 24 - 3.9 * near(), t110h: 15.8 - 2.7 * near(), lj: 6.1 + 2.1 * near() };
     return { name: `${sei[Math.floor(rand() * sei.length)]} ${mei[Math.floor(rand() * mei.length)]}`, pref: PREFS[Math.floor(rand() * PREFS.length)], v: totalOf(r), cpu: true };
   });
-  const [lo, hi] = { t60: [6.35, 7.4], t110h: [13.1, 15.8], t100: [9.92, 11.9], t150: [14.8, 18], t200: [19.95, 24], tR: [37.6, 43.5], lj: [6.1, 8.35] }[k];
+  const [lo, hi] = { t60: [6.35, 7.4], t110h: [13.1, 15.8], t100: [9.92, 11.9], t150: [14.8, 18], t200: [19.95, 24], tR: [37.6, 43.5], lj: [6.1, 8.35], tj: [12.6, 17.1] }[k];
   return Array.from({ length: k === 'tR' ? PREFS.length : 60 }, (_, i) => {
     const q = Math.pow(rand(), 0.7), pref = k === 'tR' ? PREFS[i] : PREFS[Math.floor(rand() * PREFS.length)];
     const name = k === 'tR' ? `${pref}チーム` : `${sei[Math.floor(rand() * sei.length)]} ${mei[Math.floor(rand() * mei.length)]}`;
-    return { name, pref, v: +(k === 'lj' ? hi - (hi - lo) * q : lo + (hi - lo) * q).toFixed(2), cpu: true };
+    return { name, pref, v: +(farK(k) ? hi - (hi - lo) * q : lo + (hi - lo) * q).toFixed(2), cpu: true };
   }).filter(r => r.name !== '静岡チーム');   // リレーの静岡チームは載せない
 }
 // オンライン共有 (共有されている人どうし)
@@ -4206,7 +4218,7 @@ let sent = '', sending = false;
 async function pushRanking() {
   if (!PF.name || sending || !(await rankConnect)) return;
   const row = { name: PF.name, club: PF.club, pref: myPref, lv: level() };
-  EVENTS.forEach(([k]) => { const v = myBest(k); if (k !== 't60' && k !== 't150' && v !== null) row[k] = +v.toFixed(2); });
+  EVENTS.forEach(([k]) => { const v = myBest(k); if (k !== 't60' && k !== 't150' && k !== 'tj' && v !== null) row[k] = +v.toFixed(2); });
   const text = JSON.stringify(row);
   if (text === sent) return;
   sending = true;
@@ -4368,7 +4380,7 @@ openScoreboard = function (after, payload = {}) {
   boardPB(after, payload);
   if (after && before === 'match' && game.screen === 'scoreboard' && payload.scoreText !== 'FS' && !relay) {
     const jump = game.mode === 'longjump';
-    const k = jump ? 'lj' : hur ? 't110h' : m150 ? 't150' : m200 ? 't200' : m60 ? 't60' : 't100';
+    const k = jump ? ljK() : hur ? 't110h' : m150 ? 't150' : m200 ? 't200' : m60 ? 't60' : 't100';
     const v = jump ? (game.phase === 'finished' ? game.jumpDistance : 0) : game.player.finishTime;
     if (v > 0 && !windOver()) {
       const c = active(); c.pb = c.pb || {};
@@ -5079,7 +5091,7 @@ function lively() {
     const at = p.root.position;
     if (game.phase === 'running' && wasPhase !== 'running') { burst(at, 0xffffff); flash = 0.4; }
     if ((p.legNo || 0) > wasLeg) { burst(at, 0xfacc15); shake = 0.18; flash = 0.35; }
-    if (game.mode === 'longjump' && wasY > 0.12 && at.y <= 0.12) { burst(at, 0xfcd34d); burst(at, 0xfde68a); shake = 0.3; }
+    if (game.mode === 'longjump' && (!tj || game.phase === 'finished') && wasY > 0.12 && at.y <= 0.12) { burst(at, 0xfcd34d); burst(at, 0xfde68a); shake = 0.3; }
     if (p.finishTime && !wasDone && game.phase !== 'ready') {
       flash = 0.45; burst(at, 0x22d3ee);
       if (!game.runners.some(r => r !== p && r.finishTime && r.finishTime < p.finishTime)) {
@@ -5178,7 +5190,7 @@ gacha.onclick = e => {
 const dragOf = v => 0.55 + 0.012 * v * v;
 // 理論値が世界記録くらいになるように、この速さを超えたぶんは伸びにくくする
 var KNEE = { t100: 10.77, t200: 10.62, tR: 10.96, t110h: 8.7, lj: 11.51 };
-const limitTop = v => { const k = KNEE[game.mode === 'longjump' ? 'lj' : relay ? 'tR' : m200 && !m150 ? 't200' : hur ? 't110h' : 't100']; const c = k * (1 + (currentSpike().over || 0)); return v > c ? c + (v - c) * 0.15 : v; };
+const limitTop = v => { const k = KNEE[game.mode === 'longjump' ? ljK() : relay ? 'tR' : m200 && !m150 ? 't200' : hur ? 't110h' : 't100']; const c = k * (1 + (currentSpike().over || 0)); return v > c ? c + (v - c) * 0.15 : v; };
 const gait = { pos: 0, goal: 0, w: 0, every: 0.2, push: 0, last: 0, taps: 0 };
 const tapRaw = stepTap;
 stepTap = function (side) {
@@ -5371,7 +5383,7 @@ animateRunnerPose = function (r, dt) {
 // ===== APEX風のプレイヤーバナー (称号・バッジ・トラッカー) =====
 const ICONS = ['👟','👟','🔥','🦾','⏱️','⚡','⚡','🚀','👑','🌏','🌀','🌀','👑','🤝','🤝','💎','🦘','🦘','🕊️','🐉','🥇','🥇','🏆','💨','⚡','🙈','🎯','🎯','🎵','📈','🍃','🌪️','🏫','🗾','🗾','🔥','🇯🇵','🌍','🏟️','🏟️','🎲','🎰','👥','✨','🪪','⚔️','📊','👑','🫂','🎖️'];
 const FRAMES = [['ブルー', 1, '#1d4ed8', '#0ea5e9'], ['レッド', 2, '#991b1b', '#f97316'], ['グリーン', 3, '#065f46', '#84cc16'], ['パープル', 5, '#581c87', '#ec4899'], ['ゴールド', 8, '#854d0e', '#fde047'], ['プレデター', 12, '#09090b', '#dc2626']];
-const TRACKERS = [['t60', '60m PB'], ['t100', '100m PB'], ['t150', '150m PB'], ['t200', '200m PB'], ['t110h', '110mH PB'], ['lj', '走幅跳 PB'], ['tR', 'リレー PB'], ['total', '総合得点'], ['races', '完走'], ['wins', '1着'], ['done', '実績']];
+const TRACKERS = [['t60', '60m PB'], ['t100', '100m PB'], ['t150', '150m PB'], ['t200', '200m PB'], ['t110h', '110mH PB'], ['lj', '走幅跳 PB'], ['tj', '三段跳 PB'], ['tR', 'リレー PB'], ['total', '総合得点'], ['races', '完走'], ['wins', '1着'], ['done', '実績']];
 const trackValue = k => k === 'races' || k === 'wins' ? num(k) : k === 'done' ? `${Object.keys(P.done).length}/${ACH.length}` : myBest(k) === null ? '—' : fmt(k, myBest(k));
 const frameNow = () => FRAMES.find(f => f[0] === PF.frame && level() >= f[1]) || FRAMES[0];
 const titleNow = () => ACH.some((a, i) => a[0] === PF.title && P.done[i]) ? PF.title : 'ルーキー';
@@ -6170,6 +6182,7 @@ const poseJump = animateRunnerPose;
 animateRunnerPose = function (r, dt) {
   poseJump(r, dt);
   if (game.mode !== 'longjump' || !r.isPlayer || game.screen !== 'match') return;
+  if (tj && tjPose(r, dt)) return;
   if (game.phase === 'jumping' && !r.lj) {
     const v0 = game.jumpVelY + 9.8 * dt;
     r.lj = { v0, T: 2 * v0 / 9.8, land: -1, style: r.kind === 'stride' || r.kind === 'late' ? 'hang' : 'hitch', from: ljJoints(r).map(([o, k]) => o.rotation[k]), at: 0 };
@@ -6182,6 +6195,7 @@ animateRunnerPose = function (r, dt) {
   if (game.phase === 'jumping') {
     const u = Math.max(0, Math.min(1, (J.v0 - game.jumpVelY) / 9.8 / J.T));
     pose = ljKeys(AIR[J.style], u).slice(1);
+    if (J.mirror) pose = tjFlip(pose);
     // 踏切の瞬間の姿勢から、なめらかにつなぐ
     J.at = Math.min(1, J.at + dt / 0.12);
     pose = pose.map((v, i) => J.from[i] + (v - J.from[i]) * J.at);
@@ -6517,7 +6531,7 @@ const HELP = [
     ['ピッチ', '1秒あたりのタップ数（右上のメーター。白い枠が適正）。型ごとの適正に合わせるのが一番速い<br>バランス5.0／前半5.1／後半4.9／ピッチ型5.5／ストライド型4.5'],
     ['体力', '右上のメーター。適正より速く刻むと早く減り、少なくなると失速する'],
     ['トルソー', 'ゴール直前に、左右の親指を同時に置いて長押し（リレーは4走だけ）。胸を突き出して、タイムが少し縮む'],
-    ['上スライド', 'ハードルの踏切、走幅跳の踏切、バトンパス'],
+    ['上スライド', 'ハードルの踏切、走幅跳と三段跳の踏切、バトンパス'],
     ['重いとき', '重い・カクつくときは、省電力モード（iPhoneは低電力モード）をオフにしてください'],
     ['画面の向き', '画面の向きのロック中でも、スマホの上側を左にして持てば横で遊べます'],
     ['縦になる', 'ロック中は、スマホ本体は縦のままなので、スクショ・画面収録・小窓の動画・アプリの切り替えは縦向きになります。横にしたいときはロックをオフにしてください（iPhoneは右上から下にスワイプして、鍵と矢印のボタン）。撮ったスクショや動画は「写真」アプリで回転できます']
@@ -6550,6 +6564,12 @@ const HELP = [
     ['助走', '適正ピッチで最高速まで上げる。速いほど遠くへ跳べる'],
     ['踏切', '踏切板ぎりぎりで上スライド。手前で跳ぶほど記録が損になる'],
     ['ファウル', '踏切板を越えるとNM。「踏切まで」の表示を見て合わせる']
+  ]],
+  ['三段跳', [
+    ['助走と踏切', '走幅跳と同じ。適正ピッチで加速して、踏切板ぎりぎりで上スライド。ここから「ホップ・ステップ・ジャンプ」と3回跳ぶ'],
+    ['1回目の着地', '踏切と同じ左足で着く。<b>左</b>の丸に輪が重なる瞬間に、画面の左側をタップ'],
+    ['2回目の着地', '右足で着く。<b>右</b>の丸に輪が重なる瞬間に、画面の右側をタップ'],
+    ['記録', 'タイミングが合うほどスピードが落ちず、次の跳躍が伸びる。早すぎ・遅すぎ・左右が逆だと縮む']
   ]]
 ];
 let helpTab = 0;
@@ -6586,6 +6606,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
 // 新しい更新はここの一番上に足す
 // 2026-12-31 に今までの分 (id 1〜136) を全部消した。次の id は 139 から
 const NEWS = [
+  { id: 151, date: '1/2', title: '新種目「三段跳」', items: ['ホップ・ステップ・ジャンプの3回跳ぶ種目です。「レースへ」から選べます', '踏切のあと、着地に合わせて左→右の順にタップすると伸びます', 'ランキングは「今シーズン」の記録から載ります'] },
   { id: 150, date: '1/2', title: '育成のライバルを直しました', items: ['予選や準決勝で落ちたライバルが、決勝にも出てくることがあったのを直しました', '落ちたライバルは、次の大会でまた出てきます'] },
   { id: 149, date: '1/2', title: '記録が前に戻る不具合を直しました', items: ['ブラウザとホーム画面のアプリなど、2つ同時に開いていると、記録が前の状態に戻ることがありました', 'もし戻っていたら、進んだ記録に戻すか聞かれます', '遊ぶときは、ホーム画面のアイコンから1つだけ開いてください'] },
   { id: 148, date: '1/2', title: 'Sランクが出やすくなりました', items: ['選手ガチャのSランクの確率を、0.01%から0.1%に上げました（10倍）', 'その分、Eランクの確率を少し下げました。ほかのランクは変わりません'] },
@@ -7079,7 +7100,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '0102-18520';
+const UI_VER = '0102-19520';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -7103,7 +7124,7 @@ async function netCheck() {
     out.push('OK ログイン　コード ' + codeOf(online.id));
     if (PF.name) {
       const row = { name: PF.name, club: PF.club, pref: myPref, lv: level() };
-      EVENTS.forEach(([k]) => { const v = myBest(k); if (k !== 't60' && k !== 't150' && v !== null) row[k] = +v.toFixed(2); });
+      EVENTS.forEach(([k]) => { const v = myBest(k); if (k !== 't60' && k !== 't150' && k !== 'tj' && v !== null) row[k] = +v.toFixed(2); });
       const url = `${online.base}/ranking/${online.id}.json?auth=${token}`, put = body => fetch(url, { method: 'PUT', body: JSON.stringify(body) });
       const n = EVENTS.filter(([k]) => k in row && k !== 'total').length;
       const r = await put(row);
@@ -8632,7 +8653,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 
 // ===== 自己ベストから実績の記録を作り直す（引き継ぎで記録の数値だけ欠けた人向け） =====
 function syncBests() {
-  ['t100', 't200', 't110h', 'tR', 'lj'].forEach(k => { const v = myBest(k); if (v !== null && v !== undefined && isFinite(v)) best(k, +v, k !== 'lj'); });
+  ['t100', 't200', 't110h', 'tR', 'lj'].forEach(k => { const v = myBest(k); if (v !== null && v !== undefined && isFinite(v)) best(k, +v, !farK(k)); });
   checkAch(); checkAch();
 }
 // 開発者アカウントの、引き継ぎで欠けた分を1回だけ戻す
@@ -8870,7 +8891,7 @@ return module; };
     boardBadge(after, payload);
     if (!playing || game.screen !== 'scoreboard' || (payload && payload.scoreText === 'FS')) return;
     const jump = game.mode === 'longjump', p = game.player;
-    if (jump) { if (game.phase !== 'finished' || !(game.jumpDistance > 0)) return; best('b_lj', game.jumpDistance); }
+    if (jump) { if (game.phase !== 'finished' || !(game.jumpDistance > 0)) return; best('b_' + ljK(), game.jumpDistance); }
     else {
       if (!p.finishTime) return;
       best('b_' + (relay ? 'tR' : hur ? 't110h' : m150 ? 't150' : m200 ? 't200' : m60 ? 't60' : 't100'), +p.finishTime.toFixed(2), true);
@@ -9080,7 +9101,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='0102-18520';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='0102-19520';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
@@ -9492,9 +9513,9 @@ document.addEventListener('pointerdown', () => { if (game.screen === 'menu') lab
 // ----- 記録ノート -----
 const noteSave = saveRecord;
 saveRecord = function (mode, v) {
-  const k = relay ? 'tR' : mode === 'longjump' ? 'lj' : hur ? 't110h' : m150 ? 't150' : m200 ? 't200' : m60 ? 't60' : 't100';
+  const k = relay ? 'tR' : mode === 'longjump' ? ljK() : hur ? 't110h' : m150 ? 't150' : m200 ? 't200' : m60 ? 't60' : 't100';
   const note = P.note || (P.note = {}), e = note[k] || (note[k] = { n: 0, st: {}, last: [] });
-  const better = (a, b) => b === undefined || (k === 'lj' ? a > b : a < b), x = +(+v).toFixed(2);
+  const better = (a, b) => b === undefined || (farK(k) ? a > b : a < b), x = +(+v).toFixed(2);
   if (x > 0) {
     e.n++; if (better(x, e.st[stadiumId])) e.st[stadiumId] = x;
     e.last = [x, ...e.last].slice(0, 10);
@@ -9508,8 +9529,8 @@ saveRecord = function (mode, v) {
 const yari = panel();
 yari.id = 'yari';
 let yariView = 'ghost', yariMsg = '';
-const NOTE_EV = [['t60', '60m'], ['t100', '100m'], ['t150', '150m'], ['t200', '200m'], ['t110h', '110mH'], ['tR', '4×100mR'], ['lj', '走幅跳']];
-const secs = (k, v) => v === undefined || v === null ? '—' : v.toFixed(2) + (k === 'lj' ? 'm' : '');
+const NOTE_EV = [['t60', '60m'], ['t100', '100m'], ['t150', '150m'], ['t200', '200m'], ['t110h', '110mH'], ['tR', '4×100mR'], ['lj', '走幅跳'], ['tj', '三段跳']];
+const secs = (k, v) => v === undefined || v === null ? '—' : v.toFixed(2) + (farK(k) ? 'm' : '');
 const row = (l, r, extra) => `<div class="yr"><span>${l}</span><b>${r}</b>${extra || ''}</div>`;
 function drawYari() {
   if (yari.style.display !== 'block') return;
@@ -10447,9 +10468,9 @@ window.addEventListener('keydown', e => { if (dfx.classList.contains('lock')) { 
 
 // ===== 世界記録を超えた昔の記録は参考記録へ移し、その後の一番速い記録に置きかえる (一度だけ) =====
 // 世界記録超えはOKになったので、ここは「ありえない記録」の境目
-const WR = { t60: [6.01, 1], t100: [9.45, 1], t150: [14.2, 1], t200: [18.99, 1], t110h: [12.68, 1], tR: [36.52, 1], lj: [9.1, 0] };
+const WR = { t60: [6.01, 1], t100: [9.45, 1], t150: [14.2, 1], t200: [18.99, 1], t110h: [12.68, 1], tR: [36.52, 1], lj: [9.1, 0], tj: [18.6, 0] };
 const overWR = (k, v) => !!WR[k] && typeof v === 'number' && v > 0 && (WR[k][1] ? v < WR[k][0] : v > WR[k][0]);
-const WR_KEY = { t60: 'pb60', t100: 'pb100m', t150: 'pb150', t200: 'pb200', t110h: 'pb110h', tR: 'pbR', lj: 'pbLJ' };
+const WR_KEY = { t60: 'pb60', t100: 'pb100m', t150: 'pb150', t200: 'pb200', t110h: 'pb110h', tR: 'pbR', lj: 'pbLJ', tj: 'pbTJ' };
 function moveOverWR() {
   if (P.fixWR) return;
   P.fixWR = 1;
@@ -10466,7 +10487,7 @@ function moveOverWR() {
     if (e) { e.last = e.last.filter(v => !overWR(k, v)); Object.keys(e.st).forEach(s => { if (overWR(k, e.st[s])) delete e.st[s]; }); }
     if (next === null) { delete rec[WR_KEY[k]]; delete P.n[k]; delete P.n['b_' + k]; }
     else { rec[WR_KEY[k]] = P.n[k] = P.n['b_' + k] = next; }
-    if (rec[WR_KEY[k]] === undefined && (k === 't100' || k === 'lj')) rec[WR_KEY[k]] = null;
+    if (rec[WR_KEY[k]] === undefined && (k === 't100' || farK(k))) rec[WR_KEY[k]] = null;
     locker.forEach(c => { if (c.pb && overWR(k, c.pb[k])) delete c.pb[k]; });
   });
   if (Object.keys(old).length) P.oldRec = old;
@@ -10682,10 +10703,10 @@ renderer.render = (s, c) => {
 function actNow() {
   const inGame = game.screen === 'match' || game.screen === 'scoreboard';
   // 育成モードの間は、育成の選手を使っている
-  if (activeId === 'iku-run') return inGame ? `育成 ${game.mode === 'longjump' ? '走幅跳' : relay ? '4×100mR' : hur ? '110mH' : m150 ? '150m' : m200 ? '200m' : m60 ? '60m' : '100m'}中` : '育成モード中';
+  if (activeId === 'iku-run') return inGame ? `育成 ${game.mode === 'longjump' ? (tj ? '三段跳' : '走幅跳') : relay ? '4×100mR' : hur ? '110mH' : m150 ? '150m' : m200 ? '200m' : m60 ? '60m' : '100m'}中` : '育成モード中';
   if (race) return inGame ? '友達対戦中' : '友達対戦の部屋';
   if (!inGame) return game.screen === 'blocks' ? 'スタブロ調整中' : '';
-  const ev = game.mode === 'longjump' ? '走幅跳' : relay ? '4×100mR' : hur ? '110mH' : m150 ? '150m' : m200 ? '200m' : m60 ? '60m' : '100m';
+  const ev = game.mode === 'longjump' ? (tj ? '三段跳' : '走幅跳') : relay ? '4×100mR' : hur ? '110mH' : m150 ? '150m' : m200 ? '200m' : m60 ? '60m' : '100m';
   return `${dan ? '段位戦 ' : gp ? '大会 ' : sotai ? '高校リレー ' : ''}${ev}中`;
 }
 const actCard = myCard;
@@ -10840,7 +10861,7 @@ const bkFirst = setInterval(async () => {
 }, 5000);
 
 // ===== 自己ベスト更新の演出と、すぐの自動保存 =====
-const PB_EV = [['t60', '60m'], ['t100', '100m'], ['t150', '150m'], ['t200', '200m'], ['t110h', '110mH'], ['tR', '4×100mR'], ['lj', '走幅跳']];
+const PB_EV = [['t60', '60m'], ['t100', '100m'], ['t150', '150m'], ['t200', '200m'], ['t110h', '110mH'], ['tR', '4×100mR'], ['lj', '走幅跳'], ['tj', '三段跳']];
 function pbFanfare() {
   if (!seOn) return;
   try {
@@ -10866,7 +10887,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 </style>`);
 function pbShow(list) {
   document.getElementById('pbfx')?.remove();
-  const [k, name, before, now] = list[0], unit = k === 'lj' ? 'm' : '';
+  const [k, name, before, now] = list[0], unit = farK(k) ? 'm' : '';
   const diff = before === null ? 'はじめての記録' : `${now > before ? '+' : '−'}${Math.abs(now - before).toFixed(2)}${unit}`;
   const box = document.createElement('div');
   box.id = 'pbfx';
@@ -10897,7 +10918,7 @@ openScoreboard = function (after, payload) {
   const up = [];
   PB_EV.forEach(([k, name], i) => {
     const now = myBest(k), old = pbSeen[i];
-    if (now !== null && (old === null || (k === 'lj' ? now > old : now < old))) up.push([k, name, old, now]);
+    if (now !== null && (old === null || (farK(k) ? now > old : now < old))) up.push([k, name, old, now]);
     pbSeen[i] = now;
   });
   if (!up.length) return;
@@ -10942,7 +10963,7 @@ async function topCheck() {
       const own = k === 't60' || k === 't150', path = own ? `rooms/${k}-board` : 'ranking', by = own ? 't' : k, auth = own ? `auth=${await online.auth()}` : '';
       let all = null;
       if (!topSlow) {
-        const r = await fetch(`${online.base}/${path}.json?${auth ? auth + '&' : ''}orderBy=${encodeURIComponent(`"${by}"`)}&startAt=0.1&${k === 'lj' ? 'limitToLast' : 'limitToFirst'}=20`, { cache: 'no-store' });
+        const r = await fetch(`${online.base}/${path}.json?${auth ? auth + '&' : ''}orderBy=${encodeURIComponent(`"${by}"`)}&startAt=0.1&${farK(k) ? 'limitToLast' : 'limitToFirst'}=20`, { cache: 'no-store' });
         if (r.status === 400) topSlow = true;
         else if (!r.ok) throw new Error(r.status);
         else all = await r.json() || {};
@@ -10951,7 +10972,7 @@ async function topCheck() {
       return Object.entries(all).filter(([, v]) => v && (!own || v.d2)).map(([id, v]) => [id, own ? { name: v.name, pref: v.pref, [k]: v.t } : v]);
     };
     for (const [k, ev] of PB_EV) {
-      const low = k !== 'lj';
+      const low = !farK(k);
       const list = (await topRows(k)).filter(([, v]) => v && typeof v[k] === 'number' && v[k] > 0).sort((a, b) => low ? a[1][k] - b[1][k] : b[1][k] - a[1][k]).slice(0, 20);
       let top = null;
       for (const [id, v] of list) {
@@ -10967,7 +10988,7 @@ async function topCheck() {
       if (!top) continue;
       const old = seen[k];
       // 前より良くなったときだけ知らせる (自分の分は自己ベストの演出で出る)
-      if (!first && top.id !== online.id && (old === undefined || (low ? top.v < old : top.v > old))) topQueue.push({ name: top.name, pref: top.pref, ev, v: top.v, unit: k === 'lj' ? 'm' : '' });
+      if (!first && top.id !== online.id && (old === undefined || (low ? top.v < old : top.v > old))) topQueue.push({ name: top.name, pref: top.pref, ev, v: top.v, unit: farK(k) ? 'm' : '' });
       if (old !== top.v) { seen[k] = top.v; changed = true; }
     }
     if (changed) { P.topSeen = seen; saveP(); }
@@ -11063,7 +11084,7 @@ openScoreboard = function (after, payload) {
   let over = false;
   if (raced) {
     const jump = game.mode === 'longjump';
-    const k = jump ? 'lj' : hur ? 't110h' : m150 ? 't150' : m200 ? 't200' : m60 ? 't60' : 't100';
+    const k = jump ? ljK() : hur ? 't110h' : m150 ? 't150' : m200 ? 't200' : m60 ? 't60' : 't100';
     const v = jump ? game.jumpDistance : game.player.finishTime;
     over = v > 0 && windOver();
     const top = myBest(k);
@@ -11169,7 +11190,7 @@ footer = function () {
   const rec = getRecords(), old = { ...(P.oldRec || {}) };
   Object.keys(WR_KEY).forEach(k => {
     const all = [old[k], P.n[k], P.n['b_' + k], rec[WR_KEY[k]]].filter(v => typeof v === 'number' && v > 0);
-    if (all.length) old[k] = k === 'lj' ? Math.max(...all) : Math.min(...all);
+    if (all.length) old[k] = farK(k) ? Math.max(...all) : Math.min(...all);
     delete rec[WR_KEY[k]]; delete P.n[k]; delete P.n['b_' + k];
     const e = P.note && P.note[k];
     if (e) { e.st = {}; e.last = []; }
@@ -11333,14 +11354,14 @@ pfStats = c => d2Stats(d2Clean(c));
 
 // ===== シーズンランキング (毎月リセット、日本時間) =====
 // シーズン1は 2026/12/29〜2027/1/31。記録は rooms/season-YYYYMM に置く
-const SEA_EV = ['t60', 't100', 't150', 't200', 't110h', 'tR', 'lj'];
+const SEA_EV = ['t60', 't100', 't150', 't200', 't110h', 'tR', 'lj', 'tj'];
 const SEA_FIRST = 2027 * 12; // 2027年1月
 const seaNum = (t = Date.now()) => { const d = new Date(t + 9 * 3600e3); return Math.max(1, d.getUTCFullYear() * 12 + d.getUTCMonth() - SEA_FIRST + 1); };
 const seaMonth = n => { const m = SEA_FIRST + n - 1; return { y: Math.floor(m / 12), m: m % 12 + 1 }; };
 const seaKey = n => { const s = seaMonth(n); return `season-${s.y}${String(s.m).padStart(2, '0')}`; };
 const seaLeft = () => { const s = seaMonth(seaNum()); return Math.max(1, Math.ceil((Date.UTC(s.y, s.m, 1) - 9 * 3600e3 - Date.now()) / 864e5)); };
 const seaUrl = async (n, path = '') => `${online.base}/rooms/${seaKey(n)}${path}.json?auth=${await online.auth()}`;
-const seaBetter = (k, a, b) => b === undefined || (k === 'lj' ? a > b : a < b);
+const seaBetter = (k, a, b) => b === undefined || (farK(k) ? a > b : a < b);
 // 順位の報酬: [名前, 色, ピン]
 const SEA_PRIZE = [['優勝', '#ffb52e', 1000], ['2位', '#cfd6e0', 500], ['3位', '#d08a5a', 300]];
 const SEA_JOIN_PIN = 100;
@@ -11438,7 +11459,7 @@ openScoreboard = function (after, payload) {
   if (!playing || over || game.screen !== 'scoreboard' || (payload && payload.scoreText === 'FS')) return;
   const jump = game.mode === 'longjump', p = game.player;
   if (jump ? game.phase !== 'finished' || !(game.jumpDistance > 0) : !p.finishTime) return;
-  const k = jump ? 'lj' : relay ? 'tR' : hur ? 't110h' : m150 ? 't150' : m200 ? 't200' : m60 ? 't60' : 't100';
+  const k = jump ? ljK() : relay ? 'tR' : hur ? 't110h' : m150 ? 't150' : m200 ? 't200' : m60 ? 't60' : 't100';
   const v = +(jump ? game.jumpDistance : p.finishTime).toFixed(2), s = seaMine();
   if (!overWR(k, v) && seaBetter(k, v, s.best[k])) { s.best[k] = v; saveP(); }
   seaPublish().catch(() => {});
@@ -11455,11 +11476,11 @@ rankRows = function (k) {
     rankScope = 'players';
     seaRankRows(k).forEach(r => {
       const i = rows.findIndex(o => r.me ? o.me : o.id === r.id);
-      if (i < 0) rows.push(r); else if (k === 'lj' || k === 'total' ? r.v > rows[i].v : r.v < rows[i].v) rows[i] = r;
+      if (i < 0) rows.push(r); else if (farK(k) || k === 'total' ? r.v > rows[i].v : r.v < rows[i].v) rows[i] = r;
     });
     rankScope = 'season';
   }
-  return rows.sort((a, b) => k === 'lj' || k === 'total' ? b.v - a.v : a.v - b.v);
+  return rows.sort((a, b) => farK(k) || k === 'total' ? b.v - a.v : a.v - b.v);
 };
 const seaDraw = drawRank;
 drawRank = function () {
@@ -11485,17 +11506,17 @@ setTimeout(() => { seaMine(); seaPublish().catch(() => {}); seaReward().catch(()
 const sixtyRows = rankRows;
 rankRows = function (k) {
   const rows = sixtyRows(k);
-  if (rankScope === 'season' || (k !== 't60' && k !== 't150')) return rows;
+  if (rankScope === 'season' || (k !== 't60' && k !== 't150' && k !== 'tj')) return rows;
   seaRows.forEach(v => {
     if (v.id === online.id || typeof v[k] !== 'number' || (rankScope === 'pref' && v.pref !== myPref)) return;
     const at = rows.find(o => o.id === v.id);
     if (!at) rows.push({ id: v.id, name: clean(v.name), pref: v.pref, v: v[k] });
-    else if (v[k] < at.v) at.v = v[k];
+    else if (farK(k) ? v[k] > at.v : v[k] < at.v) at.v = v[k];
   });
-  return rows.sort((a, b) => a.v - b.v);
+  return rows.sort((a, b) => farK(k) ? b.v - a.v : a.v - b.v);
 };
 const sixtyShow = showRank;
-const sixtyNeed = () => { if (rankScope !== 'season' && (rankEvent === 't60' || rankEvent === 't150')) seaLoad().catch(() => {}); };
+const sixtyNeed = () => { if (rankScope !== 'season' && (rankEvent === 't60' || rankEvent === 't150' || rankEvent === 'tj')) seaLoad().catch(() => {}); };
 showRank = function () { sixtyShow(); sixtyNeed(); };
 const sixtyClick = rankPanel.onclick;
 rankPanel.onclick = e => {
@@ -11722,7 +11743,7 @@ new MutationObserver(() => { if (setPanel.style.display === 'block') drawBlocked
     const score = String((payload && payload.scoreText) || '').trim();
     if (after && /\d\.\d/.test(score)) {
       const i = (payload.standings || []).findIndex(r => r.isPlayer);
-      last = { score, rank: i >= 0 ? `（${i + 1}着）` : '', event: game.mode !== '100m' ? '走幅跳' : relay ? '4×100mR' : hur ? '110mH' : m150 ? '150m' : m200 ? '200m' : m60 ? '60m' : '100m' };
+      last = { score, rank: i >= 0 ? `（${i + 1}着）` : '', event: game.mode !== '100m' ? (tj ? '三段跳' : '走幅跳') : relay ? '4×100mR' : hur ? '110mH' : m150 ? '150m' : m200 ? '200m' : m60 ? '60m' : '100m' };
     }
     btn.style.display = last ? '' : 'none';
   };
@@ -11939,7 +11960,7 @@ new MutationObserver(() => { if (setPanel.style.display === 'block') drawBlocked
   const loggedSave = saveRecord;
   saveRecord = function (mode, v) {
     try {
-      const k = relay ? 'tR' : mode === 'longjump' ? 'lj' : hur ? 't110h' : m150 ? 't150' : m200 ? 't200' : m60 ? 't60' : 't100', x = +(+v).toFixed(2);
+      const k = relay ? 'tR' : mode === 'longjump' ? ljK() : hur ? 't110h' : m150 ? 't150' : m200 ? 't200' : m60 ? 't60' : 't100', x = +(+v).toFixed(2);
       if (x > 0) {
         const o = read();
         // [日時(秒), 種目, 記録, 風, 反応, 競技場, 版, 友達対戦か]
@@ -11948,7 +11969,7 @@ new MutationObserver(() => { if (setPanel.style.display === 'block') drawBlocked
         while (o.r.length > LOG_MAX) {
           const e = o.r.shift(), key = new Date((e[0] + 9 * 3600) * 1000).toISOString().slice(0, 7) + ':' + e[1];
           const s = o.m[key] || (o.m[key] = [e[2], 0]);
-          if (e[1] === 'lj' ? e[2] > s[0] : e[2] < s[0]) s[0] = e[2];
+          if (farK(e[1]) ? e[2] > s[0] : e[2] < s[0]) s[0] = e[2];
           s[1]++;
         }
         localStorage.setItem(LOG_KEY, JSON.stringify(o));
@@ -13745,7 +13766,7 @@ var fsAd = { ready: () => false, show: done => done(false) };
   };
   // 名簿がまだないときは、今の種目の上位だけを確かめる
   const topIds = rows => {
-    const k = rankEvent, val = v => k === 'total' ? totalOf(v) : typeof v[k] === 'number' ? v[k] : v.t, low = k !== 'total' && k !== 'lj';
+    const k = rankEvent, val = v => k === 'total' ? totalOf(v) : typeof v[k] === 'number' ? v[k] : v.t, low = k !== 'total' && !farK(k);
     return Object.keys(rows).filter(id => rows[id] && val(rows[id]) > 0).sort((a, b) => low ? val(rows[a]) - val(rows[b]) : val(rows[b]) - val(rows[a])).slice(0, 120);
   };
   const makeList = async () => {
@@ -14173,6 +14194,217 @@ const safeDrop = async () => { safeBusy = true; try { await (await caches.open('
     bkOpen('<h3>データを戻しました</h3><div>ご連絡ありがとうございました。<br>レベル22・段位戦ダイヤ・URスパイクを戻しました。</div><button class="bkbtn go" data-a="no">OK</button>').querySelector('[data-a="no"]').onclick = e => e.target.closest('.bkbox').remove();
   }, 2000);
 }
+</script>
+<script>
+// ===== 三段跳: ホップ → ステップ → ジャンプ =====
+// 助走と踏切は走幅跳と同じ。着地に合わせてタップすると次の跳躍が伸びる。足は 左(踏切)→ホップ→左→ステップ→右→ジャンプ
+// 距離の割合 35:30:35、接地 0.14 / 0.16 / 0.18秒 は、一流選手の動作分析の値が目安
+const TJ_LEN = 2.0436;             // 走幅跳の世界記録 8m95 に対する三段跳の世界記録 18m29 の比
+const TJ_AIR = [0.66, 0.58, 0.84], TJ_FOOT = [0.157, 0.177];   // 空中の秒 (ホップ・ステップ・ジャンプ)、着地してから次に跳ぶまでの秒
+const TJ_EARLY = 0.3, TJ_BODY = 0.45;   // 着地の何秒前から受け付けるか / 足の位置と体の位置の差
+let TJ = null;                     // { ph: 0〜2, on: 'air'|'foot', t, x0, q: [], d: [], base, off }
+const tjClamp = (v, a, b) => Math.max(a, Math.min(b, v));
+// 着地の瞬間との差 (秒) → 0〜1。0.05秒以内なら満点
+const tjJudge = d => tjClamp(1 - (Math.abs(d) - 0.05) / 0.17, 0, 1);
+const tjSide = ph => ph === 0 ? 'L' : 'R';   // ホップの着地は左 (踏切と同じ足)、ステップの着地は右
+const tjFlip = a => [a[2], a[3], a[0], a[1], a[4], a[7], a[8], a[5], a[6]];
+const tjScale = () => 0.86 + 0.14 * TJ.base / 17;
+
+// 踏み切ったとき: 走幅跳と同じ速さ・能力の計算で、どれだけ跳べるかを決める
+function tjBegin(p) {
+  const miss = Math.min(0, p.x - LJ_BOARD_X);   // 踏切板より手前で踏み切った分は損をする
+  let raw = p.vx * 0.62 * 2 * game.jumpVelY / 9.8 + (currentSpike().lj || 0) + 0.058 * windShape(game.wind);
+  tj = false; try { raw = officialTime(raw); } finally { tj = true; }
+  const base = raw * TJ_LEN;
+  TJ = { ph: 0, on: 'air', t: 0, x0: p.x, toe: p.x, base, miss, q: [], d: [base * 0.35], tap: null, v: p.vx, from: null, say: [] };
+  p.lj = null;
+  tjGuide();
+}
+const tjTake = triggerJump;
+triggerJump = function () {
+  const was = game.phase;
+  tjTake.apply(this, arguments);
+  if (tj && was === 'running' && game.phase === 'jumping') tjBegin(game.player);
+};
+// 空中のタップ
+function tjTap(side) {
+  if (!TJ || TJ.ph > 1 || TJ.tap) return;
+  const T = TJ_AIR[TJ.ph] * tjScale(), d = TJ.on === 'air' ? TJ.t - T : TJ.t;   // 着地の瞬間が 0
+  if (TJ.on === 'air' && TJ.t < 0.16) return;   // 踏切の指の動きは数えない
+  const wrong = side && side !== tjSide(TJ.ph);
+  let q = d < -TJ_EARLY ? 0 : tjJudge(d);
+  if (wrong) q = Math.max(0, q - 0.35);
+  TJ.tap = { q, d, wrong };
+  const txt = wrong ? '足が逆！' : q >= 0.95 ? 'PERFECT' : q >= 0.6 ? 'GOOD' : d < 0 ? '早い' : '遅い';
+  TJ.say = [txt, performance.now(), q];
+  sfx.playStep(1);
+}
+const tjStepTap = stepTap;
+stepTap = function (side) {
+  if (tj && game.screen === 'match' && game.phase === 'jumping') return tjTap(side);
+  return tjStepTap.apply(this, arguments);
+};
+// 走者の体の位置と高さを進める
+function tjStep(p, dt) {
+  const J = TJ;
+  if (!J) return;
+  J.t += dt;
+  document.getElementById('hud-timer').textContent = `${Math.max(0, p.x + TJ_BODY - LJ_BOARD_X).toFixed(1)}m`;
+  document.getElementById('hud-rank-or-dist').textContent = ['ホップ', 'ステップ', 'ジャンプ'][J.ph];
+  const air = TJ_AIR[J.ph] * tjScale();
+  if (J.on === 'air') {
+    const u = Math.min(1, J.t / air);
+    // 足から足までが d[ph]。体は、踏み切るとき足より前、着地するとき足より後ろにある
+    const end = J.toe + J.d[J.ph] - TJ_BODY;
+    p.x = J.x0 + (end - J.x0) * u;
+    p.y = game.jumpHeight = 9.8 * air * air / 8 * 4 * u * (1 - u);
+    p.vx = (end - J.x0) / air;
+    if (J.ph === 2 && p.lj) game.jumpVelY = p.lj.v0 - 9.8 * p.lj.T * u;   // 最後の空中動作を進める
+    if (u < 1) return;
+    J.toe += J.d[J.ph]; p.y = game.jumpHeight = 0;
+    if (J.ph === 2) return tjLand(p);
+    J.on = 'foot'; J.t -= air; J.x0 = p.x; J.from = null;
+    sfx.playStep(1); tjBurst(J.toe);
+    return;
+  }
+  // 接地: 足を軸に、体が前へ越えていく
+  const ct = TJ_FOOT[J.ph], u = Math.min(1, J.t / ct);
+  p.x = J.x0 + (J.toe + TJ_BODY - J.x0) * u; p.y = game.jumpHeight = 0;
+  if (u < 1) return;
+  const q = J.tap ? J.tap.q : 0;
+  if (!J.tap) J.say = ['タップなし', performance.now(), 0];
+  J.q.push(q); J.tap = null; J.ph++; J.on = 'air'; J.t -= ct; J.x0 = p.x; J.from = null;
+  J.d.push(J.ph === 1 ? J.base * 0.30 * (0.74 + 0.26 * J.q[0]) : J.base * 0.35 * (0.68 + 0.14 * J.q[0] + 0.18 * J.q[1]));
+  if (J.ph === 2) {
+    // 最後のジャンプは、走幅跳の空中動作と着地を使う (右足で踏み切るので左右を入れ替える)
+    const T = TJ_AIR[2] * tjScale();
+    p.lj = { v0: 9.8 * T / 2, T, land: -1, style: 'hang', mirror: true, from: ljJoints(p).map(([o, k]) => o.rotation[k]), at: 0 };
+    sfx.playJump();
+  }
+  tjGuide();
+}
+function tjLand(p) {
+  const J = TJ, D = Math.round(Math.min(18.6, J.d[0] + J.d[1] + J.d[2] + J.miss) * 100) / 100;
+  game.jumpHeight = 0; p.y = 0;
+  game.phase = 'finished';
+  game.jumpDistance = Math.max(0.01, D);
+  J.done = true; tjGuide();
+  sfx.playLandSand(); sfx.playCheer();
+  spawn3DSand(p.x, getLaneZ(PLAYER_LANE));
+  const isNewPB = saveRecord('longjump', game.jumpDistance), w = `WIND ${game.wind >= 0 ? '+' : ''}${game.wind.toFixed(1)}`;
+  update3DScreen('TRIPLE JUMP', `${game.jumpDistance.toFixed(2)}m`, w);
+  const part = `ホップ ${J.d[0].toFixed(2)}　ステップ ${J.d[1].toFixed(2)}　ジャンプ ${J.d[2].toFixed(2)}`;
+  setTimeout(() => openScoreboard(true, { label: 'DISTANCE', scoreText: `${game.jumpDistance.toFixed(2)}m`, subText: (windOver() ? '追い風参考　' : '') + part, isNewPB }), 2500);
+}
+// 助走路についた足の、小さい土ぼこり
+function tjBurst(x) { const z = getLaneZ(PLAYER_LANE); for (let i = 0; i < 5; i++) ljPuff(x + Math.random() * 0.2, z + (Math.random() - 0.5) * 0.3, 0.12 + Math.random() * 0.12, 0.6 + Math.random(), 0.3 + Math.random() * 0.4, (Math.random() - 0.5) * 0.8, 0.3 + Math.random() * 0.2); }
+
+// ----- 動き -----  [進み具合, 左もも, 左ひざ, 右もも, 右ひざ, 上体, 左腕, 左ひじ, 右腕, 右ひじ]
+const TJ_KEYS = {
+  // ホップ: 踏み切った左足を、かかとをお尻に引きつけて前へ回し、同じ左足で着く
+  hop: [[0, -0.5, -0.12, 1.35, -1.6, -0.04, 1.25, 1.2, -0.85, 1.1], [0.3, 0.05, -2.0, 0.6, -0.9, -0.02, 0.5, 1.1, 0.1, 1.0], [0.58, 1.2, -1.75, -0.35, -0.55, -0.05, -0.5, 0.9, 0.95, 1.1], [0.8, 1.35, -0.75, -0.55, -1.0, -0.1, -0.85, 0.8, 1.2, 1.1], [1, 0.72, -0.2, -0.45, -1.15, -0.1, -0.75, 0.8, 1.0, 1.1]],
+  // 左足で接地: 前に着いた足の上を体が越え、後ろの右ももを前へ振り上げる
+  footL: [[0, 0.72, -0.2, -0.45, -1.15, -0.1, -0.75, 0.8, 1.0, 1.1], [0.45, 0.1, -0.62, 0.5, -1.9, -0.08, 0.3, 1.1, 0.1, 1.1], [1, -0.5, -0.12, 1.35, -1.5, -0.03, 1.3, 1.2, -0.85, 1.1]],
+  // ステップ: 右ももを高く保ったまま大きく開いて浮き、右足で着く
+  step: [[0, -0.5, -0.12, 1.35, -1.5, -0.03, 1.3, 1.2, -0.85, 1.1], [0.35, -0.72, -1.05, 1.5, -1.45, 0.02, 1.2, 1.1, -0.95, 0.9], [0.68, -0.7, -1.3, 1.45, -1.05, -0.05, 0.9, 1.0, -0.8, 0.8], [1, -0.45, -1.15, 0.72, -0.2, -0.1, 1.0, 1.1, -0.75, 0.8]]
+};
+TJ_KEYS.footR = TJ_KEYS.footL.map(k => [k[0], ...tjFlip(k.slice(1))]);
+// 足の裏が地面に着く腰の高さ (脚の曲がりから計算する)
+function tjHip(th, kn) { const a = 0.45, b = 0.5; return a * Math.cos(th) + b * Math.cos(th + kn); }
+function tjPose(r, dt) {
+  const J = TJ;
+  if (!J || J.done || J.ph === 2 || game.phase !== 'jumping') return false;
+  const foot = J.on === 'foot', keys = foot ? (J.ph === 0 ? TJ_KEYS.footL : TJ_KEYS.footR) : J.ph === 0 ? TJ_KEYS.hop : TJ_KEYS.step;
+  const u = tjClamp(J.t / (foot ? TJ_FOOT[J.ph] : TJ_AIR[J.ph] * tjScale()), 0, 1);
+  let pose = ljKeys(keys, u).slice(1);
+  // 助走の最後の姿勢から、なめらかにつなぐ
+  if (J.ph === 0 && !foot) { if (!J.from) { J.from = ljJoints(r).map(([o, k]) => o.rotation[k]); J.at = 0; } J.at = Math.min(1, J.at + dt / 0.1); pose = pose.map((v, i) => J.from[i] + (v - J.from[i]) * J.at); }
+  r.hips.rotation.set(0, 0, 0); r.torso.rotation.x = r.torso.rotation.y = 0;
+  r.legL.hipJoint.rotation.x = r.legR.hipJoint.rotation.x = 0;
+  ljJoints(r).forEach(([o, k], i) => o.rotation[k] = pose[i]);
+  [r.legL, r.legR].forEach(l => { if (l.ankle) l.ankle.rotation.z = foot && u > 0.6 ? -0.35 : 0.12; });
+  r.hips.position.y = foot ? 0.94 - 0.07 * Math.sin(Math.PI * u) : 0.96;
+  r.root.position.x = r.x; r.root.position.y = r.y * 0.55;
+  return true;
+}
+
+// ----- 砂場と助走路 -----
+// 踏切板から砂場まで13m。砂場を奥へずらして、間を走路でつなぐ
+const TJ_PIT = 13, tjRun = new THREE.Mesh(new THREE.BoxGeometry(14.4, 0.02, 1.4), trackMat);
+tjRun.position.set(LJ_BOARD_X + 6.9, 0.006, LJ_Z); tjRun.visible = false; scene.add(tjRun);
+const tjSetup = setupEntities;
+setupEntities = function () {
+  tjSetup();
+  TJ = null; tjRun.visible = tj;
+  sandPit.position.x = tj ? LJ_BOARD_X + TJ_PIT + 5.75 : LJ_BOARD_X + 7.0;
+  tjGuide();
+};
+
+// ----- 種目えらび -----
+const btnTJ = document.createElement('button');
+btnTJ.id = 'menu-mode-triple'; btnTJ.className = offCls;
+document.getElementById('menu-mode-longjump').after(btnTJ);
+const selectTJ = selectMode;
+selectMode = function (m) {
+  tj = m === 'triple';
+  selectTJ(tj ? 'longjump' : m);
+  if (tj) document.querySelectorAll('#home-events > button').forEach(b => b.dataset.on = b === btnTJ ? '1' : ''); else btnTJ.dataset.on = '';
+};
+btnTJ.onclick = () => selectMode('triple');
+const tileTJ = tilePB;
+tilePB = function () {
+  tileTJ();
+  const v = myBest('tj');
+  btnTJ.innerHTML = `<div></div><div>三段跳</div><div class="font-mono-num text-amber-300">PB ${v === null ? '--.--' : v.toFixed(2)}m</div>`;
+};
+refreshMenuPB = tilePB; tilePB();
+const saveTJ = saveRecord;
+saveRecord = function (mode, v) {
+  if (!tj) return saveTJ(mode, v);
+  const rec = getRecords(), good = !windOver() && (!rec.pbTJ || v > rec.pbTJ);
+  if (good) { rec.pbTJ = v; try { localStorage.setItem(REC_KEY, JSON.stringify(rec)); } catch (e) {} }
+  return good;
+};
+const boardTJ = openScoreboard;
+openScoreboard = function (after, payload) {
+  boardTJ(after, payload);
+  if (!tj || !after) return;
+  const v = getRecords().pbTJ;
+  document.getElementById('sb-pb-value').textContent = v ? `${v.toFixed(2)}m` : '--.--m';
+};
+
+// ----- 合図: 左右の丸が、着地に合わせて縮む -----
+const tjBox = document.createElement('div');
+tjBox.id = 'tj-guide'; tjBox.innerHTML = '<div class="p l"><i></i><b>左</b></div><div class="p r"><i></i><b>右</b></div><p></p>';
+document.getElementById('screen-match').appendChild(tjBox);
+document.head.insertAdjacentHTML('beforeend', `<style>
+#tj-guide{display:none;position:absolute;inset:0;pointer-events:none;z-index:25;font-family:var(--gf)}
+#tj-guide .p{position:absolute;bottom:13%;width:96px;height:96px;margin:0 -48px;border-radius:50%;border:4px solid #fff;background:#0b122088;color:#fff;display:flex;align-items:center;justify-content:center;font-size:30px;visibility:hidden}
+#tj-guide .p.l{left:16%}#tj-guide .p.r{left:84%}
+#tj-guide .p.on{visibility:visible}
+#tj-guide .p i{position:absolute;inset:-4px;border-radius:50%;border:5px solid var(--amb,#ffb52e)}
+#tj-guide .p.now{background:#7dff8a;color:#06210c;border-color:#7dff8a}
+#tj-guide p{position:absolute;left:0;right:0;top:25%;margin:0;text-align:center;font-size:30px;color:#fff;text-shadow:0 2px 8px #000,0 0 3px #000}
+</style>`);
+function tjGuide() {
+  const show = tj && game.screen === 'match' && TJ && game.phase === 'jumping' && !TJ.done;
+  const say = TJ && TJ.say[0] && performance.now() - TJ.say[1] < 700;
+  tjBox.style.display = show || say ? 'block' : 'none';
+  if (!show && !say) return;
+  const P = [tjBox.children[0], tjBox.children[1]], on = show && TJ.ph < 2 && !TJ.tap ? (tjSide(TJ.ph) === 'L' ? 0 : 1) : -1;
+  P.forEach((e, i) => e.classList.toggle('on', i === on));
+  if (on >= 0) {
+    const left = TJ.on === 'air' ? TJ_AIR[TJ.ph] * tjScale() - TJ.t : 0;
+    P[on].firstChild.style.transform = `scale(${(1 + Math.max(0, left) * 3.2).toFixed(3)})`;
+    P[on].classList.toggle('now', left < 0.06);
+  }
+  const t = tjBox.lastChild, txt = say ? TJ.say[0] : ['ホップ', 'ステップ', 'ジャンプ'][TJ.ph];
+  if (t.textContent !== txt) t.textContent = txt;
+  t.style.color = say ? (TJ.say[2] >= 0.95 ? '#ffe14a' : TJ.say[2] >= 0.6 ? '#7dff8a' : '#ff8a7a') : '#fff';
+}
+const tjAnimate = animate;
+animate = function (now) { tjAnimate(now); if (tj) tjGuide(); else if (tjBox.style.display === 'block') tjBox.style.display = 'none'; };
+// 踏切板の上で上スライドする指は、そのまま次のタップに使える。キーボードは ← → のどちらでもよい
 </script>
 </body>
 </html>
