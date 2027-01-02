@@ -218,7 +218,7 @@ window.__boot=function(){window.__booted=true;box.remove();try{sessionStorage.re
   <div class="line"></div>
   <div class="t">BEAM OF LIGHT</div>
   <div class="by">© 2026 JIRO GAMES</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0102-18260</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:11px;opacity:.55">ver 0102-18520</div>
 </div>
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:'Noto Sans JP',sans-serif;transition:opacity .5s}
@@ -6586,6 +6586,7 @@ const MISSIONS = [['race1', '1回完走する', 1, 50], ['race5', '5回完走す
 // 新しい更新はここの一番上に足す
 // 2026-12-31 に今までの分 (id 1〜136) を全部消した。次の id は 139 から
 const NEWS = [
+  { id: 150, date: '1/2', title: '育成のライバルを直しました', items: ['予選や準決勝で落ちたライバルが、決勝にも出てくることがあったのを直しました', '落ちたライバルは、次の大会でまた出てきます'] },
   { id: 149, date: '1/2', title: '記録が前に戻る不具合を直しました', items: ['ブラウザとホーム画面のアプリなど、2つ同時に開いていると、記録が前の状態に戻ることがありました', 'もし戻っていたら、進んだ記録に戻すか聞かれます', '遊ぶときは、ホーム画面のアイコンから1つだけ開いてください'] },
   { id: 148, date: '1/2', title: 'Sランクが出やすくなりました', items: ['選手ガチャのSランクの確率を、0.01%から0.1%に上げました（10倍）', 'その分、Eランクの確率を少し下げました。ほかのランクは変わりません'] },
   { id: 147, date: '1/2', title: 'スタートの声について', items: ['スマホによっては、「SET」の声でスタートの瞬間に画面が止まることがあります', '設定の「スタートの声」でオフにできます。止まったときは、自動でオフになります'] },
@@ -7078,7 +7079,7 @@ showLocker = function () {
 };
 
 // ===== 通信チェック (ランキングに出ないときの原因調べ) =====
-const UI_VER = '0102-18260';
+const UI_VER = '0102-18520';
 const netPanel = panel();
 netPanel.className = 'pnl';
 netPanel.style.zIndex = 95;
@@ -9079,7 +9080,7 @@ function later(){[60,300,800,1600].forEach(function(t){setTimeout(fit,t);});}
 ['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(function(e){document.addEventListener(e,later);});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fit,50);});})();</script>
 <script>/* 古い画面が残っていたら最新版に切り替える */
-(function(){var V='0102-18260';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
+(function(){var V='0102-18520';fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V;}).then(function(n){n=n.trim();
 if(!n||n===V||sessionStorage.getItem('tfgp_up')===n)return;sessionStorage.setItem('tfgp_up',n);location.replace(location.pathname+'?v='+n);}).catch(function(){});})();</script>
 <script>
 // ===== 通信を軽くする: 全員分のカードは週に1回だけ。あとは必要な人の分だけ読む。ランキングは読んだものをしばらく使う
